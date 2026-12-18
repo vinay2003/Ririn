@@ -1,0 +1,713 @@
+"use client";
+
+import React, { useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import {
+  ArrowLeft,
+  BookHeart,
+  Calendar,
+  ImagePlus,
+  Loader2,
+  Pencil,
+  Plus,
+  Search,
+  Trash2,
+} from "lucide-react";
+import { toast } from "sonner";
+import { useLanguage } from "@/lib/i18n/context";
+import {
+  MOOD_OPTIONS,
+  type DiaryEntryWithPhotos,
+  type SignedPhoto,
+} from "@/lib/types";
+import {
+  createDiaryEntryAction,
+  deleteDiaryEntryAction,
+  updateDiaryEntryAction,
+} from "@/lib/actions/diary";
+import { savePhotoRecordsAction } from "@/lib/actions/photos";
+import { compressImageFile } from "@/lib/image-compression";
+import { createClient } from "@/lib/supabase/client";
+import { cn, formatFriendlyDate, todayIsoDate } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { PhotoLightbox } from "@/components/gallery/photo-lightbox";
+import { PhotoUploader } from "@/components/photo-uploader";
+
+interface StagedFile {
+  id: string;
+  blob: Blob;
+  ext: string;
+  contentType: string;
+  previewUrl: string;
+}
+
+export function DiaryView({
+  initialEntries,
+}: {
+  initialEntries: DiaryEntryWithPhotos[];
+}) {
+  const router = useRouter();
+  const { lang, dict } = useLanguage();
+  const [entries, setEntries] = useState<DiaryEntryWithPhotos[]>(initialEntries);
+  const [search, setSearch] = useState("");
+  const [moodFilter, setMoodFilter] = useState<string>("all");
+
+  // Diarly split-pane selection & mode
+  const [selectedId, setSelectedId] = useState<string | null>(
+    initialEntries[0]?.id ?? null
+  );
+  const [mode, setMode] = useState<"read" | "create" | "edit">(
+    initialEntries.length === 0 ? "create" : "read"
+  );
+  const [mobilePane, setMobilePane] = useState<"list" | "editor">("list");
+
+  // Form fields for direct lined-paper editor
+  const [title, setTitle] = useState("");
+  const [body, setBody] = useState("");
+  const [mood, setMood] = useState("happy");
+  const [entryDate, setEntryDate] = useState(todayIsoDate());
+  const [stagedFiles, setStagedFiles] = useState<StagedFile[]>([]);
+  const [isCompressing, setIsCompressing] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const [deleteTarget, setDeleteTarget] = useState<DiaryEntryWithPhotos | null>(
+    null
+  );
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  const [lightbox, setLightbox] = useState<{
+    photos: SignedPhoto[];
+    index: number;
+  } | null>(null);
+
+  const selectedEntry = useMemo(
+    () => entries.find((e) => e.id === selectedId) ?? null,
+    [entries, selectedId]
+  );
+
+  const filteredEntries = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return entries.filter((entry) => {
+      const moodOk = moodFilter === "all" || entry.mood === moodFilter;
+      const textOk =
+        !q ||
+        entry.title.toLowerCase().includes(q) ||
+        entry.body.toLowerCase().includes(q);
+      return moodOk && textOk;
+    });
+  }, [entries, moodFilter, search]);
+
+  const clearStaged = () => {
+    stagedFiles.forEach((f) => URL.revokeObjectURL(f.previewUrl));
+    setStagedFiles([]);
+  };
+
+  const startCreate = () => {
+    setTitle("");
+    setBody("");
+    setMood("happy");
+    setEntryDate(todayIsoDate());
+    clearStaged();
+    setMode("create");
+    setMobilePane("editor");
+  };
+
+  const startEdit = (entry: DiaryEntryWithPhotos) => {
+    setSelectedId(entry.id);
+    setTitle(entry.title);
+    setBody(entry.body);
+    setMood(entry.mood);
+    setEntryDate(entry.entry_date);
+    clearStaged();
+    setMode("edit");
+    setMobilePane("editor");
+  };
+
+  const selectEntry = (entry: DiaryEntryWithPhotos) => {
+    setSelectedId(entry.id);
+    setMode("read");
+    setMobilePane("editor");
+  };
+
+  const handleStageFiles = async (files: FileList | null) => {
+    if (!files || files.length === 0) return;
+    setIsCompressing(true);
+    const next: StagedFile[] = [];
+    for (const file of Array.from(files)) {
+      if (!file.type.startsWith("image/")) {
+        toast.error(dict.uploader.invalidFile);
+        continue;
+      }
+      try {
+        const compressed = await compressImageFile(file);
+        next.push({
+          id: crypto.randomUUID(),
+          blob: compressed.blob,
+          ext: compressed.ext,
+          contentType: compressed.contentType,
+          previewUrl: compressed.previewUrl,
+        });
+      } catch {
+        toast.error(dict.uploader.invalidFile);
+      }
+    }
+    setStagedFiles((prev) => [...prev, ...next]);
+    setIsCompressing(false);
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  };
+
+  const uploadStagedForEntry = async (entryId: string, dateStr: string) => {
+    if (stagedFiles.length === 0) return [];
+    const supabase = createClient();
+    const now = new Date();
+    const folder = `${now.getFullYear()}/${String(now.getMonth() + 1).padStart(
+      2,
+      "0"
+    )}`;
+    const records: Array<{
+      storage_path: string;
+      caption: string;
+      taken_on: string | null;
+      entry_id: string;
+    }> = [];
+
+    for (const f of stagedFiles) {
+      const path = `${folder}/${crypto.randomUUID()}.${f.ext}`;
+      const { error } = await supabase.storage
+        .from("memories")
+        .upload(path, f.blob, { contentType: f.contentType, upsert: false });
+      if (!error) {
+        records.push({
+          storage_path: path,
+          caption: title.trim(),
+          taken_on: dateStr,
+          entry_id: entryId,
+        });
+      }
+    }
+    if (records.length === 0) return [];
+    const res = await savePhotoRecordsAction(records);
+    return res.data ?? [];
+  };
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!title.trim() || !body.trim()) return;
+    setIsSubmitting(true);
+
+    try {
+      if (mode === "edit" && selectedEntry) {
+        const res = await updateDiaryEntryAction(selectedEntry.id, {
+          title: title.trim(),
+          body: body.trim(),
+          mood,
+          entry_date: entryDate,
+          language: lang,
+        });
+        if (res.error || !res.data) {
+          toast.error(res.error ?? dict.common.errorGeneric);
+          return;
+        }
+        const uploaded = await uploadStagedForEntry(selectedEntry.id, entryDate);
+        setEntries((prev) =>
+          prev
+            .map((item) =>
+              item.id === selectedEntry.id
+                ? { ...res.data!, photos: [...uploaded, ...item.photos] }
+                : item
+            )
+            .sort((a, b) => b.entry_date.localeCompare(a.entry_date))
+        );
+        setMode("read");
+        toast.success(dict.diary.savedEdit);
+        router.refresh();
+      } else {
+        const res = await createDiaryEntryAction({
+          title: title.trim(),
+          body: body.trim(),
+          mood,
+          entry_date: entryDate,
+          language: lang,
+        });
+        if (res.error || !res.data) {
+          toast.error(res.error ?? dict.common.errorGeneric);
+          return;
+        }
+        const uploaded = await uploadStagedForEntry(res.data.id, entryDate);
+        const created: DiaryEntryWithPhotos = {
+          ...res.data,
+          photos: uploaded,
+        };
+        setEntries((prev) =>
+          [created, ...prev].sort((a, b) =>
+            b.entry_date.localeCompare(a.entry_date)
+          )
+        );
+        setSelectedId(created.id);
+        setMode("read");
+        toast.success(dict.diary.savedCreate);
+        router.refresh();
+      }
+      clearStaged();
+    } catch {
+      toast.error(dict.common.errorGeneric);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const confirmDelete = async () => {
+    if (!deleteTarget) return;
+    setIsDeleting(true);
+    const res = await deleteDiaryEntryAction(deleteTarget.id);
+    setIsDeleting(false);
+    if (res.error) {
+      toast.error(res.error);
+      return;
+    }
+    setEntries((prev) => {
+      const next = prev.filter((e) => e.id !== deleteTarget.id);
+      if (selectedId === deleteTarget.id) {
+        setSelectedId(next[0]?.id ?? null);
+        setMode(next.length === 0 ? "create" : "read");
+        setMobilePane("list");
+      }
+      return next;
+    });
+    toast.success(dict.common.deletedToast);
+    setDeleteTarget(null);
+    router.refresh();
+  };
+
+  const getMoodMeta = (key: string) =>
+    MOOD_OPTIONS.find((m) => m.key === key) ?? MOOD_OPTIONS[1];
+
+  return (
+    <div className="flex h-full min-h-0 w-full flex-col overflow-hidden lg:flex-row">
+      {/* ===== LEFT ENTRY LIST PANE (Diarly Timeline) ===== */}
+      <section
+        className={cn(
+          "flex h-full min-h-0 flex-col border-r border-border bg-paper-cream/70 lg:w-[310px] lg:shrink-0 xl:w-[340px]",
+          mobilePane === "editor" ? "hidden lg:flex" : "flex flex-1 lg:flex-none"
+        )}
+      >
+        <div className="space-y-3 border-b border-border/80 p-4">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h1 className="font-serif text-xl font-semibold text-foreground">
+                {dict.diary.title}
+              </h1>
+              <p className="text-[11px] text-muted-foreground">
+                {entries.length} {dict.diary.entriesCount}
+              </p>
+            </div>
+            <Button type="button" size="sm" onClick={startCreate}>
+              <Plus className="h-4 w-4" />
+              {lang === "id" ? "Tulis" : "New"}
+            </Button>
+          </div>
+
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder={lang === "id" ? "Cari catatan..." : "Search notes..."}
+              className="min-h-[40px] rounded-xl bg-paper pl-9 text-sm"
+            />
+          </div>
+
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
+            <button
+              type="button"
+              onClick={() => setMoodFilter("all")}
+              className={cn(
+                "min-h-[30px] shrink-0 rounded-full border px-2.5 text-[11px] font-medium cursor-pointer",
+                moodFilter === "all"
+                  ? "border-amber-gold bg-espresso text-ivory"
+                  : "border-border bg-paper text-muted-foreground"
+              )}
+            >
+              {dict.diary.allMoods}
+            </button>
+            {MOOD_OPTIONS.map((m) => (
+              <button
+                key={m.key}
+                type="button"
+                onClick={() => setMoodFilter(m.key)}
+                title={lang === "en" ? m.labelEn : m.labelId}
+                className={cn(
+                  "min-h-[30px] shrink-0 rounded-full border px-2 text-xs cursor-pointer",
+                  moodFilter === m.key
+                    ? "border-amber-gold bg-espresso text-ivory"
+                    : "border-border bg-paper text-muted-foreground"
+                )}
+              >
+                {m.emoji}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Entries list */}
+        <div className="pane-scroll flex-1 min-h-0 overflow-y-auto p-3 space-y-2 pb-16 lg:pb-6">
+          {filteredEntries.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-amber-gold/40 bg-paper/65 px-4 py-10 text-center">
+              <BookHeart className="mx-auto h-8 w-8 text-amber-gold" />
+              <p className="mt-3 font-serif text-base font-semibold text-foreground">
+                {dict.diary.emptyTitle}
+              </p>
+              <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                {dict.diary.emptyDesc}
+              </p>
+            </div>
+          ) : (
+            filteredEntries.map((entry) => {
+              const moodMeta = getMoodMeta(entry.mood);
+              const active = entry.id === selectedId && mode === "read";
+              return (
+                <button
+                  key={entry.id}
+                  type="button"
+                  onClick={() => selectEntry(entry)}
+                  className={cn(
+                    "w-full rounded-2xl border p-3.5 text-left transition-all cursor-pointer",
+                    active
+                      ? "border-amber-gold/65 bg-paper shadow-sm"
+                      : "border-transparent bg-paper/55 hover:border-border hover:bg-paper"
+                  )}
+                >
+                  <div className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
+                    <span>
+                      {moodMeta.emoji}{" "}
+                      {lang === "en" ? moodMeta.labelEn : moodMeta.labelId}
+                    </span>
+                    <span className="tabular-nums">
+                      {formatFriendlyDate(entry.entry_date, lang)}
+                    </span>
+                  </div>
+                  <p className="mt-1.5 truncate font-serif text-base font-semibold text-foreground">
+                    {entry.title}
+                  </p>
+                  <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-muted-foreground">
+                    {entry.body}
+                  </p>
+                  {entry.photos.length > 0 && (
+                    <span className="mt-2 inline-block rounded-full bg-card px-2 py-0.5 text-[10px] font-medium text-amber-gold">
+                      📷 {entry.photos.length} {dict.diary.photosAttached}
+                    </span>
+                  )}
+                </button>
+              );
+            })
+          )}
+        </div>
+      </section>
+
+      {/* ===== RIGHT RULED-PAPER WRITER / READER PANE ===== */}
+      <section
+        className={cn(
+          "paper-ruled pane-scroll relative flex-1 min-h-0 flex-col overflow-y-auto pb-16 lg:pb-10",
+          mobilePane === "list" ? "hidden lg:flex" : "flex"
+        )}
+      >
+        {/* Top Editor Toolbar */}
+        <div className="sticky top-0 z-20 flex items-center justify-between gap-2 border-b border-border/80 bg-paper/92 px-4 py-2.5 backdrop-blur-md sm:px-8">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setMobilePane("list")}
+              className="inline-flex h-9 items-center gap-1 rounded-xl border border-border bg-paper-cream px-2.5 text-xs font-medium text-foreground lg:hidden cursor-pointer"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              {lang === "id" ? "Daftar" : "Entries"}
+            </button>
+            <span className="hidden text-xs font-medium text-muted-foreground sm:inline">
+              {mode === "read" && selectedEntry
+                ? formatFriendlyDate(selectedEntry.entry_date, lang)
+                : mode === "edit"
+                ? dict.diary.formTitleEdit
+                : dict.diary.formTitleCreate}
+            </span>
+          </div>
+
+          {mode === "read" && selectedEntry && (
+            <div className="flex items-center gap-1.5">
+              <Button
+                type="button"
+                variant="soft"
+                size="sm"
+                onClick={() => startEdit(selectedEntry)}
+              >
+                <Pencil className="h-3.5 w-3.5" />
+                {dict.common.edit}
+              </Button>
+              <button
+                type="button"
+                onClick={() => setDeleteTarget(selectedEntry)}
+                aria-label={dict.common.delete}
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-border bg-paper text-muted-foreground hover:text-destructive cursor-pointer"
+              >
+                <Trash2 className="h-4 w-4" />
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* Content */}
+        <div className="mx-auto w-full max-w-3xl flex-1 px-5 py-7 sm:px-10 sm:py-10">
+          {mode === "read" && selectedEntry ? (
+            <article className="margin-line pl-4 sm:pl-7">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <span className="rounded-full bg-card px-3 py-1 text-xs font-medium text-espresso">
+                  {getMoodMeta(selectedEntry.mood).emoji}{" "}
+                  {lang === "en"
+                    ? getMoodMeta(selectedEntry.mood).labelEn
+                    : getMoodMeta(selectedEntry.mood).labelId}
+                </span>
+                <span className="inline-flex items-center gap-1 font-hand text-xl text-muted-foreground">
+                  <Calendar className="h-3.5 w-3.5 text-amber-gold" />
+                  {formatFriendlyDate(selectedEntry.entry_date, lang)}
+                </span>
+              </div>
+
+              <h2 className="mt-4 font-serif text-3xl font-semibold leading-tight text-foreground sm:text-4xl">
+                {selectedEntry.title}
+              </h2>
+
+              <p className="mt-6 whitespace-pre-line text-base leading-[32px] text-espresso/90 sm:text-[1.05rem]">
+                {selectedEntry.body}
+              </p>
+
+              {selectedEntry.photos.length > 0 && (
+                <div className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3">
+                  {selectedEntry.photos.map((photo, idx) => (
+                    <button
+                      key={photo.id}
+                      type="button"
+                      onClick={() =>
+                        setLightbox({ photos: selectedEntry.photos, index: idx })
+                      }
+                      className="polaroid-card group rounded-xl p-2 pb-4 text-left cursor-pointer"
+                    >
+                      <div className="aspect-square overflow-hidden rounded-lg bg-card">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={photo.signedUrl}
+                          alt={photo.caption || selectedEntry.title}
+                          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                        />
+                      </div>
+                      {photo.caption && (
+                        <p className="mt-2 truncate font-hand text-base text-foreground/80">
+                          {photo.caption}
+                        </p>
+                      )}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              <div className="mt-10">
+                <PhotoUploader
+                  entryId={selectedEntry.id}
+                  compact
+                  onUploaded={(newPhotos) => {
+                    setEntries((prev) =>
+                      prev.map((item) =>
+                        item.id === selectedEntry.id
+                          ? { ...item, photos: [...newPhotos, ...item.photos] }
+                          : item
+                      )
+                    );
+                  }}
+                />
+              </div>
+            </article>
+          ) : (
+            /* Direct Lined-Paper Writer */
+            <form onSubmit={handleSave} className="margin-line pl-4 sm:pl-7 space-y-5">
+              <div className="flex flex-wrap items-center gap-3">
+                <Input
+                  type="date"
+                  value={entryDate}
+                  onChange={(e) => setEntryDate(e.target.value)}
+                  required
+                  className="min-h-[38px] max-w-[175px] rounded-xl bg-paper-cream/75 text-xs"
+                />
+                <div className="flex flex-wrap gap-1.5">
+                  {MOOD_OPTIONS.map((m) => (
+                    <button
+                      key={m.key}
+                      type="button"
+                      onClick={() => setMood(m.key)}
+                      className={cn(
+                        "inline-flex min-h-[36px] items-center gap-1 rounded-full border px-2.5 text-xs font-medium cursor-pointer",
+                        mood === m.key
+                          ? "border-amber-gold bg-espresso text-ivory"
+                          : "border-border bg-paper text-muted-foreground hover:text-foreground"
+                      )}
+                    >
+                      <span>{m.emoji}</span>
+                      <span className="hidden sm:inline">
+                        {lang === "en" ? m.labelEn : m.labelId}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <input
+                type="text"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder={dict.diary.fieldTitlePlaceholder}
+                required
+                className="w-full border-b border-border/70 bg-transparent pb-2 font-serif text-2xl font-semibold text-foreground placeholder:text-muted-foreground/60 focus:border-amber-gold focus:outline-none sm:text-3xl"
+              />
+
+              <textarea
+                value={body}
+                onChange={(e) => setBody(e.target.value)}
+                placeholder={dict.diary.fieldBodyPlaceholder}
+                required
+                rows={11}
+                className="w-full resize-y bg-transparent text-base leading-[32px] text-espresso placeholder:text-muted-foreground/65 focus:outline-none"
+              />
+
+              {/* Multi-photo attach */}
+              <div className="space-y-3 pt-2">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  className="sr-only"
+                  onChange={(e) => handleStageFiles(e.target.files)}
+                />
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={isCompressing}
+                  className="inline-flex min-h-[42px] items-center gap-2 rounded-full border border-dashed border-amber-gold/55 bg-paper-cream/70 px-4 text-xs font-medium text-foreground hover:bg-card cursor-pointer"
+                >
+                  {isCompressing ? (
+                    <Loader2 className="h-4 w-4 animate-spin text-amber-gold" />
+                  ) : (
+                    <ImagePlus className="h-4 w-4 text-amber-gold" />
+                  )}
+                  {isCompressing
+                    ? dict.uploader.compressing
+                    : dict.diary.fieldPhotos}
+                </button>
+
+                {stagedFiles.length > 0 && (
+                  <div className="flex flex-wrap gap-2.5">
+                    {stagedFiles.map((f) => (
+                      <div
+                        key={f.id}
+                        className="relative h-20 w-20 overflow-hidden rounded-xl border border-border"
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={f.previewUrl}
+                          alt=""
+                          className="h-full w-full object-cover"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            URL.revokeObjectURL(f.previewUrl);
+                            setStagedFiles((prev) =>
+                              prev.filter((item) => item.id !== f.id)
+                            );
+                          }}
+                          className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-espresso/75 text-ivory cursor-pointer"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border/75 pt-4">
+                {selectedEntry && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => {
+                      clearStaged();
+                      setMode("read");
+                    }}
+                  >
+                    {dict.common.cancel}
+                  </Button>
+                )}
+                <Button type="submit" disabled={isSubmitting || isCompressing}>
+                  {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
+                  {isSubmitting
+                    ? dict.common.saving
+                    : mode === "edit"
+                    ? dict.diary.saveEdit
+                    : dict.diary.saveCreate}
+                </Button>
+              </div>
+            </form>
+          )}
+        </div>
+      </section>
+
+      {/* Delete confirm dialog */}
+      <Dialog
+        open={deleteTarget !== null}
+        onOpenChange={(open) => !open && setDeleteTarget(null)}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{dict.diary.deleteConfirmTitle}</DialogTitle>
+            <DialogDescription>{dict.diary.deleteConfirmDesc}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setDeleteTarget(null)}
+            >
+              {dict.common.cancel}
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              onClick={confirmDelete}
+              disabled={isDeleting}
+            >
+              {isDeleting && <Loader2 className="h-4 w-4 animate-spin" />}
+              {isDeleting ? dict.common.deleting : dict.common.delete}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <PhotoLightbox
+        photos={lightbox?.photos ?? []}
+        activeIndex={lightbox?.index ?? null}
+        onClose={() => setLightbox(null)}
+        onNavigate={(nextIndex) =>
+          setLightbox((prev) => (prev ? { ...prev, index: nextIndex } : null))
+        }
+      />
+    </div>
+  );
+}

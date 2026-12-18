@@ -1,0 +1,93 @@
+export type Language = "id" | "en";
+
+export type MoodKey = "calm" | "happy" | "tired" | "missing" | "grateful" | "worried";
+
+export type ComfortKey = "overthinking" | "tired_home" | "missing_me";
+
+export type MilestoneKey =
+  | "honest_opening"
+  | "morning_vcall"
+  | "simple_warmth"
+  | "movie_date";
+
+export interface DiaryEntry {
+  id: string;
+  title: string;
+  body: string;
+  mood: string;
+  entry_date: string;
+  language: string;
+  created_at: string;
+}
+
+export interface PhotoRow {
+  id: string;
+  entry_id: string | null;
+  milestone_key: string | null;
+  storage_path: string;
+  caption: string;
+  taken_on: string | null;
+  created_at: string;
+}
+
+export interface SignedPhoto extends PhotoRow {
+  signedUrl: string;
+}
+
+export interface DiaryEntryWithPhotos extends DiaryEntry {
+  photos: SignedPhoto[];
+}
+
+export interface ComfortNoteRow {
+  id: string;
+  mood_key: ComfortKey;
+  title_id: string;
+  body_id: string;
+  title_en: string;
+  body_en: string;
+  updated_at: string;
+}
+
+export type SongSourceType = "upload" | "youtube" | "spotify" | "link";
+
+export interface SongRow {
+  id: string;
+  title: string;
+  artist: string;
+  note: string;
+  source_type: SongSourceType;
+  storage_path: string | null;
+  external_url: string | null;
+  created_at: string;
+}
+
+export interface SignedSong extends SongRow {
+  signedUrl: string;
+}
+
+export interface SharedLocationRow {
+  id: string;
+  person_key: string;
+  display_name: string;
+  lat: number;
+  lng: number;
+  accuracy: number | null;
+  place_label: string;
+  updated_at: string;
+}
+
+export const MOOD_OPTIONS: Array<{ key: MoodKey; emoji: string; labelId: string; labelEn: string }> = [
+  { key: "calm", emoji: "🤍", labelId: "Tenang", labelEn: "Calm" },
+  { key: "happy", emoji: "💛", labelId: "Hangat", labelEn: "Warm" },
+  { key: "grateful", emoji: "🥹", labelId: "Bersyukur", labelEn: "Grateful" },
+  { key: "missing", emoji: "🌙", labelId: "Kangen", labelEn: "Missing You" },
+  { key: "tired", emoji: "☕", labelId: "Lelah", labelEn: "Tired" },
+  { key: "worried", emoji: "🫂", labelId: "Butuh Peluk", labelEn: "Need a Hug" },
+];
+
+export const MILESTONE_KEYS: MilestoneKey[] = [
+  "honest_opening",
+  "morning_vcall",
+  "simple_warmth",
+  "movie_date",
+];

@@ -1,26 +1,516 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+:root,
+[data-mode="light"] {
+  /* Diarly × Real Paper Journal Palette (Default: Amber Gold) */
+  --background: #f3ece2;
+  --sidebar: #ede4d7;
+  --paper: #fcf9f4;
+  --paper-cream: #f7f0e5;
+  --foreground: #2b221d;
+  --card: #f6ede2;
+  --card-soft: #faf5ed;
+  --card-foreground: #2b221d;
+  --popover: #fcf9f4;
+  --popover-foreground: #2b221d;
+  --primary: #c88f2e;
+  --primary-hover: #b27b20;
+  --primary-foreground: #fffaf2;
+  --secondary: #eadecf;
+  --secondary-foreground: #2b221d;
+  --muted: #eee5d8;
+  --muted-foreground: #746356;
+  --accent: #f3e7d8;
+  --accent-foreground: #2b221d;
+  --destructive: #a94438;
+  --destructive-foreground: #fffaf2;
+  --border: #e2d5c4;
+  --input: #d8c8b4;
+  --ring: #c88f2e;
+  --margin-rule: rgba(192, 128, 108, 0.28);
+  --ruled-line: rgba(132, 110, 88, 0.11);
+  --polaroid-bg: #fffdf9;
+  --polaroid-border: #eadfce;
+  --radius: 0.875rem;
+}
+
+/* Cozy Candlelit Bedtime Dark Mode (warm espresso — never harsh pure black!) */
+[data-mode="dark"] {
+  --background: #1b1613;
+  --sidebar: #221b17;
+  --paper: #2a221d;
+  --paper-cream: #332923;
+  --foreground: #f4ebde;
+  --card: #332923;
+  --card-soft: #2e2520;
+  --card-foreground: #f4ebde;
+  --popover: #2a221d;
+  --popover-foreground: #f4ebde;
+  --primary: #dfaa4e;
+  --primary-hover: #ebbc67;
+  --primary-foreground: #1e1814;
+  --secondary: #3a2f28;
+  --secondary-foreground: #f4ebde;
+  --muted: #342a24;
+  --muted-foreground: #b8a596;
+  --accent: #3d3129;
+  --accent-foreground: #f4ebde;
+  --destructive: #d46a5d;
+  --destructive-foreground: #1d1613;
+  --border: #43372f;
+  --input: #4f4037;
+  --ring: #dfaa4e;
+  --margin-rule: rgba(223, 150, 128, 0.26);
+  --ruled-line: rgba(244, 235, 222, 0.08);
+  --polaroid-bg: #352b25;
+  --polaroid-border: #4b3d34;
+}
+
+/* Accent Theme Palettes */
+[data-theme="rose"][data-mode="light"] {
+  --background: #f5ecee;
+  --sidebar: #eee2e5;
+  --paper: #fdf9fa;
+  --paper-cream: #f7eef0;
+  --card: #f5eaed;
+  --primary: #c26d7a;
+  --primary-hover: #aa5764;
+  --ring: #c26d7a;
+  --border: #e4d4d8;
+}
+[data-theme="rose"][data-mode="dark"] {
+  --background: #1d1618;
+  --sidebar: #251c1f;
+  --paper: #2c2225;
+  --paper-cream: #362a2e;
+  --card: #362a2e;
+  --primary: #df8e9a;
+  --primary-hover: #ea9fa9;
+  --ring: #df8e9a;
+  --border: #49383d;
+}
+
+[data-theme="sage"][data-mode="light"] {
+  --background: #edf1ec;
+  --sidebar: #e3e9e2;
+  --paper: #f9fbf9;
+  --paper-cream: #eef3ed;
+  --card: #ecf1eb;
+  --primary: #5e8268;
+  --primary-hover: #4b6c54;
+  --ring: #5e8268;
+  --border: #d4ddd3;
+}
+[data-theme="sage"][data-mode="dark"] {
+  --background: #161b17;
+  --sidebar: #1c231e;
+  --paper: #232b25;
+  --paper-cream: #2b352d;
+  --card: #2b352d;
+  --primary: #87ad91;
+  --primary-hover: #9bc0a4;
+  --ring: #87ad91;
+  --border: #39453c;
+}
+
+[data-theme="lavender"][data-mode="light"] {
+  --background: #f0edf5;
+  --sidebar: #e6e1ee;
+  --paper: #faf8fc;
+  --paper-cream: #f1edf7;
+  --card: #eee9f5;
+  --primary: #7e649c;
+  --primary-hover: #695085;
+  --ring: #7e649c;
+  --border: #dad2e4;
+}
+[data-theme="lavender"][data-mode="dark"] {
+  --background: #18161e;
+  --sidebar: #201c28;
+  --paper: #272230;
+  --paper-cream: #302a3b;
+  --card: #302a3b;
+  --primary: #a98fd1;
+  --primary-hover: #bda6de;
+  --ring: #a98fd1;
+  --border: #40374f;
 }
 
 @theme inline {
   --color-background: var(--background);
+  --color-sidebar: var(--sidebar);
+  --color-paper: var(--paper);
+  --color-paper-cream: var(--paper-cream);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-card: var(--card);
+  --color-card-soft: var(--card-soft);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-ivory: var(--paper);
+  --color-champagne: var(--card);
+  --color-blush: var(--accent);
+  --color-espresso: var(--foreground);
+  --color-amber-gold: var(--primary);
+  --font-sans: var(--font-plus-jakarta-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-playfair-display), ui-serif, Georgia, serif;
+  --font-hand: var(--font-caveat), "Playfair Display", Georgia, cursive;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  scroll-behavior: smooth;
+  background-color: var(--background);
+  color: var(--foreground);
+  overflow-x: hidden;
 }
 
 body {
-  background: var(--background);
+  background-color: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* Subtle warm desk gradient adapts automatically to light/dark */
+.desk-surface {
+  background-color: var(--background);
+  background-image:
+    radial-gradient(circle at 14% 14%, color-mix(in srgb, var(--primary) 10%, transparent) 0%, transparent 42%),
+    radial-gradient(circle at 86% 84%, color-mix(in srgb, var(--paper) 35%, transparent) 0%, transparent 45%);
+}
+
+[data-mode="dark"] .leaflet-tile-pane {
+  filter: brightness(0.86) contrast(0.95) sepia(0.18);
+}
+
+/* Authentic ruled notebook lines */
+.paper-ruled {
+  background-color: var(--paper);
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent,
+    transparent 31px,
+    var(--ruled-line) 31px,
+    var(--ruled-line) 32px
+  );
+  background-position: 0 12px;
+}
+
+/* Subtle dot-grid journal paper */
+.paper-dotted {
+  background-color: var(--paper);
+  background-image: radial-gradient(rgba(130, 108, 86, 0.16) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+/* Vertical delicate notebook margin line */
+.margin-line {
+  border-left: 1px solid var(--margin-rule);
+}
+
+/* Center stitched book spine gutter */
+.book-spine-shadow {
+  background: linear-gradient(
+    to right,
+    transparent 0%,
+    rgba(60, 42, 30, 0.04) 22%,
+    rgba(43, 34, 29, 0.14) 48%,
+    rgba(255, 252, 246, 0.55) 50%,
+    rgba(43, 34, 29, 0.12) 52%,
+    rgba(60, 42, 30, 0.04) 78%,
+    transparent 100%
+  );
+}
+
+/* Candlelit leather cover backdrop for /login */
+.candle-glow {
+  background-color: #2f2520;
+  background-image:
+    radial-gradient(circle at 50% 18%, rgba(200, 143, 46, 0.24) 0%, rgba(92, 69, 53, 0.35) 36%, rgba(43, 34, 29, 1) 78%);
+}
+
+/* Stacked cotton page depth */
+.paper-shadow {
+  box-shadow:
+    0 18px 45px -24px rgba(43, 34, 29, 0.28),
+    0 2px 8px rgba(43, 34, 29, 0.05);
+}
+
+.soft-shadow {
+  box-shadow:
+    0 14px 34px -22px rgba(43, 34, 29, 0.22),
+    0 2px 6px rgba(43, 34, 29, 0.04);
+}
+
+.soft-shadow-sm {
+  box-shadow:
+    0 6px 18px -12px rgba(43, 34, 29, 0.18),
+    0 1px 4px rgba(43, 34, 29, 0.04);
+}
+
+/* Polaroid tape & frame */
+.polaroid-card {
+  background: var(--polaroid-bg);
+  border: 1px solid var(--polaroid-border);
+  box-shadow:
+    0 10px 24px -14px rgba(0, 0, 0, 0.28),
+    0 2px 5px rgba(0, 0, 0, 0.06);
+}
+
+.washi-tape {
+  background: linear-gradient(
+    90deg,
+    rgba(229, 198, 134, 0.58) 0%,
+    rgba(241, 219, 174, 0.72) 50%,
+    rgba(229, 198, 134, 0.55) 100%
+  );
+  box-shadow: 0 1px 2px rgba(43, 34, 29, 0.08);
+}
+
+/* 3D card flip helpers */
+.flip-perspective {
+  perspective: 1100px;
+}
+
+.flip-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  transform-style: preserve-3d;
+}
+
+.flip-inner.is-flipped {
+  transform: rotateY(180deg);
+}
+
+.flip-face {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.flip-back {
+  transform: rotateY(180deg);
+}
+
+/* Handwritten font helper */
+.font-hand {
+  font-family: var(--font-caveat), var(--font-playfair-display), cursive;
+}
+
+/* Floating particle animation */
+@keyframes float-golden {
+  0% {
+    transform: translate3d(0, 0, 0) scale(0.95);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.55;
+  }
+  80% {
+    opacity: 0.35;
+  }
+  100% {
+    transform: translate3d(var(--drift-x, 18px), -140px, 0) scale(1.08);
+    opacity: 0;
+  }
+}
+
+.particle-float {
+  animation: float-golden var(--duration, 16s) ease-in-out var(--delay, 0s) infinite;
+}
+
+/* Safe area helpers */
+.pt-safe {
+  padding-top: env(safe-area-inset-top);
+}
+
+.pb-safe {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
+/* Focus rings */
+:focus-visible {
+  outline: 2px solid #c88f2e;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .particle-float {
+    animation: none !important;
+    opacity: 0.14;
+  }
+  .flip-inner {
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Subtle thin scrollbars for INTERNAL scrollable diary panes only */
+.pane-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(180, 152, 122, 0.45) transparent;
+}
+.pane-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.pane-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.pane-scroll::-webkit-scrollbar-thumb {
+  background-color: rgba(180, 152, 122, 0.4);
+  border-radius: 999px;
+}
+.pane-scroll::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(180, 152, 122, 0.65);
+}
+
+/* 3D Page Turn stage helpers */
+.book-stage {
+  perspective: 2200px;
+  transform-style: preserve-3d;
+}
+
+.page-leaf {
+  transform-style: preserve-3d;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  will-change: transform, opacity;
+}
+
+/* Leaflet warm journal overrides */
+.leaflet-container {
+  font-family: var(--font-sans) !important;
+  background: #ede4d7 !important;
+  z-index: 1;
+}
+
+.leaflet-control-zoom a {
+  background-color: #fcf9f4 !important;
+  color: #2b221d !important;
+  border-color: #e2d5c4 !important;
+}
+
+.leaflet-control-zoom a:hover {
+  background-color: #f6ede2 !important;
+}
+
+.leaflet-popup-content-wrapper {
+  background: #fcf9f4 !important;
+  color: #2b221d !important;
+  border-radius: 14px !important;
+  border: 1px solid #e2d5c4;
+  box-shadow: 0 10px 26px -14px rgba(43, 34, 29, 0.35) !important;
+}
+
+.leaflet-popup-tip {
+  background: #fcf9f4 !important;
+}
+
+@keyframes pulse-ring {
+  0% {
+    transform: scale(0.75);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(2.1);
+    opacity: 0;
+  }
+}
+
+.location-pulse-ring {
+  animation: pulse-ring 1.9s ease-out infinite;
+}
+
+/* StPageFlip physical book styling */
+.stf__parent {
+  position: relative;
+  display: block;
+  box-sizing: border-box;
+  transform: translateZ(0);
+  -ms-touch-action: pan-y;
+  touch-action: pan-y;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.sft__wrapper,
+.stf__wrapper {
+  position: relative;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.stf__parent canvas {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  left: 0;
+  top: 0;
+}
+
+.stf__block {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  perspective: 2200px;
+}
+
+.stf__item {
+  display: none;
+  position: absolute;
+  transform-style: preserve-3d;
+}
+
+.stf__outerShadow,
+.stf__innerShadow,
+.stf__hardShadow,
+.stf__hardInnerShadow {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+}
+
+.book-page-surface {
+  box-sizing: border-box;
+  height: 100%;
+  width: 100%;
+  overflow-y: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.book-page-surface::-webkit-scrollbar {
+  display: none;
+}
+
+/* Hide scrollbars cleanly */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }

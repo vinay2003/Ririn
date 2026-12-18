@@ -1,0 +1,446 @@
+"use client";
+
+import React, { useMemo, useState, useTransition } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import {
+  BookHeart,
+  BookOpen,
+  Image as ImageIcon,
+  LogOut,
+  MapPin,
+  Menu,
+  Moon,
+  Music,
+  Pause,
+  Play,
+  Sun,
+  X,
+} from "lucide-react";
+import { useLanguage } from "@/lib/i18n/context";
+import { useTheme, THEME_PALETTES } from "@/components/theme-context";
+import { useMusicPlayer } from "@/components/music-player-context";
+import { LanguageSwitcher } from "@/components/language-switcher";
+import { logoutAction } from "@/lib/actions/auth";
+import { YellowHeartSvg } from "@/components/illustrations";
+import { cn } from "@/lib/utils";
+
+interface AppShellProps {
+  children: React.ReactNode;
+  entryCount: number;
+  photoCount: number;
+  entryDates: string[];
+  currentPerson?: "vinay" | "ririn";
+}
+
+function MiniCalendar({
+  entryDates,
+  lang,
+}: {
+  entryDates: string[];
+  lang: "id" | "en";
+}) {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = now.getMonth();
+  const today = now.getDate();
+
+  const { monthLabel, days, firstDayOffset, markedSet } = useMemo(() => {
+    const label = new Intl.DateTimeFormat(lang === "id" ? "id-ID" : "en-US", {
+      month: "long",
+      year: "numeric",
+    }).format(new Date(year, month, 1));
+
+    const firstDay = new Date(year, month, 1).getDay();
+    const totalDays = new Date(year, month + 1, 0).getDate();
+    const set = new Set<number>();
+
+    for (const d of entryDates) {
+      const [y, m, day] = d.split("-").map(Number);
+      if (y === year && m - 1 === month && day) {
+        set.add(day);
+      }
+    }
+
+    return {
+      monthLabel: label,
+      days: Array.from({ length: totalDays }, (_, i) => i + 1),
+      firstDayOffset: firstDay,
+      markedSet: set,
+    };
+  }, [entryDates, lang, month, year]);
+
+  const weekdays =
+    lang === "id"
+      ? ["M", "S", "S", "R", "K", "J", "S"]
+      : ["S", "M", "T", "W", "T", "F", "S"];
+
+  return (
+    <div className="rounded-2xl border border-border/90 bg-paper/75 p-3">
+      <p className="mb-2 text-center font-serif text-xs font-semibold capitalize text-foreground">
+        {monthLabel}
+      </p>
+      <div className="grid grid-cols-7 gap-y-1 text-center text-[10px] font-medium text-muted-foreground">
+        {weekdays.map((w, i) => (
+          <span key={i}>{w}</span>
+        ))}
+        {Array.from({ length: firstDayOffset }).map((_, i) => (
+          <span key={`empty-${i}`} />
+        ))}
+        {days.map((d) => {
+          const isToday = d === today;
+          const hasEntry = markedSet.has(d);
+          return (
+            <span
+              key={d}
+              suppressHydrationWarning
+              className={cn(
+                "relative mx-auto flex h-6 w-6 items-center justify-center rounded-full text-[11px] tabular-nums",
+                isToday
+                  ? "bg-espresso font-semibold text-ivory"
+                  : hasEntry
+                  ? "font-semibold text-foreground bg-amber-gold/20"
+                  : "text-foreground/75"
+              )}
+            >
+              {d}
+              {hasEntry && !isToday && (
+                <span
+                  aria-hidden="true"
+                  className="absolute bottom-0.5 h-1 w-1 rounded-full bg-amber-gold"
+                />
+              )}
+            </span>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+export function AppShell({
+  children,
+  entryCount,
+  photoCount,
+  entryDates,
+  currentPerson = "vinay",
+}: AppShellProps) {
+  const pathname = usePathname();
+  const { lang, dict } = useLanguage();
+  const { mode, palette, toggleMode, setPalette } = useTheme();
+  const { activeTrack, isPlaying, songs, togglePlayPause } = useMusicPlayer();
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [isLoggingOut, startLogout] = useTransition();
+
+  const navItems = [
+    {
+      href: "/",
+      label: dict.nav.home,
+      icon: BookOpen,
+      badge: "10",
+    },
+    {
+      href: "/diary",
+      label: dict.nav.diary,
+      icon: BookHeart,
+      badge: String(entryCount),
+    },
+    {
+      href: "/gallery",
+      label: dict.nav.gallery,
+      icon: ImageIcon,
+      badge: String(photoCount),
+    },
+    {
+      href: "/location",
+      label: dict.nav.location,
+      icon: MapPin,
+      badge: "GPS",
+    },
+  ];
+
+  const handleLogout = () => {
+    startLogout(async () => {
+      await logoutAction();
+    });
+  };
+
+  const trackLabel =
+    activeTrack && activeTrack !== "piano"
+      ? activeTrack.title
+      : dict.songs.pianoTitle;
+
+  const SidebarContent = (onNavigate?: () => void) => (
+    <div className="flex h-full flex-col justify-between gap-5 p-4">
+      <div className="space-y-5">
+        {/* Journal identity */}
+        <Link
+          href="/"
+          onClick={onNavigate}
+          className="flex items-center gap-3 rounded-2xl px-2 py-1.5 transition-colors hover:bg-paper/60"
+        >
+          <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-full border-2 border-amber-gold/75 bg-espresso shadow-sm">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={
+                currentPerson === "ririn"
+                  ? "/avatars/ririn.jpg"
+                  : "/avatars/vinay.jpg"
+              }
+              alt={currentPerson === "ririn" ? "Ririn" : "Vinay"}
+              className="h-full w-full object-cover object-top"
+            />
+          </div>
+          <div className="min-w-0">
+            <p className="truncate font-serif text-base font-semibold leading-tight text-foreground">
+              {dict.common.siteShort}
+            </p>
+            <p className="truncate text-[11px] text-muted-foreground">
+              {currentPerson === "ririn"
+                ? lang === "id"
+                  ? "Halo, Ririn 💛"
+                  : "Hi, Ririn 💛"
+                : lang === "id"
+                ? "Halo, Vinay 🤍"
+                : "Hi, Vinay 🤍"}
+            </p>
+          </div>
+        </Link>
+
+        {/* Journal Navigation */}
+        <nav aria-label="Journal navigation" className="space-y-1">
+          {navItems.map((item) => {
+            const active =
+              item.href === "/"
+                ? pathname === "/"
+                : pathname.startsWith(item.href);
+            const Icon = item.icon;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={onNavigate}
+                className={cn(
+                  "flex min-h-[42px] items-center justify-between gap-2 rounded-xl px-3 text-sm font-medium transition-colors",
+                  active
+                    ? "bg-paper text-foreground shadow-[0_1px_4px_rgba(43,34,29,0.08)] border border-border/80"
+                    : "text-muted-foreground hover:bg-paper/55 hover:text-foreground"
+                )}
+              >
+                <span className="inline-flex items-center gap-2.5 truncate">
+                  <Icon
+                    className={cn(
+                      "h-4 w-4 shrink-0",
+                      active ? "text-amber-gold" : "text-muted-foreground"
+                    )}
+                  />
+                  <span className="truncate">{item.label}</span>
+                </span>
+                <span
+                  className={cn(
+                    "rounded-full px-2 py-0.5 text-[10px] font-semibold tabular-nums",
+                    active
+                      ? "bg-amber-gold/15 text-amber-gold"
+                      : "bg-secondary/80 text-muted-foreground"
+                  )}
+                >
+                  {item.badge}
+                </span>
+              </Link>
+            );
+          })}
+        </nav>
+
+        {/* Mini Calendar — unmistakable Diarly cue */}
+        <MiniCalendar entryDates={entryDates} lang={lang} />
+
+        {/* Quick Music Widget */}
+        <div className="rounded-2xl border border-border/90 bg-paper/75 p-3">
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={togglePlayPause}
+              aria-label={isPlaying ? dict.songs.pause : dict.songs.play}
+              className={cn(
+                "flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors cursor-pointer",
+                isPlaying
+                  ? "bg-amber-gold text-espresso"
+                  : "bg-espresso text-ivory hover:bg-espresso/90"
+              )}
+            >
+              {isPlaying ? (
+                <Pause className="h-3.5 w-3.5" />
+              ) : (
+                <Play className="h-3.5 w-3.5 ml-0.5" />
+              )}
+            </button>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-xs font-medium text-foreground">
+                {trackLabel}
+              </p>
+              <p className="flex items-center gap-1 text-[10px] text-muted-foreground">
+                <Music className="h-2.5 w-2.5 text-amber-gold" />
+                {songs.length > 0
+                  ? `${songs.length} ${lang === "id" ? "lagu" : "songs"}`
+                  : isPlaying
+                  ? dict.songs.playing
+                  : dict.nav.musicOff}
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Bottom utilities: Theme swatches, Light/Dark mode, ID|EN & Logout */}
+      <div className="space-y-2.5 border-t border-border/75 pt-3 pb-10 lg:pb-12">
+        {/* Theme Color Dots + Light/Dark Toggle */}
+        <div className="flex items-center justify-between gap-2 rounded-xl border border-border bg-paper/80 px-2.5 py-2">
+          <div className="flex items-center gap-1.5" role="group" aria-label="Color theme">
+            {THEME_PALETTES.map((t) => {
+              const active = palette === t.id;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setPalette(t.id)}
+                  title={lang === "en" ? t.labelEn : t.labelId}
+                  aria-label={lang === "en" ? t.labelEn : t.labelId}
+                  aria-pressed={active}
+                  className={cn(
+                    "h-5 w-5 rounded-full transition-transform cursor-pointer",
+                    active && "scale-110 ring-2 ring-foreground ring-offset-2 ring-offset-paper"
+                  )}
+                  style={{ backgroundColor: t.swatch }}
+                />
+              );
+            })}
+          </div>
+
+          <button
+            type="button"
+            onClick={toggleMode}
+            aria-label={mode === "dark" ? "Light mode" : "Dark mode"}
+            title={mode === "dark" ? "Light mode" : "Dark mode"}
+            className="inline-flex h-8 items-center gap-1 rounded-lg border border-border bg-card px-2 text-[11px] font-medium text-foreground transition-colors hover:bg-secondary cursor-pointer"
+          >
+            {mode === "dark" ? (
+              <>
+                <Sun className="h-3.5 w-3.5 text-amber-gold" />
+                <span>Light</span>
+              </>
+            ) : (
+              <>
+                <Moon className="h-3.5 w-3.5 text-amber-gold" />
+                <span>Dark</span>
+              </>
+            )}
+          </button>
+        </div>
+
+        <LanguageSwitcher variant="full" />
+
+        <button
+          type="button"
+          onClick={handleLogout}
+          disabled={isLoggingOut}
+          className="flex min-h-[36px] w-full items-center justify-center gap-1.5 rounded-xl border border-border bg-paper/80 px-3 text-xs font-medium text-muted-foreground transition-colors hover:bg-paper hover:text-foreground cursor-pointer disabled:opacity-50"
+        >
+          <LogOut className="h-3.5 w-3.5" />
+          <span>{isLoggingOut ? dict.nav.loggingOut : dict.nav.logout}</span>
+        </button>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="desk-surface flex h-[100dvh] w-full overflow-hidden">
+      {/* Desktop persistent left sidebar — fixed inside 100dvh, zero window scroll */}
+      <aside className="hidden lg:flex lg:h-[100dvh] lg:w-[248px] lg:shrink-0 lg:flex-col lg:border-r lg:border-border lg:bg-sidebar lg:overflow-y-auto pane-scroll">
+        {SidebarContent()}
+      </aside>
+
+      {/* Mobile Drawer Overlay */}
+      {drawerOpen && (
+        <div className="fixed inset-0 z-50 flex lg:hidden">
+          <button
+            type="button"
+            aria-label={dict.common.close}
+            onClick={() => setDrawerOpen(false)}
+            className="fixed inset-0 bg-espresso/45 backdrop-blur-[2px]"
+          />
+          <aside className="relative z-10 flex h-[100dvh] w-[276px] max-w-[85vw] flex-col border-r border-border bg-sidebar shadow-2xl pt-safe pb-safe overflow-y-auto pane-scroll">
+            <button
+              type="button"
+              onClick={() => setDrawerOpen(false)}
+              aria-label={dict.common.close}
+              className="absolute right-3 top-3 inline-flex h-10 w-10 items-center justify-center rounded-full text-muted-foreground hover:bg-paper cursor-pointer"
+            >
+              <X className="h-4 w-4" />
+            </button>
+            <div className="pt-2 flex-1">{SidebarContent(() => setDrawerOpen(false))}</div>
+          </aside>
+        </div>
+      )}
+
+      {/* Locked 100dvh Main Content Pane */}
+      <div className="flex h-[100dvh] min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+        {/* Compact Mobile/Tablet Header */}
+        <header className="shrink-0 z-30 flex items-center justify-between gap-2 border-b border-border/80 bg-sidebar/95 px-3 py-1.5 backdrop-blur-md pt-safe lg:hidden">
+          <button
+            type="button"
+            onClick={() => setDrawerOpen(true)}
+            aria-label="Open menu"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-foreground hover:bg-paper/70 cursor-pointer"
+          >
+            <Menu className="h-5 w-5" />
+          </button>
+
+          <Link
+            href="/"
+            className="inline-flex items-center gap-1.5 min-w-0"
+          >
+            <YellowHeartSvg className="h-5 w-5 shrink-0" />
+            <span className="truncate font-serif text-base font-semibold text-foreground">
+              {dict.common.siteShort}
+            </span>
+          </Link>
+
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={toggleMode}
+              aria-label={mode === "dark" ? "Light mode" : "Dark mode"}
+              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-border/80 bg-paper/85 text-amber-gold cursor-pointer"
+            >
+              {mode === "dark" ? (
+                <Sun className="h-4 w-4" />
+              ) : (
+                <Moon className="h-4 w-4" />
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={togglePlayPause}
+              aria-label={isPlaying ? dict.nav.musicOn : dict.nav.musicOff}
+              className={cn(
+                "inline-flex h-9 w-9 items-center justify-center rounded-xl border border-border/80 bg-paper/85 text-foreground/80 cursor-pointer",
+                isPlaying && "border-amber-gold text-amber-gold"
+              )}
+            >
+              {isPlaying ? (
+                <Pause className="h-4 w-4" />
+              ) : (
+                <Music className="h-4 w-4" />
+              )}
+            </button>
+            <LanguageSwitcher variant="compact" />
+          </div>
+        </header>
+
+        <main className="relative z-10 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+          {children}
+        </main>
+      </div>
+    </div>
+  );
+}
