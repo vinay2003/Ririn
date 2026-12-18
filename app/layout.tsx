@@ -5,6 +5,7 @@ import { getServerLanguage } from "@/lib/i18n/server";
 import { LanguageProvider } from "@/lib/i18n/context";
 import { ThemeProvider } from "@/components/theme-context";
 import { Toaster } from "@/components/ui/sonner";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 
 const playfairDisplay = Playfair_Display({
   subsets: ["latin"],
@@ -81,6 +82,7 @@ export default async function RootLayout({
           <LanguageProvider initialLang={initialLang}>
             {children}
             <Toaster />
+            <SpeedInsights />
           </LanguageProvider>
         </ThemeProvider>
       </body>
