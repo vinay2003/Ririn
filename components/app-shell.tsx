@@ -14,12 +14,15 @@ import {
   Music,
   Pause,
   Play,
+  Plus,
+  Check,
   Settings,
   Sun,
   X,
 } from "lucide-react";
 import { useLanguage } from "@/lib/i18n/context";
 import { useTheme, THEME_PALETTES } from "@/components/theme-context";
+import { ThemeCreatorModal } from "@/components/theme-creator-modal";
 import { useMusicPlayer } from "@/components/music-player-context";
 import { useAvatars } from "@/components/avatar-context";
 import { SettingsModal } from "@/components/settings-modal";
@@ -130,11 +133,13 @@ export function AppShell({
 }: AppShellProps) {
   const pathname = usePathname();
   const { lang, dict } = useLanguage();
-  const { mode, palette, toggleMode, setPalette } = useTheme();
+  const { mode, palette, customThemes, activeThemeName, toggleMode, setPalette } =
+    useTheme();
   const { activeTrack, isPlaying, songs, togglePlayPause } = useMusicPlayer();
   const avatars = useAvatars();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [themeCreatorOpen, setThemeCreatorOpen] = useState(false);
   const [isLoggingOut, startLogout] = useTransition();
 
   const navItems = [
@@ -300,9 +305,42 @@ export function AppShell({
 
       {/* Bottom utilities: Theme swatches, Light/Dark mode, ID|EN & Logout */}
       <div className="space-y-2.5 border-t border-border/75 pt-3 pb-10 lg:pb-12">
-        {/* Theme Color Dots + Light/Dark Toggle */}
-        <div className="flex items-center justify-between gap-2 rounded-xl border border-border bg-paper/80 px-2.5 py-2">
-          <div className="flex items-center gap-1.5" role="group" aria-label="Color theme">
+        {/* Polished Theme Studio Card: active name + Light/Dark + non-overlapping swatches + Create (+) */}
+        <div className="space-y-2 rounded-xl border border-border bg-paper/80 p-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="truncate pl-0.5 text-[11px] font-medium text-muted-foreground">
+              {dict.theme.label}:{" "}
+              <strong className="font-semibold text-foreground">
+                {activeThemeName}
+              </strong>
+            </span>
+
+            <button
+              type="button"
+              onClick={toggleMode}
+              aria-label={mode === "dark" ? "Light mode" : "Dark mode"}
+              title={mode === "dark" ? "Light mode" : "Dark mode"}
+              className="inline-flex h-7 shrink-0 items-center gap-1 rounded-lg border border-border bg-card px-2 text-[11px] font-medium text-foreground transition-colors hover:bg-secondary cursor-pointer"
+            >
+              {mode === "dark" ? (
+                <>
+                  <Sun className="h-3 w-3 text-amber-gold" />
+                  <span>Light</span>
+                </>
+              ) : (
+                <>
+                  <Moon className="h-3 w-3 text-amber-gold" />
+                  <span>Dark</span>
+                </>
+              )}
+            </button>
+          </div>
+
+          <div
+            className="flex flex-wrap items-center gap-2 pt-0.5"
+            role="group"
+            aria-label="Color theme"
+          >
             {THEME_PALETTES.map((t) => {
               const active = palette === t.id;
               return (
@@ -314,34 +352,54 @@ export function AppShell({
                   aria-label={lang === "en" ? t.labelEn : t.labelId}
                   aria-pressed={active}
                   className={cn(
-                    "h-5 w-5 rounded-full transition-transform cursor-pointer",
-                    active && "scale-110 ring-2 ring-foreground ring-offset-2 ring-offset-paper"
+                    "relative flex h-6 w-6 items-center justify-center rounded-full border-2 transition-transform cursor-pointer hover:scale-105",
+                    active ? "border-foreground/90" : "border-transparent"
                   )}
                   style={{ backgroundColor: t.swatch }}
-                />
+                >
+                  {active && (
+                    <Check className="h-3.5 w-3.5 stroke-[3] text-white drop-shadow-xs" />
+                  )}
+                </button>
               );
             })}
-          </div>
 
-          <button
-            type="button"
-            onClick={toggleMode}
-            aria-label={mode === "dark" ? "Light mode" : "Dark mode"}
-            title={mode === "dark" ? "Light mode" : "Dark mode"}
-            className="inline-flex h-8 items-center gap-1 rounded-lg border border-border bg-card px-2 text-[11px] font-medium text-foreground transition-colors hover:bg-secondary cursor-pointer"
-          >
-            {mode === "dark" ? (
-              <>
-                <Sun className="h-3.5 w-3.5 text-amber-gold" />
-                <span>Light</span>
-              </>
-            ) : (
-              <>
-                <Moon className="h-3.5 w-3.5 text-amber-gold" />
-                <span>Dark</span>
-              </>
-            )}
-          </button>
+            {customThemes.map((ct) => {
+              const active = palette === ct.id;
+              return (
+                <button
+                  key={ct.id}
+                  type="button"
+                  onClick={() => setPalette(ct.id)}
+                  title={ct.name}
+                  aria-label={ct.name}
+                  aria-pressed={active}
+                  className={cn(
+                    "relative flex h-6 w-6 items-center justify-center rounded-full border-2 transition-transform cursor-pointer hover:scale-105",
+                    active ? "border-foreground/90" : "border-transparent"
+                  )}
+                  style={{ backgroundColor: ct.accent }}
+                >
+                  {active && (
+                    <Check className="h-3.5 w-3.5 stroke-[3] text-white drop-shadow-xs" />
+                  )}
+                </button>
+              );
+            })}
+
+            <button
+              type="button"
+              onClick={() => {
+                onNavigate?.();
+                setThemeCreatorOpen(true);
+              }}
+              title={dict.theme.createBtn}
+              aria-label={dict.theme.createBtn}
+              className="flex h-6 w-6 items-center justify-center rounded-full border border-dashed border-muted-foreground/70 bg-card text-muted-foreground transition-colors hover:border-amber-gold hover:text-amber-gold cursor-pointer"
+            >
+              <Plus className="h-3.5 w-3.5" />
+            </button>
+          </div>
         </div>
 
         <LanguageSwitcher variant="full" />
@@ -469,6 +527,10 @@ export function AppShell({
         open={settingsOpen}
         onOpenChange={setSettingsOpen}
         currentPerson={currentPerson}
+      />
+      <ThemeCreatorModal
+        open={themeCreatorOpen}
+        onOpenChange={setThemeCreatorOpen}
       />
     </div>
   );

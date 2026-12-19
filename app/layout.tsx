@@ -62,8 +62,28 @@ const themeInitScript = `
     var m = localStorage.getItem('ririn_theme_mode') || 'light';
     var p = localStorage.getItem('ririn_theme_palette') || 'amber';
     document.documentElement.dataset.mode = m;
-    document.documentElement.dataset.theme = p;
     if (m === 'dark') document.documentElement.classList.add('dark');
+    if (p.indexOf('custom_') === 0) {
+      var list = JSON.parse(localStorage.getItem('ririn_custom_themes') || '[]');
+      var ct = list.find(function(x){ return x && x.id === p; });
+      if (ct) {
+        document.documentElement.dataset.theme = 'custom';
+        var tones = {
+          ivory: { light:['#f3ece2','#ede4d7','#fcf9f4','#f7f0e5','#f6ede2','#e2d5c4'], dark:['#1b1613','#221b17','#2a221d','#332923','#332923','#43372f'] },
+          blush: { light:['#f5ecee','#eee2e5','#fdf9fa','#f7eef0','#f5eaed','#e4d4d8'], dark:['#1d1618','#251c1f','#2c2225','#362a2e','#362a2e','#49383d'] },
+          linen: { light:['#edf1ec','#e3e9e2','#f9fbf9','#eef3ed','#ecf1eb','#d4ddd3'], dark:['#161b17','#1c231e','#232b25','#2b352d','#2b352d','#39453c'] },
+          mist:  { light:['#eff0f6','#e4e6f0','#fafafe','#eff1f8','#eceef6','#d4d7e6'], dark:['#151721','#1b1e2b','#232736','#2c3144','#2c3144','#3d445c'] }
+        };
+        var t = (tones[ct.paperTone] || tones.ivory)[m === 'dark' ? 'dark' : 'light'];
+        var s = document.documentElement.style;
+        s.setProperty('--background', t[0]); s.setProperty('--sidebar', t[1]);
+        s.setProperty('--paper', t[2]); s.setProperty('--paper-cream', t[3]);
+        s.setProperty('--card', t[4]); s.setProperty('--border', t[5]);
+        s.setProperty('--primary', ct.accent); s.setProperty('--ring', ct.accent);
+        return;
+      }
+    }
+    document.documentElement.dataset.theme = p;
   } catch (e) {}
 })();
 `;

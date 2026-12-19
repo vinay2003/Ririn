@@ -210,6 +210,23 @@ export const id = {
     strengthMedium: "Cukup baik — bisa lebih kuat lagi",
     strengthStrong: "Kuat & aman 💛",
   },
+  theme: {
+    label: "Tema",
+    createBtn: "Buat Tema",
+    creatorTitle: "Buat Tema Sendiri",
+    creatorSubtitle:
+      "Pilih warna aksen dan nuansa kertas diary yang paling kamu suka 💛",
+    nameLabel: "Nama tema",
+    namePlaceholder: "Misal: Senja Pantai",
+    accentLabel: "Warna aksen",
+    pickColor: "Pilih warna bebas",
+    paperLabel: "Nuansa kertas",
+    previewLabel: "Pratinjau",
+    previewButton: "Buka Diary",
+    saveButton: "Simpan & Pakai 💛",
+    createdToast: "Tema barumu aktif 💛",
+    savedList: "Tema buatanmu",
+  },
   hero: {
     eyebrow: "Sebuah Ruang Kecil Untukmu, Wifey 💛",
     headline: "Untuk Ririn — Wanita Terhebat yang Aku Sayang",

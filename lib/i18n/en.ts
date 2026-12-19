@@ -212,6 +212,23 @@ export const en: Dictionary = {
     strengthMedium: "Good — a little longer makes it stronger",
     strengthStrong: "Strong & safe 💛",
   },
+  theme: {
+    label: "Theme",
+    createBtn: "New Theme",
+    creatorTitle: "Create Custom Theme",
+    creatorSubtitle:
+      "Pick an accent color and paper tone that feels just like you 💛",
+    nameLabel: "Theme name",
+    namePlaceholder: "e.g., Sunset Beach",
+    accentLabel: "Accent color",
+    pickColor: "Pick any color",
+    paperLabel: "Paper tone",
+    previewLabel: "Preview",
+    previewButton: "Open Diary",
+    saveButton: "Save & Apply 💛",
+    createdToast: "Your custom theme is live 💛",
+    savedList: "Your custom themes",
+  },
   hero: {
     eyebrow: "A Little Corner Just For You, Wifey 💛",
     headline: "For Ririn — The Incredible Woman I Love",
