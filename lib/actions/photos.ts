@@ -7,6 +7,56 @@ import type { PhotoRow, SignedPhoto } from "@/lib/types";
 
 const SIGNED_URL_EXPIRES_SECONDS = 60 * 60 * 24; // 24 hours
 
+const uploadRequestSchema = z.object({
+  ext: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .regex(/^(jpg|jpeg|png|webp|heic|heif)$/),
+});
+
+/**
+ * Generates one-time signed upload tokens on the server (reads httpOnly auth cookie safely).
+ * Lets the browser upload straight to private Supabase Storage without exposing session JWTs
+ * and without hitting serverless request body limits.
+ */
+export async function createPhotoUploadUrlsAction(
+  files: Array<{ ext: string }>
+): Promise<{ data?: Array<{ path: string; token: string }>; error?: string }> {
+  const parsed = z.array(uploadRequestSchema).min(1).max(20).safeParse(files);
+  if (!parsed.success) {
+    return { error: "Unsupported image format" };
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: "Please sign in again before uploading." };
+
+  const now = new Date();
+  const folder = `${now.getFullYear()}/${String(now.getMonth() + 1).padStart(
+    2,
+    "0"
+  )}`;
+
+  const results: Array<{ path: string; token: string }> = [];
+  for (const file of parsed.data) {
+    const ext = file.ext === "jpeg" ? "jpg" : file.ext;
+    const path = `${folder}/${crypto.randomUUID()}.${ext}`;
+    const { data, error } = await supabase.storage
+      .from("memories")
+      .createSignedUploadUrl(path);
+
+    if (error || !data) {
+      return { error: error?.message ?? "Could not prepare upload URL" };
+    }
+    results.push({ path: data.path, token: data.token });
+  }
+
+  return { data: results };
+}
+
 const photoRecordSchema = z.object({
   storage_path: z.string().trim().min(1).max(500),
   caption: z.string().trim().max(500).default(""),

@@ -7,6 +7,44 @@ import type { SignedSong, SongRow } from "@/lib/types";
 
 const SIGNED_AUDIO_EXPIRES = 60 * 60 * 24; // 24 hours
 
+const songUploadSchema = z.object({
+  ext: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .regex(/^(mp3|m4a|wav|ogg|aac|webm|mp4)$/),
+});
+
+/**
+ * Generates a one-time signed upload token on the server (reads httpOnly auth cookie safely)
+ * so large audio uploads (up to 25 MB) go directly to the private "songs" bucket.
+ */
+export async function createSongUploadUrlAction(
+  ext: string
+): Promise<{ data?: { path: string; token: string }; error?: string }> {
+  const parsed = songUploadSchema.safeParse({ ext });
+  if (!parsed.success) {
+    return { error: "Unsupported audio format (use MP3, M4A, WAV, or OGG)" };
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: "Please sign in again before uploading." };
+
+  const path = `tracks/${crypto.randomUUID()}.${parsed.data.ext}`;
+  const { data, error } = await supabase.storage
+    .from("songs")
+    .createSignedUploadUrl(path);
+
+  if (error || !data) {
+    return { error: error?.message ?? "Could not prepare audio upload URL" };
+  }
+
+  return { data: { path: data.path, token: data.token } };
+}
+
 const createSongSchema = z.object({
   title: z.string().trim().min(1, "Title is required").max(160),
   artist: z.string().trim().max(120).default(""),

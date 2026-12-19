@@ -17,7 +17,11 @@ import { toast } from "sonner";
 import { useLanguage } from "@/lib/i18n/context";
 import { useMusicPlayer } from "@/components/music-player-context";
 import { createClient } from "@/lib/supabase/client";
-import { createSongAction, deleteSongAction } from "@/lib/actions/songs";
+import {
+  createSongAction,
+  createSongUploadUrlAction,
+  deleteSongAction,
+} from "@/lib/actions/songs";
 import { detectSongSourceFromUrl } from "@/lib/song-utils";
 import type { SignedSong } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -94,14 +98,19 @@ export function SongsSection() {
           return;
         }
 
-        const supabase = createClient();
         const ext = file.name.split(".").pop()?.toLowerCase() || "mp3";
-        const path = `tracks/${crypto.randomUUID()}.${ext}`;
+        const signedReq = await createSongUploadUrlAction(ext);
+        if (signedReq.error || !signedReq.data) {
+          toast.error(signedReq.error ?? dict.songs.uploadError);
+          setIsSaving(false);
+          return;
+        }
+
+        const supabase = createClient();
         const { error: uploadError } = await supabase.storage
           .from("songs")
-          .upload(path, file, {
+          .uploadToSignedUrl(signedReq.data.path, signedReq.data.token, file, {
             contentType: file.type || "audio/mpeg",
-            upsert: false,
           });
 
         if (uploadError) {
@@ -115,7 +124,7 @@ export function SongsSection() {
           artist: artist.trim(),
           note: note.trim(),
           source_type: "upload",
-          storage_path: path,
+          storage_path: signedReq.data.path,
           external_url: null,
         });
 

@@ -72,11 +72,11 @@ export function LocationView({
   const [recenterSignal, setRecenterSignal] = useState(0);
   const [fitRouteSignal, setFitRouteSignal] = useState(0);
 
-  // Explicit opt-in shared pins (Vinay, Ririn, or anyone using the app with consent)
+  // Explicit opt-in shared pins (auto-enabled unless user explicitly turned it OFF)
   const [sharedPins, setSharedPins] = useState<SharedLocationRow[]>(initialSharedPins);
   const [identity, setIdentity] = useState<"vinay" | "ririn" | "custom">(defaultIdentity);
   const [customName, setCustomName] = useState("");
-  const [autoShare, setAutoShare] = useState(false);
+  const [autoShare, setAutoShare] = useState(true);
   const [isSharing, setIsSharing] = useState(false);
   const [isRefreshingPins, setIsRefreshingPins] = useState(false);
   const lastSyncRef = useRef<number>(0);
@@ -121,6 +121,12 @@ export function LocationView({
   const stopTracking = useCallback(() => {
     clearWatcher();
     setStatus((prev) => (prev === "active" ? "paused" : prev));
+    setAutoShare(false);
+    try {
+      localStorage.setItem("ririn_loc_auto_share", "0");
+    } catch {
+      // Ignore
+    }
   }, [clearWatcher]);
 
   const canUseGeo = useCallback(() => {
@@ -309,12 +315,14 @@ export function LocationView({
     }
   }, [coords, dict.common.errorGeneric, dict.location.emptyMapHint, dict.location.sharedSuccess, selectedDisplayName, selectedKey]);
 
-  // Restore saved opt-in identity & auto-share preference on mount
+  // Auto-start live GPS & sync on /location unless user explicitly paused/disabled it
   useEffect(() => {
     try {
       const savedId = localStorage.getItem("ririn_loc_identity");
       const savedCustom = localStorage.getItem("ririn_loc_custom_name") ?? "";
-      const savedAuto = localStorage.getItem("ririn_loc_auto_share") === "1";
+      const savedPref = localStorage.getItem("ririn_loc_auto_share");
+      // Default to ON unless the user explicitly clicked OFF ("0")
+      const shouldAutoStart = savedPref !== "0";
 
       queueMicrotask(() => {
         if (savedId === "custom" && savedCustom) {
@@ -323,32 +331,37 @@ export function LocationView({
         } else {
           setIdentity(defaultIdentity);
         }
-        if (savedAuto) {
-          setAutoShare(true);
+        setAutoShare(shouldAutoStart);
+        if (shouldAutoStart) {
           startTracking();
         }
       });
     } catch {
-      // Ignore storage errors
+      queueMicrotask(() => {
+        startTracking();
+      });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Poll shared pins every 15s while on /location so both people see live movement & distance
+  // Poll shared pins every 10s while on /location so both people see live movement & distance
   useEffect(() => {
+    void listSharedLocationsAction().then((res) => {
+      if (res.data) setSharedPins(res.data);
+    });
     const timer = window.setInterval(() => {
       void listSharedLocationsAction().then((res) => {
         if (res.data) setSharedPins(res.data);
       });
-    }, 15000);
+    }, 10000);
     return () => window.clearInterval(timer);
   }, []);
 
-  // Auto-sync live coordinates to Supabase when user explicitly enabled Auto-Share (throttled 15s)
+  // Auto-sync live coordinates to Supabase when Auto-Share is ON (throttled 10s)
   useEffect(() => {
     if (!autoShare || !coords) return;
     const now = Date.now();
-    if (now - lastSyncRef.current < 15000) return;
+    if (now - lastSyncRef.current < 10000) return;
     lastSyncRef.current = now;
     void shareMyPin(coords, true);
   }, [autoShare, coords, shareMyPin]);
@@ -367,6 +380,8 @@ export function LocationView({
       lastSyncRef.current = 0;
       startTracking();
       if (coords) void shareMyPin(coords, false);
+    } else {
+      stopTracking();
     }
   };
 

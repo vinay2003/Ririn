@@ -25,8 +25,11 @@ import {
   deleteDiaryEntryAction,
   updateDiaryEntryAction,
 } from "@/lib/actions/diary";
-import { savePhotoRecordsAction } from "@/lib/actions/photos";
-import { compressImageFile } from "@/lib/image-compression";
+import {
+  createPhotoUploadUrlsAction,
+  savePhotoRecordsAction,
+} from "@/lib/actions/photos";
+import { compressImageFile, isSupportedImageFile } from "@/lib/image-compression";
 import { createClient } from "@/lib/supabase/client";
 import { cn, formatFriendlyDate, todayIsoDate } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -144,7 +147,7 @@ export function DiaryView({
     setIsCompressing(true);
     const next: StagedFile[] = [];
     for (const file of Array.from(files)) {
-      if (!file.type.startsWith("image/")) {
+      if (!isSupportedImageFile(file)) {
         toast.error(dict.uploader.invalidFile);
         continue;
       }
@@ -157,8 +160,12 @@ export function DiaryView({
           contentType: compressed.contentType,
           previewUrl: compressed.previewUrl,
         });
-      } catch {
-        toast.error(dict.uploader.invalidFile);
+      } catch (err) {
+        const msg =
+          err instanceof Error && err.message === "FILE_TOO_LARGE"
+            ? "Max 10 MB per photo, sayang."
+            : dict.uploader.invalidFile;
+        toast.error(msg);
       }
     }
     setStagedFiles((prev) => [...prev, ...next]);
@@ -168,12 +175,15 @@ export function DiaryView({
 
   const uploadStagedForEntry = async (entryId: string, dateStr: string) => {
     if (stagedFiles.length === 0) return [];
+    const signedReq = await createPhotoUploadUrlsAction(
+      stagedFiles.map((f) => ({ ext: f.ext }))
+    );
+    if (signedReq.error || !signedReq.data) {
+      toast.error(signedReq.error ?? dict.uploader.uploadError);
+      return [];
+    }
+
     const supabase = createClient();
-    const now = new Date();
-    const folder = `${now.getFullYear()}/${String(now.getMonth() + 1).padStart(
-      2,
-      "0"
-    )}`;
     const records: Array<{
       storage_path: string;
       caption: string;
@@ -181,22 +191,33 @@ export function DiaryView({
       entry_id: string;
     }> = [];
 
-    for (const f of stagedFiles) {
-      const path = `${folder}/${crypto.randomUUID()}.${f.ext}`;
+    for (let i = 0; i < stagedFiles.length; i++) {
+      const f = stagedFiles[i];
+      const target = signedReq.data[i];
+      if (!target) continue;
       const { error } = await supabase.storage
         .from("memories")
-        .upload(path, f.blob, { contentType: f.contentType, upsert: false });
+        .uploadToSignedUrl(target.path, target.token, f.blob, {
+          contentType: f.contentType,
+        });
       if (!error) {
         records.push({
-          storage_path: path,
+          storage_path: target.path,
           caption: title.trim(),
           taken_on: dateStr,
           entry_id: entryId,
         });
+      } else {
+        console.error("[DiaryView] photo upload failed:", error);
+        toast.error(error.message);
       }
     }
     if (records.length === 0) return [];
     const res = await savePhotoRecordsAction(records);
+    if (res.error) {
+      toast.error(res.error);
+      return [];
+    }
     return res.data ?? [];
   };
 

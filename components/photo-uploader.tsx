@@ -4,9 +4,12 @@ import React, { useRef, useState } from "react";
 import { ImagePlus, Loader2, Trash2, UploadCloud } from "lucide-react";
 import { toast } from "sonner";
 import { useLanguage } from "@/lib/i18n/context";
-import { compressImageFile } from "@/lib/image-compression";
+import { compressImageFile, isSupportedImageFile } from "@/lib/image-compression";
 import { createClient } from "@/lib/supabase/client";
-import { savePhotoRecordsAction } from "@/lib/actions/photos";
+import {
+  createPhotoUploadUrlsAction,
+  savePhotoRecordsAction,
+} from "@/lib/actions/photos";
 import type { MilestoneKey, SignedPhoto } from "@/lib/types";
 import { todayIsoDate } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -50,7 +53,7 @@ export function PhotoUploader({
 
     const added: PendingPhoto[] = [];
     for (const file of Array.from(fileList)) {
-      if (!file.type.startsWith("image/")) {
+      if (!isSupportedImageFile(file)) {
         toast.error(dict.uploader.invalidFile);
         continue;
       }
@@ -65,8 +68,12 @@ export function PhotoUploader({
           caption: "",
           taken_on: todayIsoDate(),
         });
-      } catch {
-        toast.error(dict.uploader.invalidFile);
+      } catch (err) {
+        const msg =
+          err instanceof Error && err.message === "FILE_TOO_LARGE"
+            ? "Max 10 MB per photo, sayang."
+            : dict.uploader.invalidFile;
+        toast.error(msg);
       }
     }
 
@@ -97,13 +104,18 @@ export function PhotoUploader({
     setIsUploading(true);
 
     try {
-      const supabase = createClient();
-      const now = new Date();
-      const folder = `${now.getFullYear()}/${String(now.getMonth() + 1).padStart(
-        2,
-        "0"
-      )}`;
+      // 1. Get authenticated one-time signed upload URLs from the server (works with httpOnly cookies!)
+      const signedReq = await createPhotoUploadUrlsAction(
+        items.map((item) => ({ ext: item.ext }))
+      );
 
+      if (signedReq.error || !signedReq.data) {
+        toast.error(signedReq.error ?? dict.uploader.uploadError);
+        setIsUploading(false);
+        return;
+      }
+
+      const supabase = createClient();
       const recordsToSave: Array<{
         storage_path: string;
         caption: string;
@@ -113,24 +125,32 @@ export function PhotoUploader({
       }> = [];
 
       let failedCount = 0;
+      let lastErrorMsg = "";
 
-      for (const item of items) {
-        const path = `${folder}/${crypto.randomUUID()}.${item.ext}`;
-        const { error: uploadError } = await supabase.storage
-          .from("memories")
-          .upload(path, item.blob, {
-            contentType: item.contentType,
-            cacheControl: "3600",
-            upsert: false,
-          });
-
-        if (uploadError) {
+      // 2. Upload each compressed photo directly using its signed token (no JWT needed in browser)
+      for (let i = 0; i < items.length; i++) {
+        const item = items[i];
+        const target = signedReq.data[i];
+        if (!target) {
           failedCount += 1;
           continue;
         }
 
+        const { error: uploadError } = await supabase.storage
+          .from("memories")
+          .uploadToSignedUrl(target.path, target.token, item.blob, {
+            contentType: item.contentType,
+          });
+
+        if (uploadError) {
+          failedCount += 1;
+          lastErrorMsg = uploadError.message;
+          console.error("[PhotoUploader] uploadToSignedUrl failed:", uploadError);
+          continue;
+        }
+
         recordsToSave.push({
-          storage_path: path,
+          storage_path: target.path,
           caption: item.caption.trim(),
           taken_on: item.taken_on || null,
           entry_id: entryId,
@@ -139,7 +159,7 @@ export function PhotoUploader({
       }
 
       if (recordsToSave.length === 0) {
-        toast.error(dict.uploader.uploadError);
+        toast.error(lastErrorMsg || dict.uploader.uploadError);
         setIsUploading(false);
         return;
       }
@@ -155,14 +175,16 @@ export function PhotoUploader({
       setItems([]);
 
       if (failedCount > 0) {
-        toast.error(dict.uploader.uploadError);
+        toast.error(lastErrorMsg || dict.uploader.uploadError);
       } else {
         toast.success(dict.uploader.uploadDone);
       }
 
       onUploaded?.(result.data);
-    } catch {
-      toast.error(dict.uploader.uploadError);
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : dict.uploader.uploadError
+      );
     } finally {
       setIsUploading(false);
     }

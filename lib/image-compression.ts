@@ -11,79 +11,124 @@ export interface CompressedImage {
 
 const MAX_DIMENSION = 1600;
 const QUALITY = 0.82;
+const MAX_FALLBACK_BYTES = 10 * 1024 * 1024; // 10 MB bucket limit
+
+const ALLOWED_EXT_TO_MIME: Record<string, { ext: string; mime: string }> = {
+  jpg: { ext: "jpg", mime: "image/jpeg" },
+  jpeg: { ext: "jpg", mime: "image/jpeg" },
+  png: { ext: "png", mime: "image/png" },
+  webp: { ext: "webp", mime: "image/webp" },
+  heic: { ext: "heic", mime: "image/heic" },
+  heif: { ext: "heif", mime: "image/heif" },
+};
+
+export function isSupportedImageFile(file: File): boolean {
+  if (file.type && file.type.startsWith("image/")) return true;
+  const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
+  return ext in ALLOWED_EXT_TO_MIME;
+}
+
+function getFallbackFormat(file: File): { ext: string; mime: string } {
+  const extFromName = file.name.split(".").pop()?.toLowerCase() ?? "";
+  if (extFromName in ALLOWED_EXT_TO_MIME) {
+    return ALLOWED_EXT_TO_MIME[extFromName];
+  }
+  if (file.type === "image/png") return { ext: "png", mime: "image/png" };
+  if (file.type === "image/webp") return { ext: "webp", mime: "image/webp" };
+  if (file.type === "image/heic") return { ext: "heic", mime: "image/heic" };
+  if (file.type === "image/heif") return { ext: "heif", mime: "image/heif" };
+  return { ext: "jpg", mime: "image/jpeg" };
+}
 
 /**
  * Client-side image compression before uploading to Supabase Storage.
- * Resizes largest side to ~1600px and encodes as WebP (or JPEG fallback)
- * so uploads stay fast and gentle on mobile data.
+ * Resizes largest side to ~1600px and encodes as JPEG for fast mobile uploads.
+ * Gracefully falls back to the original file (under 10MB) for formats like HEIC
+ * when the browser cannot decode them onto a canvas.
  */
 export async function compressImageFile(file: File): Promise<CompressedImage> {
-  if (!file.type.startsWith("image/")) {
+  if (!isSupportedImageFile(file)) {
     throw new Error("NOT_AN_IMAGE");
   }
 
-  let bitmap: ImageBitmap | HTMLImageElement;
-  let width = 0;
-  let height = 0;
+  try {
+    let bitmap: ImageBitmap | HTMLImageElement;
+    let width = 0;
+    let height = 0;
 
-  if (typeof createImageBitmap === "function") {
-    try {
-      bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
-      width = bitmap.width;
-      height = bitmap.height;
-    } catch {
+    if (typeof createImageBitmap === "function") {
+      try {
+        bitmap = await createImageBitmap(file, {
+          imageOrientation: "from-image",
+        });
+        width = bitmap.width;
+        height = bitmap.height;
+      } catch {
+        bitmap = await loadImageFallback(file);
+        width = bitmap.naturalWidth;
+        height = bitmap.naturalHeight;
+      }
+    } else {
       bitmap = await loadImageFallback(file);
       width = bitmap.naturalWidth;
       height = bitmap.naturalHeight;
     }
-  } else {
-    bitmap = await loadImageFallback(file);
-    width = bitmap.naturalWidth;
-    height = bitmap.naturalHeight;
+
+    const ratio = Math.min(1, MAX_DIMENSION / Math.max(width, height));
+    const targetWidth = Math.max(1, Math.round(width * ratio));
+    const targetHeight = Math.max(1, Math.round(height * ratio));
+
+    const canvas = document.createElement("canvas");
+    canvas.width = targetWidth;
+    canvas.height = targetHeight;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) {
+      throw new Error("Canvas context unavailable");
+    }
+
+    ctx.fillStyle = "#faf6f0";
+    ctx.fillRect(0, 0, targetWidth, targetHeight);
+    ctx.drawImage(bitmap as CanvasImageSource, 0, 0, targetWidth, targetHeight);
+
+    if ("close" in bitmap && typeof bitmap.close === "function") {
+      bitmap.close();
+    }
+
+    const blob = await new Promise<Blob>((resolve, reject) => {
+      canvas.toBlob(
+        (result) => {
+          if (result) resolve(result);
+          else reject(new Error("Compression failed"));
+        },
+        "image/jpeg",
+        QUALITY
+      );
+    });
+
+    const previewUrl = URL.createObjectURL(blob);
+    return {
+      blob,
+      ext: "jpg",
+      contentType: "image/jpeg",
+      width: targetWidth,
+      height: targetHeight,
+      previewUrl,
+    };
+  } catch {
+    // Graceful fallback: upload original file directly if within bucket size limit
+    if (file.size > MAX_FALLBACK_BYTES) {
+      throw new Error("FILE_TOO_LARGE");
+    }
+    const fmt = getFallbackFormat(file);
+    return {
+      blob: file,
+      ext: fmt.ext,
+      contentType: fmt.mime,
+      width: 0,
+      height: 0,
+      previewUrl: URL.createObjectURL(file),
+    };
   }
-
-  const ratio = Math.min(1, MAX_DIMENSION / Math.max(width, height));
-  const targetWidth = Math.max(1, Math.round(width * ratio));
-  const targetHeight = Math.max(1, Math.round(height * ratio));
-
-  const canvas = document.createElement("canvas");
-  canvas.width = targetWidth;
-  canvas.height = targetHeight;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) {
-    throw new Error("Canvas context unavailable");
-  }
-
-  // Smooth warm white background in case PNG has transparency
-  ctx.fillStyle = "#faf6f0";
-  ctx.fillRect(0, 0, targetWidth, targetHeight);
-  ctx.drawImage(bitmap as CanvasImageSource, 0, 0, targetWidth, targetHeight);
-
-  if ("close" in bitmap && typeof bitmap.close === "function") {
-    bitmap.close();
-  }
-
-  // Prefer JPEG for maximum compatibility with older iOS/Android viewers & WebView
-  const blob = await new Promise<Blob>((resolve, reject) => {
-    canvas.toBlob(
-      (result) => {
-        if (result) resolve(result);
-        else reject(new Error("Compression failed"));
-      },
-      "image/jpeg",
-      QUALITY
-    );
-  });
-
-  const previewUrl = URL.createObjectURL(blob);
-  return {
-    blob,
-    ext: "jpg",
-    contentType: "image/jpeg",
-    width: targetWidth,
-    height: targetHeight,
-    previewUrl,
-  };
 }
 
 function loadImageFallback(file: File): Promise<HTMLImageElement> {
