@@ -19,6 +19,23 @@ export interface DiaryEntry {
   language: string;
   created_at: string;
   created_by?: string | null;
+  author_key?: "vinay" | "ririn" | null;
+}
+
+export interface PhotoReaction {
+  id: string;
+  photo_id: string;
+  emoji: string;
+  author_key: "vinay" | "ririn";
+  created_at: string;
+}
+
+export interface PhotoComment {
+  id: string;
+  photo_id: string;
+  body: string;
+  author_key: "vinay" | "ririn";
+  created_at: string;
 }
 
 export interface PhotoRow {
@@ -30,10 +47,34 @@ export interface PhotoRow {
   taken_on: string | null;
   created_at: string;
   created_by?: string | null;
+  author_key?: "vinay" | "ririn" | null;
 }
 
 export interface SignedPhoto extends PhotoRow {
   signedUrl: string;
+  reactions?: PhotoReaction[];
+  comments?: PhotoComment[];
+}
+
+export const PHOTO_REACTION_EMOJIS = ["💛", "🥰", "🥹", "😍", "😭", "🤗"] as const;
+
+export interface CalendarMemoryItem {
+  id: string;
+  type: "entry" | "photo";
+  date: string; // YYYY-MM-DD
+  title: string;
+  mood?: string;
+  author_key: "vinay" | "ririn" | null;
+  created_at: string;
+}
+
+export interface ActivityFeedItem {
+  id: string;
+  kind: "entry" | "photo" | "reaction" | "comment";
+  author_key: "vinay" | "ririn";
+  summary: string;
+  created_at: string;
+  href: "/diary" | "/gallery";
 }
 
 export interface DiaryEntryWithPhotos extends DiaryEntry {

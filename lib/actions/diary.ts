@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { resolvePersonFromEmail } from "@/lib/author";
 import type { DiaryEntry } from "@/lib/types";
 
 const diarySchema = z.object({
@@ -38,6 +39,7 @@ export async function createDiaryEntryAction(
       entry_date: parsed.data.entry_date,
       language: parsed.data.language,
       created_by: user.id,
+      author_key: resolvePersonFromEmail(user.email),
     })
     .select()
     .single();
@@ -46,6 +48,7 @@ export async function createDiaryEntryAction(
     return { error: error.message };
   }
 
+  revalidatePath("/");
   revalidatePath("/diary");
   return { data };
 }

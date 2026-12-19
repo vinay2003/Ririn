@@ -39,6 +39,8 @@ const anon = createClient(url, key, {
 const TABLES = [
   "diary_entries",
   "photos",
+  "photo_reactions",
+  "photo_comments",
   "songs",
   "comfort_notes",
   "shared_locations",

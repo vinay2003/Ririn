@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
-import { signPhotoRows } from "@/lib/actions/photos";
+import { attachPhotoEngagement, signPhotoRows } from "@/lib/actions/photos";
 import type { SignedPhoto } from "@/lib/types";
 import { GalleryView } from "@/components/gallery/gallery-view";
 
@@ -15,7 +15,8 @@ export default async function GalleryPage() {
       .order("created_at", { ascending: false });
 
     if (rows && rows.length > 0) {
-      signedPhotos = await signPhotoRows(rows);
+      const signed = await signPhotoRows(rows);
+      signedPhotos = await attachPhotoEngagement(signed);
     }
   } catch {
     signedPhotos = [];

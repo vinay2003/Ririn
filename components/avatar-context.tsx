@@ -1,6 +1,7 @@
 "use client";
 
 import React, { createContext, useContext } from "react";
+import type { CouplePerson } from "@/lib/author";
 
 export interface CoupleAvatarUrls {
   vinay: string;
@@ -8,19 +9,30 @@ export interface CoupleAvatarUrls {
 }
 
 const AvatarContext = createContext<CoupleAvatarUrls>({ vinay: "", ririn: "" });
+const CurrentPersonContext = createContext<CouplePerson>("vinay");
 
 export function AvatarProvider({
   avatars,
+  currentPerson = "vinay",
   children,
 }: {
   avatars: CoupleAvatarUrls;
+  currentPerson?: CouplePerson;
   children: React.ReactNode;
 }) {
   return (
-    <AvatarContext.Provider value={avatars}>{children}</AvatarContext.Provider>
+    <AvatarContext.Provider value={avatars}>
+      <CurrentPersonContext.Provider value={currentPerson}>
+        {children}
+      </CurrentPersonContext.Provider>
+    </AvatarContext.Provider>
   );
 }
 
 export function useAvatars(): CoupleAvatarUrls {
   return useContext(AvatarContext);
+}
+
+export function useCurrentPerson(): CouplePerson {
+  return useContext(CurrentPersonContext);
 }

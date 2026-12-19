@@ -43,6 +43,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { PhotoLightbox } from "@/components/gallery/photo-lightbox";
+import { AuthorAvatarBadge } from "@/components/gallery/photo-reactions-bar";
 import { PhotoUploader } from "@/components/photo-uploader";
 
 interface StagedFile {
@@ -500,6 +501,13 @@ export function DiaryView({
                   <Calendar className="h-3.5 w-3.5 text-amber-gold" />
                   {formatFriendlyDate(selectedEntry.entry_date, lang)}
                 </span>
+                {selectedEntry.author_key && (
+                  <AuthorAvatarBadge
+                    authorKey={selectedEntry.author_key}
+                    size="xs"
+                    prefix={dict.gallery.writtenBy}
+                  />
+                )}
               </div>
 
               <h2 className="mt-4 font-serif text-3xl font-semibold leading-tight text-foreground sm:text-4xl">
@@ -533,6 +541,31 @@ export function DiaryView({
                         <p className="mt-2 truncate font-hand text-base text-foreground/80">
                           {photo.caption}
                         </p>
+                      )}
+                      {((photo.reactions?.length ?? 0) > 0 ||
+                        (photo.comments?.length ?? 0) > 0 ||
+                        photo.author_key) && (
+                        <div className="mt-1 flex items-center justify-between gap-1 text-[10px] text-muted-foreground">
+                          <span className="truncate">
+                            {photo.author_key === "ririn"
+                              ? "💛 Ririn"
+                              : photo.author_key === "vinay"
+                              ? "🤍 Vinay"
+                              : ""}
+                          </span>
+                          <span className="shrink-0 tabular-nums">
+                            {(photo.reactions?.length ?? 0) > 0
+                              ? `${photo.reactions!.length}♥`
+                              : ""}
+                            {(photo.reactions?.length ?? 0) > 0 &&
+                            (photo.comments?.length ?? 0) > 0
+                              ? " · "
+                              : ""}
+                            {(photo.comments?.length ?? 0) > 0
+                              ? `💬${photo.comments!.length}`
+                              : ""}
+                          </span>
+                        </div>
                       )}
                     </button>
                   ))}
@@ -728,6 +761,27 @@ export function DiaryView({
         onNavigate={(nextIndex) =>
           setLightbox((prev) => (prev ? { ...prev, index: nextIndex } : null))
         }
+        onUpdateEngagement={(photoId, next) => {
+          const patchPhotos = (list: typeof entries[number]["photos"]) =>
+            list.map((p) =>
+              p.id === photoId
+                ? {
+                    ...p,
+                    reactions: next.reactions ?? p.reactions ?? [],
+                    comments: next.comments ?? p.comments ?? [],
+                  }
+                : p
+            );
+          setEntries((prev) =>
+            prev.map((entry) => ({
+              ...entry,
+              photos: patchPhotos(entry.photos),
+            }))
+          );
+          setLightbox((prev) =>
+            prev ? { ...prev, photos: patchPhotos(prev.photos) } : null
+          );
+        }}
       />
     </div>
   );

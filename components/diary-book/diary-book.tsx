@@ -882,6 +882,31 @@ export function DiaryBook({
                       <p className="mt-1 truncate px-0.5 font-hand text-[14px] text-foreground">
                         {photo.caption || dict.gallery.noCaption}
                       </p>
+                      {((photo.reactions?.length ?? 0) > 0 ||
+                        (photo.comments?.length ?? 0) > 0 ||
+                        photo.author_key) && (
+                        <div className="mt-0.5 flex items-center justify-between gap-1 px-0.5 text-[9.5px] text-muted-foreground">
+                          <span className="truncate">
+                            {photo.author_key === "ririn"
+                              ? "💛 Ririn"
+                              : photo.author_key === "vinay"
+                              ? "🤍 Vinay"
+                              : ""}
+                          </span>
+                          <span className="shrink-0 tabular-nums">
+                            {(photo.reactions?.length ?? 0) > 0
+                              ? `${photo.reactions!.length}♥`
+                              : ""}
+                            {(photo.reactions?.length ?? 0) > 0 &&
+                            (photo.comments?.length ?? 0) > 0
+                              ? " · "
+                              : ""}
+                            {(photo.comments?.length ?? 0) > 0
+                              ? `💬${photo.comments!.length}`
+                              : ""}
+                          </span>
+                        </div>
+                      )}
                     </button>
                   ))}
                 </div>
@@ -1276,6 +1301,22 @@ export function DiaryBook({
             prev ? { ...prev, index: nextIndex } : null
           )
         }
+        onUpdateEngagement={(photoId, next) => {
+          const patch = (list: SignedPhoto[]) =>
+            list.map((p) =>
+              p.id === photoId
+                ? {
+                    ...p,
+                    reactions: next.reactions ?? p.reactions ?? [],
+                    comments: next.comments ?? p.comments ?? [],
+                  }
+                : p
+            );
+          setPhotos((prev) => patch(prev));
+          setLightboxState((prev) =>
+            prev ? { ...prev, list: patch(prev.list) } : null
+          );
+        }}
       />
     </div>
   );

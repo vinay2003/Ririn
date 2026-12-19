@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
-import { signPhotoRows } from "@/lib/actions/photos";
+import { attachPhotoEngagement, signPhotoRows } from "@/lib/actions/photos";
 import type { DiaryEntryWithPhotos, SignedPhoto } from "@/lib/types";
 import { DiaryView } from "@/components/diary/diary-view";
 
@@ -22,7 +22,9 @@ export default async function DiaryPage() {
     ]);
 
     const signedPhotos: SignedPhoto[] =
-      photos && photos.length > 0 ? await signPhotoRows(photos) : [];
+      photos && photos.length > 0
+        ? await attachPhotoEngagement(await signPhotoRows(photos))
+        : [];
 
     const byEntry = new Map<string, SignedPhoto[]>();
     for (const p of signedPhotos) {

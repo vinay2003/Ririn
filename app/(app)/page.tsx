@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
-import { signPhotoRows } from "@/lib/actions/photos";
+import { attachPhotoEngagement, signPhotoRows } from "@/lib/actions/photos";
 import type { ComfortNoteRow, DiaryEntry, SignedPhoto } from "@/lib/types";
 import { DiaryBook } from "@/components/diary-book/diary-book";
 
@@ -28,7 +28,8 @@ export default async function HomePage() {
       ]);
 
     if (photoRows && photoRows.length > 0) {
-      allPhotos = await signPhotoRows(photoRows);
+      const signed = await signPhotoRows(photoRows);
+      allPhotos = await attachPhotoEngagement(signed);
     }
     if (noteRows) {
       comfortNotes = noteRows as ComfortNoteRow[];

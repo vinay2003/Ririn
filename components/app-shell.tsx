@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState, useTransition } from "react";
+import React, { useState, useTransition } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -27,6 +27,8 @@ import { useMusicPlayer } from "@/components/music-player-context";
 import { useAvatars } from "@/components/avatar-context";
 import { SettingsModal } from "@/components/settings-modal";
 import { LanguageSwitcher } from "@/components/language-switcher";
+import { MeaningfulCalendar } from "@/components/meaningful-calendar";
+import type { ActivityFeedItem, CalendarMemoryItem } from "@/lib/types";
 import { logoutAction } from "@/lib/actions/auth";
 import { YellowHeartSvg } from "@/components/illustrations";
 import { cn } from "@/lib/utils";
@@ -35,100 +37,17 @@ interface AppShellProps {
   children: React.ReactNode;
   entryCount: number;
   photoCount: number;
-  entryDates: string[];
+  calendarMemories: CalendarMemoryItem[];
+  recentActivity: ActivityFeedItem[];
   currentPerson?: "vinay" | "ririn";
-}
-
-function MiniCalendar({
-  entryDates,
-  lang,
-}: {
-  entryDates: string[];
-  lang: "id" | "en";
-}) {
-  const now = new Date();
-  const year = now.getFullYear();
-  const month = now.getMonth();
-  const today = now.getDate();
-
-  const { monthLabel, days, firstDayOffset, markedSet } = useMemo(() => {
-    const label = new Intl.DateTimeFormat(lang === "id" ? "id-ID" : "en-US", {
-      month: "long",
-      year: "numeric",
-    }).format(new Date(year, month, 1));
-
-    const firstDay = new Date(year, month, 1).getDay();
-    const totalDays = new Date(year, month + 1, 0).getDate();
-    const set = new Set<number>();
-
-    for (const d of entryDates) {
-      const [y, m, day] = d.split("-").map(Number);
-      if (y === year && m - 1 === month && day) {
-        set.add(day);
-      }
-    }
-
-    return {
-      monthLabel: label,
-      days: Array.from({ length: totalDays }, (_, i) => i + 1),
-      firstDayOffset: firstDay,
-      markedSet: set,
-    };
-  }, [entryDates, lang, month, year]);
-
-  const weekdays =
-    lang === "id"
-      ? ["M", "S", "S", "R", "K", "J", "S"]
-      : ["S", "M", "T", "W", "T", "F", "S"];
-
-  return (
-    <div className="rounded-2xl border border-border/90 bg-paper/75 p-3">
-      <p className="mb-2 text-center font-serif text-xs font-semibold capitalize text-foreground">
-        {monthLabel}
-      </p>
-      <div className="grid grid-cols-7 gap-y-1 text-center text-[10px] font-medium text-muted-foreground">
-        {weekdays.map((w, i) => (
-          <span key={i}>{w}</span>
-        ))}
-        {Array.from({ length: firstDayOffset }).map((_, i) => (
-          <span key={`empty-${i}`} />
-        ))}
-        {days.map((d) => {
-          const isToday = d === today;
-          const hasEntry = markedSet.has(d);
-          return (
-            <span
-              key={d}
-              suppressHydrationWarning
-              className={cn(
-                "relative mx-auto flex h-6 w-6 items-center justify-center rounded-full text-[11px] tabular-nums",
-                isToday
-                  ? "bg-espresso font-semibold text-ivory"
-                  : hasEntry
-                  ? "font-semibold text-foreground bg-amber-gold/20"
-                  : "text-foreground/75"
-              )}
-            >
-              {d}
-              {hasEntry && !isToday && (
-                <span
-                  aria-hidden="true"
-                  className="absolute bottom-0.5 h-1 w-1 rounded-full bg-amber-gold"
-                />
-              )}
-            </span>
-          );
-        })}
-      </div>
-    </div>
-  );
 }
 
 export function AppShell({
   children,
   entryCount,
   photoCount,
-  entryDates,
+  calendarMemories,
+  recentActivity,
   currentPerson = "vinay",
 }: AppShellProps) {
   const pathname = usePathname();
@@ -263,8 +182,12 @@ export function AppShell({
           })}
         </nav>
 
-        {/* Mini Calendar — unmistakable Diarly cue */}
-        <MiniCalendar entryDates={entryDates} lang={lang} />
+        {/* Meaningful Interactive Calendar & Activity Feed */}
+        <MeaningfulCalendar
+          memories={calendarMemories}
+          recentActivity={recentActivity}
+          onNavigate={onNavigate}
+        />
 
         {/* Quick Music Widget */}
         <div className="rounded-2xl border border-border/90 bg-paper/75 p-3">

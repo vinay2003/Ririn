@@ -5,8 +5,17 @@ import { useRouter } from "next/navigation";
 import { Image as ImageIcon, Loader2, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { useLanguage } from "@/lib/i18n/context";
-import type { MilestoneKey, SignedPhoto } from "@/lib/types";
-import { deletePhotoAction, updatePhotoAction } from "@/lib/actions/photos";
+import type {
+  MilestoneKey,
+  PhotoComment,
+  PhotoReaction,
+  SignedPhoto,
+} from "@/lib/types";
+import {
+  deletePhotoAction,
+  togglePhotoReactionAction,
+  updatePhotoAction,
+} from "@/lib/actions/photos";
 import { cn, formatFriendlyDate } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,6 +30,7 @@ import {
 } from "@/components/ui/dialog";
 import { PhotoUploader } from "@/components/photo-uploader";
 import { PhotoLightbox } from "./photo-lightbox";
+import { AuthorAvatarBadge, PhotoReactionsBar } from "./photo-reactions-bar";
 
 const POLAROID_TILTS = [
   "sm:-rotate-[1.2deg]",
@@ -101,6 +111,43 @@ export function GalleryView({ initialPhotos }: { initialPhotos: SignedPhoto[] })
     toast.success(dict.common.deletedToast);
     setDeleteTarget(null);
     router.refresh();
+  };
+
+  const updatePhotoEngagement = (
+    photoId: string,
+    next: { reactions?: PhotoReaction[]; comments?: PhotoComment[] }
+  ) => {
+    setPhotos((prev) =>
+      prev.map((p) =>
+        p.id === photoId
+          ? {
+              ...p,
+              reactions: next.reactions ?? p.reactions ?? [],
+              comments: next.comments ?? p.comments ?? [],
+            }
+          : p
+      )
+    );
+  };
+
+  const handleQuickReact = async (photo: SignedPhoto, emoji: string) => {
+    const res = await togglePhotoReactionAction(photo.id, emoji);
+    if (res.error) {
+      toast.error(res.error);
+      return;
+    }
+    const existing = photo.reactions ?? [];
+    if (res.action === "added" && res.reaction) {
+      updatePhotoEngagement(photo.id, {
+        reactions: [...existing, res.reaction],
+      });
+    } else if (res.action === "removed" && res.author_key) {
+      updatePhotoEngagement(photo.id, {
+        reactions: existing.filter(
+          (r) => !(r.emoji === emoji && r.author_key === res.author_key)
+        ),
+      });
+    }
   };
 
   const getMilestoneLabel = (key: string | null) => {
@@ -228,6 +275,13 @@ export function GalleryView({ initialPhotos }: { initialPhotos: SignedPhoto[] })
                           {photo.caption || dict.gallery.noCaption}
                         </p>
                         <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
+                          {photo.author_key && (
+                            <AuthorAvatarBadge
+                              authorKey={photo.author_key}
+                              size="xs"
+                              showName={true}
+                            />
+                          )}
                           {photo.taken_on && (
                             <span>{formatFriendlyDate(photo.taken_on, lang)}</span>
                           )}
@@ -258,6 +312,16 @@ export function GalleryView({ initialPhotos }: { initialPhotos: SignedPhoto[] })
                         </button>
                       </div>
                     </div>
+
+                    <PhotoReactionsBar
+                      reactions={photo.reactions ?? []}
+                      comments={photo.comments ?? []}
+                      onToggleReaction={(emoji) =>
+                        void handleQuickReact(photo, emoji)
+                      }
+                      onOpenComments={() => setLightboxIndex(idx)}
+                      compact
+                    />
                   </figcaption>
                 </figure>
               );
@@ -384,6 +448,7 @@ export function GalleryView({ initialPhotos }: { initialPhotos: SignedPhoto[] })
         activeIndex={lightboxIndex}
         onClose={() => setLightboxIndex(null)}
         onNavigate={setLightboxIndex}
+        onUpdateEngagement={updatePhotoEngagement}
       />
     </div>
   );

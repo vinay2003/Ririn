@@ -19,6 +19,7 @@ export interface Database {
           language: string;
           created_at: string;
           created_by: string | null;
+          author_key: "vinay" | "ririn" | null;
         };
         Insert: {
           id?: string;
@@ -29,6 +30,7 @@ export interface Database {
           language?: string;
           created_at?: string;
           created_by?: string | null;
+          author_key?: "vinay" | "ririn" | null;
         };
         Update: {
           id?: string;
@@ -39,6 +41,7 @@ export interface Database {
           language?: string;
           created_at?: string;
           created_by?: string | null;
+          author_key?: "vinay" | "ririn" | null;
         };
         Relationships: [];
       };
@@ -52,6 +55,7 @@ export interface Database {
           taken_on: string | null;
           created_at: string;
           created_by: string | null;
+          author_key: "vinay" | "ririn" | null;
         };
         Insert: {
           id?: string;
@@ -62,6 +66,7 @@ export interface Database {
           taken_on?: string | null;
           created_at?: string;
           created_by?: string | null;
+          author_key?: "vinay" | "ririn" | null;
         };
         Update: {
           id?: string;
@@ -72,6 +77,7 @@ export interface Database {
           taken_on?: string | null;
           created_at?: string;
           created_by?: string | null;
+          author_key?: "vinay" | "ririn" | null;
         };
         Relationships: [
           {
@@ -184,6 +190,76 @@ export interface Database {
           updated_at?: string;
         };
         Relationships: [];
+      };
+      photo_reactions: {
+        Row: {
+          id: string;
+          photo_id: string;
+          emoji: string;
+          author_key: "vinay" | "ririn";
+          created_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          photo_id: string;
+          emoji: string;
+          author_key: "vinay" | "ririn";
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          photo_id?: string;
+          emoji?: string;
+          author_key?: "vinay" | "ririn";
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "photo_reactions_photo_id_fkey";
+            columns: ["photo_id"];
+            isOneToOne: false;
+            referencedRelation: "photos";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      photo_comments: {
+        Row: {
+          id: string;
+          photo_id: string;
+          body: string;
+          author_key: "vinay" | "ririn";
+          created_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          photo_id: string;
+          body: string;
+          author_key: "vinay" | "ririn";
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          photo_id?: string;
+          body?: string;
+          author_key?: "vinay" | "ririn";
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "photo_comments_photo_id_fkey";
+            columns: ["photo_id"];
+            isOneToOne: false;
+            referencedRelation: "photos";
+            referencedColumns: ["id"];
+          },
+        ];
       };
     };
     Views: Record<string, never>;

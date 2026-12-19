@@ -3,7 +3,14 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
-import type { PhotoRow, SignedPhoto } from "@/lib/types";
+import { resolvePersonFromEmail } from "@/lib/author";
+import {
+  PHOTO_REACTION_EMOJIS,
+  type PhotoComment,
+  type PhotoReaction,
+  type PhotoRow,
+  type SignedPhoto,
+} from "@/lib/types";
 
 const SIGNED_URL_EXPIRES_SECONDS = 60 * 60 * 24; // 24 hours
 
@@ -126,6 +133,7 @@ export async function savePhotoRecordsAction(
   } = await supabase.auth.getUser();
   if (!user) return { error: "Unauthorized" };
 
+  const authorKey = resolvePersonFromEmail(user.email);
   const rowsToInsert = parsed.data.map((r) => ({
     storage_path: r.storage_path,
     caption: r.caption ?? "",
@@ -133,6 +141,7 @@ export async function savePhotoRecordsAction(
     entry_id: r.entry_id ?? null,
     milestone_key: r.milestone_key ?? null,
     created_by: user.id,
+    author_key: authorKey,
   }));
 
   const { data, error } = await supabase
@@ -221,5 +230,192 @@ export async function deletePhotoAction(
   revalidatePath("/");
   revalidatePath("/diary");
   revalidatePath("/gallery");
+  return { ok: true };
+}
+
+/**
+ * Attaches reactions & comments to a list of SignedPhotos in 2 fast parallel queries.
+ */
+export async function attachPhotoEngagement(
+  photos: SignedPhoto[]
+): Promise<SignedPhoto[]> {
+  if (photos.length === 0) return [];
+  const supabase = await createClient();
+  const ids = photos.map((p) => p.id);
+
+  try {
+    const [{ data: rxRows }, { data: cmRows }] = await Promise.all([
+      supabase
+        .from("photo_reactions")
+        .select("id, photo_id, emoji, author_key, created_at")
+        .in("photo_id", ids)
+        .order("created_at", { ascending: true }),
+      supabase
+        .from("photo_comments")
+        .select("id, photo_id, body, author_key, created_at")
+        .in("photo_id", ids)
+        .order("created_at", { ascending: true }),
+    ]);
+
+    const rxByPhoto = new Map<string, PhotoReaction[]>();
+    for (const r of (rxRows ?? []) as PhotoReaction[]) {
+      const list = rxByPhoto.get(r.photo_id) ?? [];
+      list.push(r);
+      rxByPhoto.set(r.photo_id, list);
+    }
+
+    const cmByPhoto = new Map<string, PhotoComment[]>();
+    for (const c of (cmRows ?? []) as PhotoComment[]) {
+      const list = cmByPhoto.get(c.photo_id) ?? [];
+      list.push(c);
+      cmByPhoto.set(c.photo_id, list);
+    }
+
+    return photos.map((p) => ({
+      ...p,
+      reactions: rxByPhoto.get(p.id) ?? [],
+      comments: cmByPhoto.get(p.id) ?? [],
+    }));
+  } catch {
+    return photos.map((p) => ({ ...p, reactions: [], comments: [] }));
+  }
+}
+
+export async function togglePhotoReactionAction(
+  photoId: string,
+  emoji: string
+): Promise<{
+  action?: "added" | "removed";
+  reaction?: PhotoReaction;
+  author_key?: "vinay" | "ririn";
+  error?: string;
+}> {
+  const validId = z.string().uuid().safeParse(photoId);
+  if (
+    !validId.success ||
+    !(PHOTO_REACTION_EMOJIS as readonly string[]).includes(emoji)
+  ) {
+    return { error: "Invalid reaction" };
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: "Unauthorized" };
+
+  const authorKey = resolvePersonFromEmail(user.email);
+
+  // Check if this user already reacted with this emoji
+  const { data: existing } = await supabase
+    .from("photo_reactions")
+    .select("id")
+    .eq("photo_id", validId.data)
+    .eq("author_key", authorKey)
+    .eq("emoji", emoji)
+    .maybeSingle();
+
+  if (existing?.id) {
+    const { error } = await supabase
+      .from("photo_reactions")
+      .delete()
+      .eq("id", existing.id);
+    if (error) return { error: error.message };
+    revalidatePath("/");
+    revalidatePath("/gallery");
+    revalidatePath("/diary");
+    return { action: "removed", author_key: authorKey };
+  }
+
+  const { data, error } = await supabase
+    .from("photo_reactions")
+    .insert({
+      photo_id: validId.data,
+      emoji,
+      author_key: authorKey,
+      created_by: user.id,
+    })
+    .select("id, photo_id, emoji, author_key, created_at")
+    .single();
+
+  if (error || !data) {
+    return { error: error?.message ?? "Failed to react" };
+  }
+
+  revalidatePath("/");
+  revalidatePath("/gallery");
+  revalidatePath("/diary");
+  return {
+    action: "added",
+    reaction: data as PhotoReaction,
+    author_key: authorKey,
+  };
+}
+
+const commentSchema = z.object({
+  photo_id: z.string().uuid(),
+  body: z.string().trim().min(1, "Comment cannot be empty").max(600),
+});
+
+export async function addPhotoCommentAction(
+  photoId: string,
+  body: string
+): Promise<{ data?: PhotoComment; error?: string }> {
+  const parsed = commentSchema.safeParse({ photo_id: photoId, body });
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Invalid comment" };
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: "Unauthorized" };
+
+  const authorKey = resolvePersonFromEmail(user.email);
+
+  const { data, error } = await supabase
+    .from("photo_comments")
+    .insert({
+      photo_id: parsed.data.photo_id,
+      body: parsed.data.body,
+      author_key: authorKey,
+      created_by: user.id,
+    })
+    .select("id, photo_id, body, author_key, created_at")
+    .single();
+
+  if (error || !data) {
+    return { error: error?.message ?? "Failed to add comment" };
+  }
+
+  revalidatePath("/");
+  revalidatePath("/gallery");
+  revalidatePath("/diary");
+  return { data: data as PhotoComment };
+}
+
+export async function deletePhotoCommentAction(
+  commentId: string
+): Promise<{ ok?: boolean; error?: string }> {
+  const validId = z.string().uuid().safeParse(commentId);
+  if (!validId.success) return { error: "Invalid comment" };
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: "Unauthorized" };
+
+  const { error } = await supabase
+    .from("photo_comments")
+    .delete()
+    .eq("id", validId.data);
+
+  if (error) return { error: error.message };
+
+  revalidatePath("/");
+  revalidatePath("/gallery");
+  revalidatePath("/diary");
   return { ok: true };
 }
