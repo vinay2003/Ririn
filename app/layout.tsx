@@ -4,6 +4,7 @@ import "./globals.css";
 import { getServerLanguage } from "@/lib/i18n/server";
 import { LanguageProvider } from "@/lib/i18n/context";
 import { ThemeProvider } from "@/components/theme-context";
+import { PwaRegister } from "@/components/pwa-register";
 import { Toaster } from "@/components/ui/sonner";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 
@@ -33,6 +34,15 @@ export const metadata: Metadata = {
   title: "Untuk Ririn, Istriku Tersayang 💛",
   description:
     "A warm, safe, private digital keepsake diary created by Vinay for his beloved wife, Ririn.",
+  applicationName: "Untuk Ririn",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "Untuk Ririn",
+  },
+  formatDetection: {
+    telephone: false,
+  },
   robots: {
     index: false,
     follow: false,
@@ -82,6 +92,7 @@ export default async function RootLayout({
           <LanguageProvider initialLang={initialLang}>
             {children}
             <Toaster />
+            <PwaRegister />
             <SpeedInsights />
           </LanguageProvider>
         </ThemeProvider>
