@@ -116,7 +116,7 @@ export function PhotoReactionsBar({
             title={whoTitle || emoji}
             aria-pressed={mine}
             className={cn(
-              "inline-flex min-h-[26px] items-center gap-1 rounded-full border px-2 py-0.5 text-xs transition-transform active:scale-95 cursor-pointer",
+              "inline-flex min-h-[32px] items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs transition-transform active:scale-95 cursor-pointer",
               mine
                 ? "border-amber-gold bg-amber-gold/20 text-foreground"
                 : list.length > 0
@@ -164,7 +164,7 @@ export function PhotoReactionsBar({
           e.stopPropagation();
           onOpenComments();
         }}
-        className="ml-auto inline-flex min-h-[26px] items-center gap-1 rounded-full border border-border/70 bg-paper px-2 py-0.5 text-[11px] font-medium text-muted-foreground transition-colors hover:border-amber-gold/60 hover:text-foreground cursor-pointer"
+        className="ml-auto inline-flex min-h-[32px] items-center gap-1 rounded-full border border-border/70 bg-paper px-2.5 py-0.5 text-xs font-medium text-muted-foreground transition-colors hover:border-amber-gold/60 hover:text-foreground cursor-pointer"
       >
         <MessageCircle className="h-3 w-3 text-amber-gold" />
         <span className="tabular-nums">{comments.length}</span>

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   ChevronLeft,
   ChevronRight,
@@ -50,15 +51,60 @@ export function PhotoLightbox({
   const avatars = useAvatars();
   const currentPerson = useCurrentPerson();
   const touchStartX = useRef<number | null>(null);
+  const commentsEndRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const blurTimerRef = useRef<number | null>(null);
+
   const [commentText, setCommentText] = useState("");
+  const [commentError, setCommentError] = useState<string | null>(null);
   const [isSending, setIsSending] = useState(false);
   const [deletingCommentId, setDeletingCommentId] = useState<string | null>(null);
+  const [isInputFocused, setIsInputFocused] = useState(false);
+  const [vvBox, setVvBox] = useState<{ top: number; height: number } | null>(null);
 
   const isOpen = activeIndex !== null && photos[activeIndex] !== undefined;
   const activePhoto = isOpen ? photos[activeIndex] : null;
   const reactions = activePhoto?.reactions ?? [];
   const comments = activePhoto?.comments ?? [];
 
+  // Track iOS/Android visualViewport so comment input & Send button stay right above the keyboard
+  useEffect(() => {
+    if (!isOpen || typeof window === "undefined") return;
+    const vv = window.visualViewport;
+    if (!vv) return;
+
+    const update = () => {
+      // Apply dynamic box whenever viewport differs from full window (mobile keyboard or browser chrome)
+      const isCompact = window.innerWidth < 1024;
+      if (isCompact) {
+        setVvBox({ top: vv.offsetTop, height: vv.height });
+      } else {
+        setVvBox(null);
+      }
+    };
+
+    update();
+    vv.addEventListener("resize", update);
+    vv.addEventListener("scroll", update);
+    window.addEventListener("resize", update);
+    return () => {
+      vv.removeEventListener("resize", update);
+      vv.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+      setVvBox(null);
+    };
+  }, [isOpen]);
+
+  // Cleanup delayed blur timer on unmount
+  useEffect(() => {
+    return () => {
+      if (blurTimerRef.current !== null) {
+        window.clearTimeout(blurTimerRef.current);
+      }
+    };
+  }, []);
+
+  // Body scroll lock & keyboard navigation
   useEffect(() => {
     if (!isOpen || activeIndex === null) return;
 
@@ -83,11 +129,36 @@ export function PhotoLightbox({
     };
   }, [isOpen, activeIndex, photos.length, onClose, onNavigate]);
 
-  if (!isOpen || !activePhoto || activeIndex === null) return null;
+  // Smoothly reveal the latest comment after posting
+  useEffect(() => {
+    if (isOpen && comments.length > 0) {
+      commentsEndRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+    }
+  }, [isOpen, comments.length]);
 
-  const goPrev = () =>
+  if (
+    !isOpen ||
+    !activePhoto ||
+    activeIndex === null ||
+    typeof document === "undefined"
+  ) {
+    return null;
+  }
+
+  const isKeyboardOpen =
+    isInputFocused ||
+    (vvBox !== null &&
+      typeof window !== "undefined" &&
+      vvBox.height < window.innerHeight * 0.76);
+
+  const goPrev = () => {
+    setCommentError(null);
     onNavigate((activeIndex - 1 + photos.length) % photos.length);
-  const goNext = () => onNavigate((activeIndex + 1) % photos.length);
+  };
+  const goNext = () => {
+    setCommentError(null);
+    onNavigate((activeIndex + 1) % photos.length);
+  };
 
   const handleTouchStart = (e: React.TouchEvent) => {
     touchStartX.current = e.touches[0]?.clientX ?? null;
@@ -105,8 +176,10 @@ export function PhotoLightbox({
   };
 
   const handleToggleReaction = async (emoji: string) => {
+    setCommentError(null);
     const res = await togglePhotoReactionAction(activePhoto.id, emoji);
     if (res.error) {
+      setCommentError(res.error);
       toast.error(res.error);
       return;
     }
@@ -127,24 +200,40 @@ export function PhotoLightbox({
     e.preventDefault();
     const trimmed = commentText.trim();
     if (!trimmed || isSending) return;
+    setCommentError(null);
     setIsSending(true);
-    const res = await addPhotoCommentAction(activePhoto.id, trimmed);
-    setIsSending(false);
-    if (res.error || !res.data) {
-      toast.error(res.error ?? dict.common.errorGeneric);
-      return;
+    try {
+      const res = await addPhotoCommentAction(activePhoto.id, trimmed);
+      if (res.error || !res.data) {
+        const msg = res.error ?? dict.common.errorGeneric;
+        setCommentError(msg);
+        toast.error(msg);
+        return;
+      }
+      setCommentText("");
+      onUpdateEngagement?.(activePhoto.id, {
+        comments: [...comments, res.data],
+      });
+      // Keep list scrolled to the newly added comment
+      requestAnimationFrame(() => {
+        commentsEndRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+      });
+    } catch {
+      const msg = dict.common.errorGeneric;
+      setCommentError(msg);
+      toast.error(msg);
+    } finally {
+      setIsSending(false);
     }
-    setCommentText("");
-    onUpdateEngagement?.(activePhoto.id, {
-      comments: [...comments, res.data],
-    });
   };
 
   const handleDeleteComment = async (commentId: string) => {
+    setCommentError(null);
     setDeletingCommentId(commentId);
     const res = await deletePhotoCommentAction(commentId);
     setDeletingCommentId(null);
     if (res.error) {
+      setCommentError(res.error);
       toast.error(res.error);
       return;
     }
@@ -161,110 +250,169 @@ export function PhotoLightbox({
     groupedReactions.set(r.emoji, list);
   }
 
-  return (
+  const overlayStyle: React.CSSProperties | undefined = vvBox
+    ? {
+        top: `${vvBox.top}px`,
+        height: `${vvBox.height}px`,
+        bottom: "auto",
+      }
+    : undefined;
+
+  // Render via portal directly on document.body so parent overflow/transform never traps mobile fixed layout
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
       aria-label={activePhoto.caption || dict.gallery.noCaption}
-      className="fixed inset-0 z-50 flex flex-col bg-espresso/95 text-ivory backdrop-blur-sm lg:flex-row"
+      style={overlayStyle}
+      className="fixed inset-0 z-[70] flex flex-col overflow-hidden bg-espresso/95 text-ivory backdrop-blur-sm lg:flex-row"
     >
-      {/* Left: Photo viewer */}
+      {/* Left / Top: Photo viewer (compacts smoothly on mobile when keyboard opens!) */}
       <div
-        className="relative flex min-h-[42vh] flex-1 flex-col lg:min-h-0"
+        className={cn(
+          "relative flex min-h-0 flex-col transition-all duration-200 lg:h-full lg:flex-1",
+          isKeyboardOpen ? "h-[88px] shrink-0 bg-espresso" : "flex-1 min-h-[150px]"
+        )}
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
       >
-        <div className="flex items-center justify-between px-4 py-3 pt-safe sm:px-6">
-          <span className="rounded-full bg-ivory/10 px-3 py-1 text-xs font-medium text-ivory/85">
-            {activeIndex + 1} / {photos.length}
-          </span>
+        <div
+          className={cn(
+            "flex shrink-0 items-center justify-between px-3 sm:px-6",
+            isKeyboardOpen ? "py-2" : "py-2.5 pt-safe"
+          )}
+        >
+          {isKeyboardOpen ? (
+            <button
+              type="button"
+              onClick={() => inputRef.current?.blur()}
+              className="flex min-w-0 items-center gap-2.5 text-left cursor-pointer"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={activePhoto.signedUrl}
+                alt={activePhoto.caption || dict.gallery.noCaption}
+                className="h-12 w-12 shrink-0 rounded-xl object-cover border border-ivory/25"
+              />
+              <div className="min-w-0">
+                <p className="truncate text-xs font-medium text-ivory">
+                  {activePhoto.caption || dict.gallery.noCaption}
+                </p>
+                <p className="text-[10.5px] text-ivory/65">
+                  {activeIndex + 1} / {photos.length}
+                </p>
+              </div>
+            </button>
+          ) : (
+            <span className="rounded-full bg-ivory/12 px-3 py-1 text-xs font-medium text-ivory/90">
+              {activeIndex + 1} / {photos.length}
+            </span>
+          )}
+
           <button
             type="button"
             onClick={onClose}
             aria-label={dict.common.close}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-ivory/10 text-ivory transition-colors hover:bg-ivory/20 cursor-pointer lg:hidden"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-ivory/12 text-ivory transition-colors hover:bg-ivory/25 cursor-pointer lg:hidden"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        <div className="relative flex flex-1 items-center justify-center px-4 pb-4 sm:px-14">
-          {photos.length > 1 && (
-            <button
-              type="button"
-              onClick={goPrev}
-              aria-label={dict.gallery.lightboxPrev}
-              className="hidden sm:inline-flex absolute left-4 h-11 w-11 items-center justify-center rounded-full bg-ivory/12 text-ivory transition-colors hover:bg-ivory/25 cursor-pointer"
-            >
-              <ChevronLeft className="h-6 w-6" />
-            </button>
-          )}
+        {!isKeyboardOpen && (
+          <div className="relative flex min-h-0 flex-1 items-center justify-center px-3 pb-3 sm:px-14">
+            {photos.length > 1 && (
+              <button
+                type="button"
+                onClick={goPrev}
+                aria-label={dict.gallery.lightboxPrev}
+                className="hidden sm:inline-flex absolute left-4 h-11 w-11 items-center justify-center rounded-full bg-ivory/12 text-ivory transition-colors hover:bg-ivory/25 cursor-pointer"
+              >
+                <ChevronLeft className="h-6 w-6" />
+              </button>
+            )}
 
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={activePhoto.signedUrl}
-            alt={activePhoto.caption || dict.gallery.noCaption}
-            className="max-h-[44vh] max-w-full rounded-2xl object-contain shadow-2xl select-none lg:max-h-[82vh]"
-          />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={activePhoto.signedUrl}
+              alt={activePhoto.caption || dict.gallery.noCaption}
+              className="max-h-full max-w-full rounded-2xl object-contain shadow-2xl select-none"
+            />
 
-          {photos.length > 1 && (
-            <button
-              type="button"
-              onClick={goNext}
-              aria-label={dict.gallery.lightboxNext}
-              className="hidden sm:inline-flex absolute right-4 h-11 w-11 items-center justify-center rounded-full bg-ivory/12 text-ivory transition-colors hover:bg-ivory/25 cursor-pointer"
-            >
-              <ChevronRight className="h-6 w-6" />
-            </button>
-          )}
-        </div>
+            {photos.length > 1 && (
+              <button
+                type="button"
+                onClick={goNext}
+                aria-label={dict.gallery.lightboxNext}
+                className="hidden sm:inline-flex absolute right-4 h-11 w-11 items-center justify-center rounded-full bg-ivory/12 text-ivory transition-colors hover:bg-ivory/25 cursor-pointer"
+              >
+                <ChevronRight className="h-6 w-6" />
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Right / Bottom: Attribution, Reactions & Comments Panel */}
-      <aside className="flex max-h-[54vh] w-full flex-col rounded-t-3xl border-t border-border bg-paper text-foreground shadow-2xl lg:h-full lg:max-h-none lg:w-[370px] lg:rounded-none lg:border-l lg:border-t-0">
-        {/* Header with uploader attribution */}
-        <div className="flex items-start justify-between gap-2 border-b border-border/80 px-4 py-3.5">
-          <div className="min-w-0 space-y-1">
-            {activePhoto.author_key ? (
-              <AuthorAvatarBadge
-                authorKey={activePhoto.author_key}
-                size="sm"
-                prefix={dict.gallery.addedBy}
-              />
-            ) : (
-              <span className="text-xs font-semibold text-amber-gold">
-                {dict.gallery.eyebrow}
-              </span>
-            )}
-            <p className="font-hand text-xl leading-snug text-foreground">
-              {activePhoto.caption || (
-                <span className="italic text-sm text-muted-foreground">
-                  {dict.gallery.noCaption}
+      <aside
+        className={cn(
+          "flex w-full min-h-0 flex-col overflow-hidden rounded-t-3xl border-t border-border bg-paper text-foreground shadow-2xl lg:h-full lg:max-h-none lg:w-[390px] lg:shrink-0 lg:rounded-none lg:border-l lg:border-t-0",
+          isKeyboardOpen ? "flex-1" : "max-h-[60%] shrink-0 lg:max-h-none"
+        )}
+      >
+        {/* Subtle drag handle cue on mobile */}
+        <div
+          aria-hidden="true"
+          className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-border lg:hidden"
+        />
+
+        {/* Header with uploader attribution (hidden briefly when typing on tiny screens) */}
+        {!isKeyboardOpen && (
+          <div className="flex shrink-0 items-start justify-between gap-2 border-b border-border/80 px-4 py-2.5 lg:py-3.5">
+            <div className="min-w-0 space-y-0.5">
+              {activePhoto.author_key ? (
+                <AuthorAvatarBadge
+                  authorKey={activePhoto.author_key}
+                  size="sm"
+                  prefix={dict.gallery.addedBy}
+                />
+              ) : (
+                <span className="text-xs font-semibold text-amber-gold">
+                  {dict.gallery.eyebrow}
                 </span>
               )}
-            </p>
-            {activePhoto.taken_on && (
-              <p className="text-[11px] text-muted-foreground">
-                {formatFriendlyDate(activePhoto.taken_on, lang)}
+              <p className="font-hand text-lg leading-snug text-foreground lg:text-xl">
+                {activePhoto.caption || (
+                  <span className="italic text-xs text-muted-foreground">
+                    {dict.gallery.noCaption}
+                  </span>
+                )}
               </p>
-            )}
+              {activePhoto.taken_on && (
+                <p className="text-[11px] text-muted-foreground">
+                  {formatFriendlyDate(activePhoto.taken_on, lang)}
+                </p>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label={dict.common.close}
+              className="hidden lg:inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border bg-card text-muted-foreground hover:text-foreground cursor-pointer"
+            >
+              <X className="h-4 w-4" />
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={dict.common.close}
-            className="hidden lg:inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border bg-card text-muted-foreground hover:text-foreground cursor-pointer"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
+        )}
 
-        {/* Reactions strip */}
-        <div className="border-b border-border/80 px-4 py-3">
-          <p className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-            {dict.gallery.reactionsTitle}
-          </p>
-          <div className="flex flex-wrap gap-1.5">
+        {/* Reactions strip — horizontally scrollable on narrow 320px screens */}
+        <div className="shrink-0 border-b border-border/80 px-4 py-2.5">
+          {!isKeyboardOpen && (
+            <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+              {dict.gallery.reactionsTitle}
+            </p>
+          )}
+          <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5 lg:flex-wrap lg:overflow-x-visible">
             {PHOTO_REACTION_EMOJIS.map((emoji) => {
               const list = groupedReactions.get(emoji) ?? [];
               const mine = list.some((r) => r.author_key === currentPerson);
@@ -275,7 +423,7 @@ export function PhotoLightbox({
                   onClick={() => void handleToggleReaction(emoji)}
                   aria-pressed={mine}
                   className={cn(
-                    "inline-flex min-h-[34px] items-center gap-1.5 rounded-full border px-2.5 text-sm transition-transform active:scale-95 cursor-pointer",
+                    "inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-full border px-2.5 text-sm transition-transform active:scale-95 cursor-pointer",
                     mine
                       ? "border-amber-gold bg-amber-gold/20 text-foreground"
                       : list.length > 0
@@ -317,8 +465,8 @@ export function PhotoLightbox({
               );
             })}
           </div>
-          {reactions.length > 0 && (
-            <p className="mt-2 text-[10.5px] text-muted-foreground">
+          {!isKeyboardOpen && reactions.length > 0 && (
+            <p className="mt-1.5 text-[10.5px] text-muted-foreground">
               {reactions
                 .map(
                   (r) =>
@@ -329,8 +477,8 @@ export function PhotoLightbox({
           )}
         </div>
 
-        {/* Comments list */}
-        <div className="pane-scroll flex-1 space-y-2.5 overflow-y-auto px-4 py-3">
+        {/* Comments list — scrollable internal region */}
+        <div className="pane-scroll min-h-0 flex-1 space-y-2.5 overflow-y-auto overscroll-contain px-4 py-2.5">
           <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
             <MessageCircle className="h-3 w-3 text-amber-gold" />
             {dict.gallery.commentsTitle} ({comments.length})
@@ -383,41 +531,82 @@ export function PhotoLightbox({
                             onClick={() => void handleDeleteComment(cm.id)}
                             disabled={deletingCommentId === cm.id}
                             aria-label={dict.gallery.deleteCommentLabel}
-                            className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-card hover:text-destructive cursor-pointer disabled:opacity-40"
+                            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-card hover:text-destructive cursor-pointer disabled:opacity-40"
                           >
-                            <Trash2 className="h-3 w-3" />
+                            <Trash2 className="h-3.5 w-3.5" />
                           </button>
                         )}
                       </div>
-                      <p className="mt-0.5 whitespace-pre-wrap break-words text-xs leading-relaxed text-foreground">
+                      <p className="mt-0.5 whitespace-pre-wrap break-words text-[13px] leading-relaxed text-foreground">
                         {cm.body}
                       </p>
                     </div>
                   </div>
                 );
               })}
+              <div ref={commentsEndRef} />
             </div>
           )}
         </div>
 
-        {/* Add comment form */}
+        {/* Inline error feedback (never hidden behind overlay on mobile!) */}
+        {commentError && (
+          <p
+            role="alert"
+            className="shrink-0 border-t border-destructive/25 bg-destructive/10 px-4 py-1.5 text-[11px] font-medium text-destructive"
+          >
+            {commentError}
+          </p>
+        )}
+
+        {/* Always-visible comment composer: 16px text on mobile prevents iOS Safari auto-zoom! */}
         <form
           onSubmit={handleSendComment}
-          className="flex items-center gap-2 border-t border-border/80 bg-paper px-3 py-2.5 pb-safe"
+          className={cn(
+            "flex shrink-0 items-center gap-2 border-t border-border/80 bg-paper px-3 pt-2.5",
+            isKeyboardOpen ? "pb-2.5" : "pb-safe"
+          )}
         >
           <input
+            ref={inputRef}
             type="text"
             value={commentText}
-            onChange={(e) => setCommentText(e.target.value)}
+            onChange={(e) => {
+              setCommentText(e.target.value);
+              if (commentError) setCommentError(null);
+            }}
+            onFocus={() => {
+              if (blurTimerRef.current !== null) {
+                window.clearTimeout(blurTimerRef.current);
+                blurTimerRef.current = null;
+              }
+              setIsInputFocused(true);
+            }}
+            onBlur={() => {
+              // Delay layout collapse slightly so tapping Send never shifts the button away mid-tap
+              if (blurTimerRef.current !== null) {
+                window.clearTimeout(blurTimerRef.current);
+              }
+              blurTimerRef.current = window.setTimeout(() => {
+                setIsInputFocused(false);
+                blurTimerRef.current = null;
+              }, 180);
+            }}
+            enterKeyHint="send"
+            autoComplete="off"
             maxLength={600}
             placeholder={dict.gallery.commentPlaceholder}
-            className="min-h-[40px] flex-1 rounded-full border border-input bg-paper-cream/55 px-3.5 text-xs text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="min-h-[44px] flex-1 rounded-full border border-input bg-paper-cream/65 px-4 text-[16px] text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
           />
           <button
             type="submit"
             disabled={isSending || !commentText.trim()}
             aria-label={dict.gallery.sendComment}
-            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-espresso text-ivory transition-colors hover:bg-espresso/90 disabled:opacity-45 cursor-pointer"
+            onPointerDown={(e) => {
+              // Prevent input blur before submit fires on mobile/desktop taps
+              if (commentText.trim()) e.preventDefault();
+            }}
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-espresso text-ivory transition-colors hover:bg-espresso/90 disabled:opacity-45 cursor-pointer"
           >
             {isSending ? (
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -427,6 +616,7 @@ export function PhotoLightbox({
           </button>
         </form>
       </aside>
-    </div>
+    </div>,
+    document.body
   );
 }
