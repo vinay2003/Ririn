@@ -95,6 +95,20 @@ export const en: Dictionary = {
     fitRoute: "Fit Route",
     consentNote:
       "Your location is only shared on our private map when you explicitly tap 'Share My Location', and can be removed anytime.",
+    gpsLocking: "Locking onto exact GPS...",
+    gpsExact: "Exact GPS",
+    gpsGood: "Good GPS",
+    gpsApprox: "Approx (Wi-Fi/Cell)",
+    gpsCoarse: "Low accuracy (IP/Wi-Fi)",
+    gpsTipApprox:
+      "For exact walking location like Google Maps: turn on 'Precise Location' on your phone and step outdoors or near a window. Laptops without GPS only give approximate Wi-Fi/IP location.",
+    followOn: "Following",
+    followOff: "Follow Me",
+    clearTrail: "Clear Path",
+    liveNow: "Live",
+    walkingSpeed: "Speed",
+    yourSignal: "Your GPS Signal",
+    detectingPlace: "Finding street name...",
   },
   book: {
     coverEyebrow: "Private Edition · Vinay & Ririn",

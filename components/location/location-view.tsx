@@ -11,6 +11,7 @@ import {
   MapPin,
   Navigation,
   Plane,
+  Radio,
   RefreshCw,
   Route,
   Search,
@@ -30,11 +31,18 @@ import {
 } from "@/lib/actions/location";
 import {
   buildGreatCircleArc,
+  computeBearingDeg,
   estimateFlightDuration,
   fetchShortestRoadRoute,
+  formatAccuracy,
   formatDistance,
   formatDurationSeconds,
+  formatRelativeAge,
+  getAccuracyTier,
   haversineDistanceKm,
+  reverseGeocodeLabel,
+  shouldAcceptGpsFix,
+  type GpsFixSample,
 } from "@/lib/geo";
 import type { NearbyPlace } from "./leaflet-map";
 import { cn } from "@/lib/utils";
@@ -53,10 +61,19 @@ interface CoordsState {
   lat: number;
   lng: number;
   accuracy: number | null;
+  heading: number | null;
+  speedKmh: number | null;
   source: "gps" | "manual";
   label?: string;
-  updatedAt: string;
+  timestampMs: number;
 }
+
+const MIN_SYNC_GAP_MS = 3_000;
+const WALK_SYNC_METERS = 8;
+const GEOCODE_MIN_GAP_MS = 25_000;
+const GEOCODE_MIN_METERS = 40;
+const POLL_INTERVAL_MS = 4_000;
+const MAX_TRAIL_POINTS = 120;
 
 export function LocationView({
   initialSharedPins = [],
@@ -68,11 +85,16 @@ export function LocationView({
   const { lang, dict } = useLanguage();
   const avatars = useAvatars();
   const [status, setStatus] = useState<TrackingStatus>("paused");
+  const [isAcquiringGps, setIsAcquiringGps] = useState(false);
   const [coords, setCoords] = useState<CoordsState | null>(null);
+  const [trailPoints, setTrailPoints] = useState<Array<[number, number]>>([]);
   const [errorText, setErrorText] = useState<string | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [followMe, setFollowMe] = useState(true);
   const [recenterSignal, setRecenterSignal] = useState(0);
   const [fitRouteSignal, setFitRouteSignal] = useState(0);
+  const [isGeocoding, setIsGeocoding] = useState(false);
+  const [clockNow, setClockNow] = useState<number>(() => Date.now());
 
   // Explicit opt-in shared pins (auto-enabled unless user explicitly turned it OFF)
   const [sharedPins, setSharedPins] = useState<SharedLocationRow[]>(initialSharedPins);
@@ -81,7 +103,15 @@ export function LocationView({
   const [autoShare, setAutoShare] = useState(true);
   const [isSharing, setIsSharing] = useState(false);
   const [isRefreshingPins, setIsRefreshingPins] = useState(false);
-  const lastSyncRef = useRef<number>(0);
+
+  const lastSyncTimeRef = useRef<number>(0);
+  const lastSyncedFixRef = useRef<GpsFixSample | null>(null);
+  const trailingSyncTimerRef = useRef<number | null>(null);
+  const lastAcceptedFixRef = useRef<GpsFixSample | null>(null);
+  const lastGeocodeTimeRef = useRef<number>(0);
+  const lastGeocodePosRef = useRef<{ lat: number; lng: number } | null>(null);
+  const placeLabelRef = useRef<string>("");
+  const wakeLockRef = useRef<{ release: () => Promise<void> } | null>(null);
 
   // Road route cache (falls back seamlessly to great-circle air arc)
   const [roadRoute, setRoadRoute] = useState<{
@@ -103,7 +133,46 @@ export function LocationView({
 
   const watchIdRef = useRef<number | null>(null);
 
+  // Tick relative age labels smoothly every 10s
+  useEffect(() => {
+    const id = window.setInterval(() => setClockNow(Date.now()), 10_000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  const releaseWakeLock = useCallback(() => {
+    if (wakeLockRef.current) {
+      void wakeLockRef.current.release().catch(() => {});
+      wakeLockRef.current = null;
+    }
+  }, []);
+
+  const acquireWakeLock = useCallback(() => {
+    if (
+      typeof navigator === "undefined" ||
+      typeof document === "undefined" ||
+      document.hidden
+    ) {
+      return;
+    }
+    const nav = navigator as Navigator & {
+      wakeLock?: { request: (type: "screen") => Promise<{ release: () => Promise<void> }> };
+    };
+    if (!nav.wakeLock || wakeLockRef.current) return;
+    void nav.wakeLock
+      .request("screen")
+      .then((sentinel) => {
+        wakeLockRef.current = sentinel;
+      })
+      .catch(() => {
+        // Unsupported or blocked by battery saver — safe to ignore
+      });
+  }, []);
+
   const clearWatcher = useCallback(() => {
+    if (trailingSyncTimerRef.current !== null) {
+      window.clearTimeout(trailingSyncTimerRef.current);
+      trailingSyncTimerRef.current = null;
+    }
     if (
       watchIdRef.current !== null &&
       typeof navigator !== "undefined" &&
@@ -112,7 +181,8 @@ export function LocationView({
       navigator.geolocation.clearWatch(watchIdRef.current);
       watchIdRef.current = null;
     }
-  }, []);
+    releaseWakeLock();
+  }, [releaseWakeLock]);
 
   useEffect(() => {
     return () => {
@@ -122,6 +192,7 @@ export function LocationView({
 
   const stopTracking = useCallback(() => {
     clearWatcher();
+    setIsAcquiringGps(false);
     setStatus((prev) => (prev === "active" ? "paused" : prev));
     setAutoShare(false);
     try {
@@ -151,65 +222,158 @@ export function LocationView({
     return true;
   }, [dict.location.httpsWarning, dict.location.status.unavailable]);
 
+  const maybeReverseGeocode = useCallback(
+    (lat: number, lng: number) => {
+      const now = Date.now();
+      const prevPos = lastGeocodePosRef.current;
+      const movedMeters = prevPos
+        ? haversineDistanceKm(prevPos, { lat, lng }) * 1000
+        : Infinity;
+      const enoughTime = now - lastGeocodeTimeRef.current >= GEOCODE_MIN_GAP_MS;
+      const needsFirst = !placeLabelRef.current;
+
+      if (!needsFirst && (movedMeters < GEOCODE_MIN_METERS || !enoughTime)) {
+        return;
+      }
+
+      lastGeocodeTimeRef.current = now;
+      lastGeocodePosRef.current = { lat, lng };
+      setIsGeocoding(true);
+      void reverseGeocodeLabel(lat, lng, lang).then((label) => {
+        setIsGeocoding(false);
+        if (!label) return;
+        placeLabelRef.current = label;
+        setCoords((prev) => (prev ? { ...prev, label } : prev));
+      });
+    },
+    [lang]
+  );
+
+  const applyGpsPosition = useCallback(
+    (pos: GeolocationPosition, force = false) => {
+      const incoming: GpsFixSample = {
+        lat: pos.coords.latitude,
+        lng: pos.coords.longitude,
+        accuracy: Number.isFinite(pos.coords.accuracy)
+          ? pos.coords.accuracy
+          : null,
+        timestampMs: Number.isFinite(pos.timestamp) ? pos.timestamp : Date.now(),
+      };
+
+      setIsAcquiringGps(false);
+      setStatus("active");
+      setErrorText(null);
+
+      if (!force && !shouldAcceptGpsFix(lastAcceptedFixRef.current, incoming)) {
+        return false;
+      }
+
+      const prevFix = lastAcceptedFixRef.current;
+      const movedMeters = prevFix
+        ? haversineDistanceKm(prevFix, incoming) * 1000
+        : 0;
+
+      // Prefer hardware heading when moving; otherwise compute compass bearing from path
+      let heading: number | null =
+        pos.coords.heading !== null && Number.isFinite(pos.coords.heading)
+          ? pos.coords.heading
+          : null;
+      if (heading === null && prevFix && movedMeters >= 4) {
+        heading = computeBearingDeg(prevFix, incoming);
+      }
+
+      const speedKmh =
+        pos.coords.speed !== null &&
+        Number.isFinite(pos.coords.speed) &&
+        pos.coords.speed >= 0
+          ? pos.coords.speed * 3.6
+          : null;
+
+      lastAcceptedFixRef.current = incoming;
+      setClockNow(Date.now());
+      setCoords((prev) => ({
+        lat: incoming.lat,
+        lng: incoming.lng,
+        accuracy: incoming.accuracy,
+        heading: heading ?? prev?.heading ?? null,
+        speedKmh,
+        source: "gps",
+        label: placeLabelRef.current || prev?.label,
+        timestampMs: incoming.timestampMs,
+      }));
+
+      // Record sharp walking breadcrumbs (skip blurry Wi-Fi/IP points >100m)
+      if (
+        incoming.accuracy !== null &&
+        incoming.accuracy <= 100 &&
+        (!prevFix || movedMeters >= 5)
+      ) {
+        setTrailPoints((prev) => {
+          const next: Array<[number, number]> = [
+            ...prev,
+            [incoming.lat, incoming.lng],
+          ];
+          return next.length > MAX_TRAIL_POINTS
+            ? next.slice(next.length - MAX_TRAIL_POINTS)
+            : next;
+        });
+      }
+
+      maybeReverseGeocode(incoming.lat, incoming.lng);
+      return true;
+    },
+    [maybeReverseGeocode]
+  );
+
   const startTracking = useCallback(() => {
     setErrorText(null);
     if (!canUseGeo()) return;
 
     clearWatcher();
     setStatus("active");
+    setIsAcquiringGps(true);
+    setFollowMe(true);
+    acquireWakeLock();
 
     watchIdRef.current = navigator.geolocation.watchPosition(
       (pos) => {
-        setStatus("active");
-        setErrorText(null);
-        setCoords({
-          lat: pos.coords.latitude,
-          lng: pos.coords.longitude,
-          accuracy: Number.isFinite(pos.coords.accuracy)
-            ? pos.coords.accuracy
-            : null,
-          source: "gps",
-          updatedAt: new Date().toLocaleTimeString(
-            lang === "id" ? "id-ID" : "en-US",
-            { hour: "2-digit", minute: "2-digit", second: "2-digit" }
-          ),
-        });
+        applyGpsPosition(pos);
       },
       (err) => {
-        clearWatcher();
         if (err.code === err.PERMISSION_DENIED) {
+          clearWatcher();
+          setIsAcquiringGps(false);
           setStatus("denied");
           setErrorText(dict.location.permissionHelp);
         } else {
-          setStatus("unavailable");
-          setErrorText(err.message || dict.location.status.unavailable);
+          // Transient timeout or weak indoor signal: keep watcher alive like WhatsApp/Google Maps!
+          setIsAcquiringGps(true);
+          if (!lastAcceptedFixRef.current) {
+            setErrorText(dict.location.gpsLocking);
+          }
         }
       },
-      { enableHighAccuracy: true, timeout: 15000, maximumAge: 5000 }
+      { enableHighAccuracy: true, timeout: 25_000, maximumAge: 0 }
     );
-  }, [canUseGeo, clearWatcher, dict.location.permissionHelp, dict.location.status.unavailable, lang]);
+  }, [
+    acquireWakeLock,
+    applyGpsPosition,
+    canUseGeo,
+    clearWatcher,
+    dict.location.gpsLocking,
+    dict.location.permissionHelp,
+  ]);
 
   const refreshLocation = useCallback(() => {
     setErrorText(null);
     if (!canUseGeo()) return;
 
     setIsRefreshing(true);
+    setFollowMe(true);
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         setIsRefreshing(false);
-        setErrorText(null);
-        setCoords({
-          lat: pos.coords.latitude,
-          lng: pos.coords.longitude,
-          accuracy: Number.isFinite(pos.coords.accuracy)
-            ? pos.coords.accuracy
-            : null,
-          source: "gps",
-          updatedAt: new Date().toLocaleTimeString(
-            lang === "id" ? "id-ID" : "en-US",
-            { hour: "2-digit", minute: "2-digit", second: "2-digit" }
-          ),
-        });
+        applyGpsPosition(pos, true);
         setRecenterSignal((n) => n + 1);
       },
       (err) => {
@@ -218,13 +382,27 @@ export function LocationView({
           setStatus("denied");
           setErrorText(dict.location.permissionHelp);
         } else {
-          setStatus("unavailable");
           setErrorText(err.message || dict.location.status.unavailable);
         }
       },
-      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+      { enableHighAccuracy: true, timeout: 20_000, maximumAge: 0 }
     );
-  }, [canUseGeo, dict.location.permissionHelp, dict.location.status.unavailable, lang]);
+  }, [
+    applyGpsPosition,
+    canUseGeo,
+    dict.location.permissionHelp,
+    dict.location.status.unavailable,
+  ]);
+
+  // Re-acquire wake lock when returning to foreground while active
+  useEffect(() => {
+    const onVis = () => {
+      if (document.hidden) releaseWakeLock();
+      else if (status === "active") acquireWakeLock();
+    };
+    document.addEventListener("visibilitychange", onVis);
+    return () => document.removeEventListener("visibilitychange", onVis);
+  }, [acquireWakeLock, releaseWakeLock, status]);
 
   // Determine active pair for distance & shortest route (prefer Vinay ↔ Ririn!)
   const routePair = useMemo(() => {
@@ -347,26 +525,72 @@ export function LocationView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Poll shared pins every 10s while on /location so both people see live movement & distance
+  // Poll shared pins every 4s while /location is visible so both people watch smooth live movement
   useEffect(() => {
-    void listSharedLocationsAction().then((res) => {
-      if (res.data) setSharedPins(res.data);
-    });
-    const timer = window.setInterval(() => {
+    const fetchPins = () => {
+      if (document.hidden) return;
       void listSharedLocationsAction().then((res) => {
         if (res.data) setSharedPins(res.data);
       });
-    }, 10000);
-    return () => window.clearInterval(timer);
+    };
+    fetchPins();
+    const timer = window.setInterval(fetchPins, POLL_INTERVAL_MS);
+    const onVis = () => {
+      if (!document.hidden) fetchPins();
+    };
+    document.addEventListener("visibilitychange", onVis);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVis);
+    };
   }, []);
 
-  // Auto-sync live coordinates to Supabase when Auto-Share is ON (throttled 10s)
+  // Trailing live sync to Supabase:
+  // Pushes immediately when walking >= 8m (min 3s gap) OR after a short trailing timer
+  // so your exact final stopping spot is ALWAYS saved.
   useEffect(() => {
-    if (!autoShare || !coords) return;
+    if (!autoShare || !coords || coords.source !== "gps") return;
+
     const now = Date.now();
-    if (now - lastSyncRef.current < 10000) return;
-    lastSyncRef.current = now;
-    void shareMyPin(coords, true);
+    const prevSynced = lastSyncedFixRef.current;
+    const movedMeters = prevSynced
+      ? haversineDistanceKm(prevSynced, coords) * 1000
+      : Infinity;
+    const accImproved =
+      prevSynced?.accuracy != null &&
+      coords.accuracy != null &&
+      coords.accuracy < prevSynced.accuracy * 0.65;
+    const elapsed = now - lastSyncTimeRef.current;
+
+    const doPush = (target: CoordsState) => {
+      lastSyncTimeRef.current = Date.now();
+      lastSyncedFixRef.current = {
+        lat: target.lat,
+        lng: target.lng,
+        accuracy: target.accuracy,
+        timestampMs: target.timestampMs,
+      };
+      void shareMyPin(target, true);
+    };
+
+    if (trailingSyncTimerRef.current !== null) {
+      window.clearTimeout(trailingSyncTimerRef.current);
+      trailingSyncTimerRef.current = null;
+    }
+
+    if (
+      !prevSynced ||
+      (elapsed >= MIN_SYNC_GAP_MS &&
+        (movedMeters >= WALK_SYNC_METERS || accImproved || elapsed >= 15_000))
+    ) {
+      doPush(coords);
+    } else {
+      const waitMs = Math.max(500, MIN_SYNC_GAP_MS - elapsed);
+      trailingSyncTimerRef.current = window.setTimeout(() => {
+        trailingSyncTimerRef.current = null;
+        doPush(coords);
+      }, waitMs);
+    }
   }, [autoShare, coords, shareMyPin]);
 
   const toggleAutoShare = () => {
@@ -381,7 +605,8 @@ export function LocationView({
       // Ignore
     }
     if (next) {
-      lastSyncRef.current = 0;
+      lastSyncTimeRef.current = 0;
+      lastSyncedFixRef.current = null;
       startTracking();
       if (coords) void shareMyPin(coords, false);
     } else {
@@ -451,15 +676,15 @@ export function LocationView({
         lat,
         lng,
         accuracy: null,
+        heading: null,
+        speedKmh: null,
         source: "manual",
         label: first.display_name.split(",").slice(0, 2).join(", "),
-        updatedAt: new Date().toLocaleTimeString(
-          lang === "id" ? "id-ID" : "en-US",
-          { hour: "2-digit", minute: "2-digit" }
-        ),
+        timestampMs: Date.now(),
       });
       setManualLat(lat.toFixed(5));
       setManualLng(lng.toFixed(5));
+      setFollowMe(false);
       setRecenterSignal((n) => n + 1);
     } catch {
       toast.error(dict.location.manualNotFound);
@@ -488,12 +713,12 @@ export function LocationView({
       lat,
       lng,
       accuracy: null,
+      heading: null,
+      speedKmh: null,
       source: "manual",
-      updatedAt: new Date().toLocaleTimeString(
-        lang === "id" ? "id-ID" : "en-US",
-        { hour: "2-digit", minute: "2-digit" }
-      ),
+      timestampMs: Date.now(),
     });
+    setFollowMe(false);
     setRecenterSignal((n) => n + 1);
   };
 
@@ -562,6 +787,29 @@ export function LocationView({
     unavailable: "bg-amber-gold/15 text-amber-gold border-amber-gold/35",
   };
 
+  const accuracyTier = getAccuracyTier(coords?.accuracy ?? null);
+  const accuracyBadgeText =
+    accuracyTier === "exact"
+      ? dict.location.gpsExact
+      : accuracyTier === "good"
+      ? dict.location.gpsGood
+      : accuracyTier === "approx"
+      ? dict.location.gpsApprox
+      : accuracyTier === "coarse"
+      ? dict.location.gpsCoarse
+      : coords?.source === "manual"
+      ? dict.location.badgeManual
+      : dict.location.gpsLocking;
+
+  const accuracyBadgeClass =
+    accuracyTier === "exact"
+      ? "bg-emerald-700/15 text-emerald-700 dark:text-emerald-300 border-emerald-600/35"
+      : accuracyTier === "good"
+      ? "bg-sky-700/15 text-sky-700 dark:text-sky-300 border-sky-600/35"
+      : accuracyTier === "approx" || accuracyTier === "coarse"
+      ? "bg-amber-gold/15 text-amber-gold border-amber-gold/40"
+      : "bg-card text-muted-foreground border-border";
+
   return (
     <div className="flex h-full min-h-0 w-full flex-col gap-3 overflow-hidden p-3 sm:p-4 lg:flex-row">
       {/* Left Control Panel */}
@@ -594,6 +842,70 @@ export function LocationView({
             {dict.location.status[status]}
           </span>
         </div>
+
+        {/* Live GPS Signal & Accuracy Card */}
+        {(coords || isAcquiringGps) && (
+          <div className="rounded-2xl border border-border/90 bg-paper-cream/65 p-3 space-y-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                <Radio
+                  className={cn(
+                    "h-3 w-3",
+                    status === "active"
+                      ? "text-emerald-600 animate-pulse"
+                      : "text-muted-foreground"
+                  )}
+                />
+                {dict.location.yourSignal}
+              </span>
+              <span
+                className={cn(
+                  "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold",
+                  accuracyBadgeClass
+                )}
+              >
+                {accuracyBadgeText}
+                {coords?.accuracy ? ` · ${formatAccuracy(coords.accuracy)}` : ""}
+              </span>
+            </div>
+
+            {coords ? (
+              <>
+                <p className="truncate text-xs font-semibold text-foreground">
+                  {coords.label
+                    ? coords.label
+                    : isGeocoding
+                    ? dict.location.detectingPlace
+                    : `${coords.lat.toFixed(5)}, ${coords.lng.toFixed(5)}`}
+                </p>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[10.5px] text-muted-foreground">
+                  <span className="font-mono">
+                    {coords.lat.toFixed(5)}, {coords.lng.toFixed(5)}
+                  </span>
+                  {coords.speedKmh !== null && coords.speedKmh >= 0.5 && (
+                    <span>
+                      {dict.location.walkingSpeed}: {coords.speedKmh.toFixed(1)} km/h
+                    </span>
+                  )}
+                  <span>
+                    {formatRelativeAge(coords.timestampMs, lang, clockNow)}
+                  </span>
+                </div>
+              </>
+            ) : (
+              <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                <Loader2 className="h-3.5 w-3.5 animate-spin text-amber-gold" />
+                {dict.location.gpsLocking}
+              </p>
+            )}
+
+            {(accuracyTier === "approx" || accuracyTier === "coarse") && (
+              <p className="rounded-xl border border-amber-gold/30 bg-amber-gold/10 px-2.5 py-1.5 text-[10.5px] leading-snug text-foreground">
+                {dict.location.gpsTipApprox}
+              </p>
+            )}
+          </div>
+        )}
 
         {/* Distance & Shortest Route Highlight Card */}
         {routePair && airDistanceKm !== null && (
@@ -843,41 +1155,65 @@ export function LocationView({
                     : key === "ririn"
                     ? avatars.ririn
                     : null;
+                const updatedMs = Date.parse(pin.updated_at);
+                const isPinLive =
+                  Number.isFinite(updatedMs) && clockNow - updatedMs < 2 * 60 * 1000;
+                const relativeAge = formatRelativeAge(pin.updated_at, lang, clockNow);
                 return (
                   <div
                     key={pin.person_key}
                     className="flex items-center justify-between gap-2 rounded-xl border border-border/80 bg-paper-cream/65 px-2.5 py-2 text-xs"
                   >
                     <div className="flex min-w-0 items-center gap-2.5">
-                      {avatarSrc ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={avatarSrc}
-                          alt={pin.display_name}
+                      <div className="relative shrink-0">
+                        {avatarSrc ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={avatarSrc}
+                            alt={pin.display_name}
+                            className={cn(
+                              "h-9 w-9 rounded-full object-cover object-top border-2 shadow-sm",
+                              key === "ririn"
+                                ? "border-[#eab848]"
+                                : "border-espresso"
+                            )}
+                          />
+                        ) : (
+                          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-card text-sm">
+                            📍
+                          </span>
+                        )}
+                        <span
                           className={cn(
-                            "h-9 w-9 shrink-0 rounded-full object-cover object-top border-2 shadow-sm",
-                            key === "ririn"
-                              ? "border-[#eab848]"
-                              : "border-espresso"
+                            "absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-paper",
+                            isPinLive ? "bg-emerald-500" : "bg-amber-gold"
                           )}
+                          title={isPinLive ? dict.location.liveNow : relativeAge}
                         />
-                      ) : (
-                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-card text-sm">
-                          📍
-                        </span>
-                      )}
+                      </div>
                       <div className="min-w-0">
-                        <p className="truncate font-semibold text-foreground">
-                          {key === "ririn"
-                            ? "💛 "
-                            : key === "vinay"
-                            ? "🤍 "
-                            : ""}
-                          {pin.display_name}
-                        </p>
+                        <div className="flex items-center gap-1.5">
+                          <p className="truncate font-semibold text-foreground">
+                            {key === "ririn"
+                              ? "💛 "
+                              : key === "vinay"
+                              ? "🤍 "
+                              : ""}
+                            {pin.display_name}
+                          </p>
+                          {isPinLive && (
+                            <span className="shrink-0 rounded-full bg-emerald-700/15 px-1.5 py-0.5 text-[9px] font-bold uppercase text-emerald-700 dark:text-emerald-300">
+                              {dict.location.liveNow}
+                            </span>
+                          )}
+                        </div>
                         <p className="truncate text-[10px] text-muted-foreground">
                           {pin.place_label ||
-                            `${pin.lat.toFixed(4)}, ${pin.lng.toFixed(4)}`}
+                            `${pin.lat.toFixed(5)}, ${pin.lng.toFixed(5)}`}
+                        </p>
+                        <p className="truncate text-[9.5px] text-muted-foreground/85">
+                          {relativeAge}
+                          {pin.accuracy ? ` · ${formatAccuracy(pin.accuracy)}` : ""}
                         </p>
                       </div>
                     </div>
@@ -961,12 +1297,15 @@ export function LocationView({
             type="button"
             variant="outline"
             size="sm"
-            onClick={() => setRecenterSignal((n) => n + 1)}
+            onClick={() => {
+              setFollowMe(true);
+              setRecenterSignal((n) => n + 1);
+            }}
             disabled={!coords}
             className="min-h-[34px] text-[11px]"
           >
             <LocateFixed className="h-3 w-3" />
-            {dict.location.recenter}
+            {followMe ? dict.location.followOn : dict.location.recenter}
           </Button>
           <button
             type="button"
@@ -999,15 +1338,52 @@ export function LocationView({
         <LeafletMap
           center={coords ? { lat: coords.lat, lng: coords.lng } : null}
           accuracy={coords?.accuracy ?? null}
+          heading={coords?.heading ?? null}
           isLive={status === "active" && coords?.source === "gps"}
+          followMe={followMe}
+          onUserInteract={() => setFollowMe(false)}
           recenterSignal={recenterSignal}
           fitRouteSignal={fitRouteSignal}
+          trailPoints={trailPoints}
           nearbyPlaces={showNearby ? nearbyPlaces : []}
           sharedPins={sharedPins}
           routePoints={activeRoutePoints}
           routeMode={activeRouteMode}
           avatarUrls={avatars}
+          lang={lang}
         />
+
+        {/* Google Maps / WhatsApp style floating live controls */}
+        <div className="pointer-events-none absolute bottom-5 right-5 z-[400] flex flex-col items-end gap-2">
+          {trailPoints.length >= 2 && (
+            <button
+              type="button"
+              onClick={() => setTrailPoints([])}
+              className="pointer-events-auto inline-flex min-h-[34px] items-center gap-1.5 rounded-full border border-border bg-paper/95 px-3 text-[11px] font-medium text-foreground shadow-md backdrop-blur-sm hover:bg-card cursor-pointer"
+            >
+              {dict.location.clearTrail} ({trailPoints.length})
+            </button>
+          )}
+          {coords && (
+            <button
+              type="button"
+              onClick={() => {
+                setFollowMe(true);
+                setRecenterSignal((n) => n + 1);
+              }}
+              aria-label={dict.location.followOff}
+              title={followMe ? dict.location.followOn : dict.location.followOff}
+              className={cn(
+                "pointer-events-auto inline-flex h-11 w-11 items-center justify-center rounded-full border shadow-lg backdrop-blur-sm transition-colors cursor-pointer",
+                followMe
+                  ? "border-sky-600 bg-sky-600 text-white"
+                  : "border-border bg-paper/95 text-foreground hover:bg-card"
+              )}
+            >
+              <LocateFixed className="h-5 w-5" />
+            </button>
+          )}
+        </div>
 
         {!coords && sharedPins.length === 0 && (
           <div className="pointer-events-none absolute inset-x-4 bottom-4 z-[400] mx-auto max-w-md rounded-2xl border border-amber-gold/35 bg-paper/92 px-4 py-2.5 text-center text-xs text-foreground shadow-md backdrop-blur-sm">

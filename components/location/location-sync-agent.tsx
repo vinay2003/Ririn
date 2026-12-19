@@ -1,28 +1,42 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { usePathname } from "next/navigation";
 import { saveSharedLocationAction } from "@/lib/actions/location";
+import {
+  haversineDistanceKm,
+  shouldAcceptGpsFix,
+  type GpsFixSample,
+} from "@/lib/geo";
 
-const SYNC_INTERVAL_MS = 60_000; // battery-friendly 1 min while app is open
+const SYNC_INTERVAL_MS = 35_000;
+const MOVE_SYNC_MIN_GAP_MS = 15_000;
+const MOVE_SYNC_METERS = 25;
 const PREF_KEY = "ririn_loc_auto_share";
 const ID_KEY = "ririn_loc_identity";
 const CUSTOM_NAME_KEY = "ririn_loc_custom_name";
 
 /**
- * Lightweight app-wide location sync agent.
- * Once the user grants browser location permission and leaves Auto-Share ON,
- * keeps their live pin updated across /, /diary, /gallery, and /location while
- * the app is open in the foreground. Pauses cleanly when tab is hidden or user turns OFF.
+ * Lightweight app-wide high-accuracy location sync agent.
+ * Pauses on /location where LocationView runs its dedicated real-time live tracker,
+ * so coarse updates never overwrite exact walking GPS positions.
  */
 export function LocationSyncAgent({
   defaultPerson,
 }: {
   defaultPerson: "vinay" | "ririn";
 }) {
+  const pathname = usePathname();
   const watchIdRef = useRef<number | null>(null);
   const lastPushRef = useRef<number>(0);
+  const lastFixRef = useRef<GpsFixSample | null>(null);
 
   useEffect(() => {
+    // Let /location own high-accuracy real-time tracking exclusively
+    if (pathname === "/location") {
+      return;
+    }
+
     if (
       typeof window === "undefined" ||
       typeof navigator === "undefined" ||
@@ -84,27 +98,52 @@ export function LocationSyncAgent({
         watchIdRef.current = navigator.geolocation.watchPosition(
           (pos) => {
             if (!isAutoEnabled() || document.hidden) return;
-            const now = Date.now();
-            if (now - lastPushRef.current < SYNC_INTERVAL_MS) return;
-            lastPushRef.current = now;
-
-            const who = getIdentity();
-            void saveSharedLocationAction({
-              person_key: who.person_key,
-              display_name: who.display_name,
+            const incoming: GpsFixSample = {
               lat: pos.coords.latitude,
               lng: pos.coords.longitude,
               accuracy: Number.isFinite(pos.coords.accuracy)
                 ? pos.coords.accuracy
                 : null,
+              timestampMs: Number.isFinite(pos.timestamp)
+                ? pos.timestamp
+                : Date.now(),
+            };
+
+            if (!shouldAcceptGpsFix(lastFixRef.current, incoming)) {
+              return;
+            }
+
+            const prev = lastFixRef.current;
+            const movedMeters = prev
+              ? haversineDistanceKm(prev, incoming) * 1000
+              : Infinity;
+            lastFixRef.current = incoming;
+
+            const now = Date.now();
+            const elapsed = now - lastPushRef.current;
+            const shouldPush =
+              elapsed >= SYNC_INTERVAL_MS ||
+              (movedMeters >= MOVE_SYNC_METERS && elapsed >= MOVE_SYNC_MIN_GAP_MS);
+            if (!shouldPush) return;
+
+            lastPushRef.current = now;
+            const who = getIdentity();
+            void saveSharedLocationAction({
+              person_key: who.person_key,
+              display_name: who.display_name,
+              lat: incoming.lat,
+              lng: incoming.lng,
+              accuracy: incoming.accuracy,
               place_label: "",
             });
           },
-          () => {
-            // Permission denied or unavailable — stop quietly until user visits /location
-            stopWatch();
+          (err) => {
+            // Stop only when permission is explicitly revoked; allow transient GPS timeouts to retry
+            if (err.code === err.PERMISSION_DENIED) {
+              stopWatch();
+            }
           },
-          { enableHighAccuracy: false, maximumAge: 30_000, timeout: 15_000 }
+          { enableHighAccuracy: true, maximumAge: 5_000, timeout: 25_000 }
         );
       };
 
@@ -144,7 +183,7 @@ export function LocationSyncAgent({
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("ririn:location-pref-change", onPrefChange);
     };
-  }, [defaultPerson]);
+  }, [defaultPerson, pathname]);
 
   return null;
 }

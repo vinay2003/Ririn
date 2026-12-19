@@ -160,3 +160,177 @@ export async function fetchShortestRoadRoute(
     return null;
   }
 }
+
+export type AccuracyTier = "exact" | "good" | "approx" | "coarse" | "unknown";
+
+export function getAccuracyTier(accuracy: number | null): AccuracyTier {
+  if (accuracy === null || !Number.isFinite(accuracy) || accuracy <= 0) {
+    return "unknown";
+  }
+  if (accuracy <= 25) return "exact";
+  if (accuracy <= 100) return "good";
+  if (accuracy <= 1000) return "approx";
+  return "coarse";
+}
+
+export function formatAccuracy(accuracy: number | null): string {
+  if (accuracy === null || !Number.isFinite(accuracy) || accuracy <= 0) {
+    return "—";
+  }
+  if (accuracy < 1000) return `±${Math.round(accuracy)} m`;
+  return `±${(accuracy / 1000).toFixed(1)} km`;
+}
+
+/**
+ * Computes compass bearing in degrees [0..360) from point a to point b.
+ */
+export function computeBearingDeg(a: LatLng, b: LatLng): number {
+  const lat1 = toRad(a.lat);
+  const lat2 = toRad(b.lat);
+  const dLng = toRad(b.lng - a.lng);
+  const y = Math.sin(dLng) * Math.cos(lat2);
+  const x =
+    Math.cos(lat1) * Math.sin(lat2) -
+    Math.sin(lat1) * Math.cos(lat2) * Math.cos(dLng);
+  return (toDeg(Math.atan2(y, x)) + 360) % 360;
+}
+
+/**
+ * Smart zoom level matching Google Maps / WhatsApp style based on GPS accuracy.
+ */
+export function zoomForAccuracy(accuracy: number | null): number {
+  if (accuracy === null || !Number.isFinite(accuracy) || accuracy <= 0) {
+    return 15;
+  }
+  if (accuracy <= 35) return 17;
+  if (accuracy <= 100) return 16;
+  if (accuracy <= 500) return 14;
+  if (accuracy <= 2000) return 12;
+  return 10;
+}
+
+export interface GpsFixSample {
+  lat: number;
+  lng: number;
+  accuracy: number | null;
+  timestampMs: number;
+}
+
+/**
+ * Filters noisy GPS / cell-tower spikes like WhatsApp Live Location & Google Maps:
+ * - Always accepts first fix or stale fix (>20s old).
+ * - Rejects sudden low-accuracy jumps when we already have a sharp GPS fix.
+ * - Rejects sub-3m stationary jitter unless accuracy meaningfully improves.
+ */
+export function shouldAcceptGpsFix(
+  current: GpsFixSample | null,
+  incoming: GpsFixSample
+): boolean {
+  if (!current) return true;
+
+  const ageMs = incoming.timestampMs - current.timestampMs;
+  const curAcc = current.accuracy ?? 999_999;
+  const nextAcc = incoming.accuracy ?? 999_999;
+
+  // Reject stale cached fixes older than current accepted fix
+  if (ageMs < -1000) return false;
+
+  // Always allow refresh if previous fix is getting old (>20s)
+  if (ageMs > 20_000) return true;
+
+  // Always accept sharp fixes (<= 35m) unless it's pure stationary jitter
+  const movedMeters = haversineDistanceKm(current, incoming) * 1000;
+  if (movedMeters < 3 && nextAcc >= curAcc * 0.85) {
+    return false;
+  }
+
+  // Block noisy cell/Wi-Fi spikes when we already hold a sharper GPS lock
+  if (curAcc <= 60 && nextAcc > Math.max(150, curAcc * 3)) {
+    return false;
+  }
+
+  // Block absurd impossible speed teleports (> 60 m/s = ~216 km/h) when accuracy is mediocre
+  if (ageMs > 0 && ageMs < 15_000 && nextAcc > 50) {
+    const speedMps = movedMeters / (ageMs / 1000);
+    if (speedMps > 60) return false;
+  }
+
+  return true;
+}
+
+export function formatRelativeAge(
+  isoOrMs: string | number,
+  lang: "id" | "en",
+  nowMs = Date.now()
+): string {
+  const ts = typeof isoOrMs === "number" ? isoOrMs : Date.parse(isoOrMs);
+  if (!Number.isFinite(ts)) return "";
+  const diffSec = Math.max(0, Math.floor((nowMs - ts) / 1000));
+  if (diffSec < 8) return lang === "id" ? "Baru saja" : "Just now";
+  if (diffSec < 60) {
+    return lang === "id" ? `${diffSec} dtk lalu` : `${diffSec}s ago`;
+  }
+  const diffMin = Math.floor(diffSec / 60);
+  if (diffMin < 60) {
+    return lang === "id" ? `${diffMin} mnt lalu` : `${diffMin}m ago`;
+  }
+  const diffHr = Math.floor(diffMin / 60);
+  if (diffHr < 24) {
+    return lang === "id" ? `${diffHr} jam lalu` : `${diffHr}h ago`;
+  }
+  const diffDays = Math.floor(diffHr / 24);
+  return lang === "id" ? `${diffDays} hari lalu` : `${diffDays}d ago`;
+}
+
+/**
+ * Concise reverse geocoding via OpenStreetMap Nominatim.
+ * Callers must rate-limit (e.g. only when moved >40m and >=25s apart).
+ */
+export async function reverseGeocodeLabel(
+  lat: number,
+  lng: number,
+  lang: "id" | "en"
+): Promise<string | null> {
+  try {
+    const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(
+      lat.toFixed(6)
+    )}&lon=${encodeURIComponent(lng.toFixed(6))}&zoom=17&accept-language=${lang}`;
+    const res = await fetch(url, {
+      headers: { Accept: "application/json" },
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as {
+      name?: string;
+      display_name?: string;
+      address?: {
+        road?: string;
+        neighbourhood?: string;
+        suburb?: string;
+        village?: string;
+        city_district?: string;
+        city?: string;
+        town?: string;
+        county?: string;
+      };
+    };
+    const addr = data.address;
+    if (addr) {
+      const primary =
+        addr.road || data.name || addr.neighbourhood || addr.village;
+      const secondary =
+        addr.suburb || addr.city_district || addr.city || addr.town || addr.county;
+      if (primary && secondary && primary !== secondary) {
+        return `${primary}, ${secondary}`.slice(0, 110);
+      }
+      if (primary || secondary) {
+        return (primary || secondary || "").slice(0, 110);
+      }
+    }
+    if (data.display_name) {
+      return data.display_name.split(",").slice(0, 2).join(", ").trim().slice(0, 110);
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}

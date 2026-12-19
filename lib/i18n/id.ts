@@ -93,6 +93,20 @@ export const id = {
     fitRoute: "Lihat Rute",
     consentNote:
       "Lokasi hanya dibagikan ke peta pribadi kita setelah kamu menekan 'Bagikan Lokasiku'. Bisa dihapus kapan saja.",
+    gpsLocking: "Mengunci sinyal GPS akurat...",
+    gpsExact: "GPS Akurat",
+    gpsGood: "GPS Bagus",
+    gpsApprox: "Perkiraan (Wi-Fi/Seluler)",
+    gpsCoarse: "Akurasi rendah (IP/Wi-Fi)",
+    gpsTipApprox:
+      "Untuk lokasi akurat seperti Google Maps: aktifkan 'Lokasi Presisi' di HP dan pastikan sinyal GPS bagus (dekat jendela atau di luar ruangan). Laptop tanpa GPS hanya menampilkan perkiraan Wi-Fi/IP.",
+    followOn: "Mengikuti",
+    followOff: "Ikuti Saya",
+    clearTrail: "Hapus Jejak",
+    liveNow: "Live",
+    walkingSpeed: "Kecepatan",
+    yourSignal: "Sinyal GPS Kamu",
+    detectingPlace: "Mencari nama jalan...",
   },
   book: {
     coverEyebrow: "Edisi Pribadi · Vinay & Ririn",
