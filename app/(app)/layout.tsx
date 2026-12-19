@@ -7,6 +7,7 @@ import type { SignedSong } from "@/lib/types";
 import { FloatingParticles } from "@/components/floating-particles";
 import { MusicProvider } from "@/components/music-player-context";
 import { AvatarProvider } from "@/components/avatar-context";
+import { LocationSyncAgent } from "@/components/location/location-sync-agent";
 import { MiniMusicBar } from "@/components/mini-music-bar";
 import { AppShell } from "@/components/app-shell";
 
@@ -67,6 +68,7 @@ export default async function ProtectedLayout({
   return (
     <AvatarProvider avatars={avatars}>
       <MusicProvider initialSongs={initialSongs}>
+        <LocationSyncAgent defaultPerson={currentPerson} />
         <FloatingParticles />
         <AppShell
           entryCount={entryCount}

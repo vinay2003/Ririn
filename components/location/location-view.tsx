@@ -126,6 +126,7 @@ export function LocationView({
     setAutoShare(false);
     try {
       localStorage.setItem("ririn_loc_auto_share", "0");
+      window.dispatchEvent(new Event("ririn:location-pref-change"));
     } catch {
       // Ignore
     }
@@ -375,6 +376,7 @@ export function LocationView({
       localStorage.setItem("ririn_loc_auto_share", next ? "1" : "0");
       localStorage.setItem("ririn_loc_identity", identity);
       localStorage.setItem("ririn_loc_custom_name", customName);
+      window.dispatchEvent(new Event("ririn:location-pref-change"));
     } catch {
       // Ignore
     }
@@ -398,6 +400,7 @@ export function LocationView({
       setAutoShare(false);
       try {
         localStorage.setItem("ririn_loc_auto_share", "0");
+        window.dispatchEvent(new Event("ririn:location-pref-change"));
       } catch {
         // Ignore
       }
