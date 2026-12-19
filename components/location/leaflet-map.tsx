@@ -23,6 +23,7 @@ interface LeafletMapProps {
   sharedPins: SharedLocationRow[];
   routePoints: Array<[number, number]>;
   routeMode: "air" | "road";
+  avatarUrls: { vinay: string; ririn: string };
 }
 
 const DEFAULT_CENTER: [number, number] = [5.0, 95.0]; // Framed gracefully between India & Indonesia
@@ -46,14 +47,21 @@ function createSelfMarkerIcon(isLive: boolean) {
   });
 }
 
-function getAvatarUrl(personKey: string): string | null {
+function getAvatarUrl(
+  personKey: string,
+  avatarUrls: { vinay: string; ririn: string }
+): string | null {
   const lower = personKey.toLowerCase();
-  if (lower === "vinay") return "/avatars/vinay.jpg";
-  if (lower === "ririn") return "/avatars/ririn.jpg";
+  if (lower === "vinay" && avatarUrls.vinay) return avatarUrls.vinay;
+  if (lower === "ririn" && avatarUrls.ririn) return avatarUrls.ririn;
   return null;
 }
 
-function createPersonMarkerIcon(personKey: string, label: string) {
+function createPersonMarkerIcon(
+  personKey: string,
+  label: string,
+  avatarUrls: { vinay: string; ririn: string }
+) {
   const lower = personKey.toLowerCase();
   const isRirin = lower === "ririn";
   const isVinay = lower === "vinay";
@@ -61,7 +69,7 @@ function createPersonMarkerIcon(personKey: string, label: string) {
   const bg = isRirin ? "#eab848" : isVinay ? "#2b221d" : "#6e8b74";
   const fg = isRirin ? "#2b221d" : "#fffaf2";
   const safeLabel = label.replace(/[<>&"]/g, "");
-  const avatar = getAvatarUrl(personKey);
+  const avatar = getAvatarUrl(personKey, avatarUrls);
 
   if (avatar) {
     return L.divIcon({
@@ -122,6 +130,7 @@ export default function LeafletMap({
   sharedPins,
   routePoints,
   routeMode,
+  avatarUrls,
 }: LeafletMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
@@ -227,9 +236,9 @@ export default function LeafletMap({
 
     const bounds: Array<[number, number]> = [];
     for (const pin of sharedPins) {
-      const icon = createPersonMarkerIcon(pin.person_key, pin.display_name);
+      const icon = createPersonMarkerIcon(pin.person_key, pin.display_name, avatarUrls);
       const updated = new Date(pin.updated_at).toLocaleString();
-      const avatar = getAvatarUrl(pin.person_key);
+      const avatar = getAvatarUrl(pin.person_key, avatarUrls);
       const safeName = pin.display_name.replace(/[<>&"]/g, "");
       const safePlace = (pin.place_label || "").replace(/[<>&"]/g, "");
       L.marker([pin.lat, pin.lng], { icon })
@@ -262,7 +271,7 @@ export default function LeafletMap({
       map.setView(bounds[0], 11, { animate: true });
       hasAutoFramed.current = true;
     }
-  }, [sharedPins]);
+  }, [avatarUrls, sharedPins]);
 
   // Draw shortest connecting route (curved great-circle air arc OR OSRM road route)
   useEffect(() => {

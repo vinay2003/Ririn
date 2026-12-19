@@ -1,12 +1,16 @@
 "use server";
 
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
-import { LANG_COOKIE_NAME } from "@/lib/i18n";
+import { LANG_COOKIE_NAME, t } from "@/lib/i18n";
 import { getServerLanguage } from "@/lib/i18n/server";
-import { t } from "@/lib/i18n";
+import {
+  checkLoginRateLimit,
+  clearLoginAttempts,
+  recordFailedLogin,
+} from "@/lib/rate-limit";
 import type { Language } from "@/lib/types";
 
 // Username -> internal Supabase Auth email mapping (never shown to users)
@@ -15,13 +19,35 @@ const USERNAME_TO_EMAIL: Record<string, string> = {
   "vinay is my husband": "wife@untukririn.app",
 };
 
+const RATE_COOKIE_NAME = "ririn_auth_cd";
+
 const loginSchema = z.object({
   username: z.string().trim().min(1),
   password: z.string().min(1),
 });
 
+const changePasswordSchema = z
+  .object({
+    currentPassword: z.string().min(1),
+    newPassword: z.string().min(10),
+    confirmPassword: z.string().min(10),
+  })
+  .refine((data) => data.newPassword === data.confirmPassword, {
+    path: ["confirmPassword"],
+    message: "PASSWORD_MISMATCH",
+  });
+
 export interface LoginState {
   error?: string;
+}
+
+async function getClientRateKey(normalizedUser: string): Promise<string> {
+  const headerStore = await headers();
+  const ip =
+    headerStore.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+    headerStore.get("x-real-ip")?.trim() ||
+    "unknown";
+  return `${ip}:${normalizedUser || "empty"}`;
 }
 
 export async function loginAction(
@@ -45,10 +71,47 @@ export async function loginAction(
   }
 
   const normalizedUser = parsed.data.username.toLowerCase().replace(/\s+/g, " ");
-  const internalEmail = USERNAME_TO_EMAIL[normalizedUser];
+  const rateKey = await getClientRateKey(normalizedUser);
+  const cookieStore = await cookies();
 
-  if (!internalEmail) {
+  // Enforce both in-memory server backoff and httpOnly cooldown cookie
+  const cookieUntil = Number(cookieStore.get(RATE_COOKIE_NAME)?.value ?? 0);
+  const cookieWaitSec =
+    cookieUntil > Date.now()
+      ? Math.max(1, Math.ceil((cookieUntil - Date.now()) / 1000))
+      : 0;
+  const memCheck = checkLoginRateLimit(rateKey);
+  const waitSec = Math.max(cookieWaitSec, memCheck.retryAfterSec);
+
+  if (waitSec > 0) {
+    return {
+      error: dict.login.errorRateLimited.replace("{seconds}", String(waitSec)),
+    };
+  }
+
+  const handleFailure = () => {
+    const { retryAfterSec } = recordFailedLogin(rateKey);
+    if (retryAfterSec > 0) {
+      cookieStore.set(RATE_COOKIE_NAME, String(Date.now() + retryAfterSec * 1000), {
+        path: "/",
+        httpOnly: true,
+        sameSite: "lax",
+        secure: process.env.NODE_ENV === "production",
+        maxAge: retryAfterSec,
+      });
+      return {
+        error: dict.login.errorRateLimited.replace(
+          "{seconds}",
+          String(retryAfterSec)
+        ),
+      };
+    }
     return { error: dict.login.errorInvalid };
+  };
+
+  const internalEmail = USERNAME_TO_EMAIL[normalizedUser];
+  if (!internalEmail) {
+    return handleFailure();
   }
 
   const supabase = await createClient();
@@ -60,19 +123,59 @@ export async function loginAction(
   if (error) {
     console.error("[auth] signInWithPassword failed:", error.code, error.message);
     const msg = (error.message ?? "").toLowerCase();
-    if (
-      error.code === "invalid_credentials" ||
-      msg.includes("invalid login credentials")
-    ) {
-      return { error: dict.login.errorInvalid };
-    }
     if (msg.includes("invalid api key") || msg.includes("fetch failed")) {
       return { error: dict.login.errorConfig };
     }
-    return { error: dict.login.errorInvalid };
+    return handleFailure();
   }
 
+  clearLoginAttempts(rateKey);
+  cookieStore.delete(RATE_COOKIE_NAME);
   redirect("/");
+}
+
+export async function changePasswordAction(input: {
+  currentPassword: string;
+  newPassword: string;
+  confirmPassword: string;
+}): Promise<{ ok?: boolean; error?: string }> {
+  const lang = await getServerLanguage();
+  const dict = t(lang);
+
+  const parsed = changePasswordSchema.safeParse(input);
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0];
+    if (issue?.message === "PASSWORD_MISMATCH") {
+      return { error: dict.settings.passwordMismatch };
+    }
+    return { error: dict.settings.passwordTooShort };
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user || !user.email) {
+    return { error: "Unauthorized" };
+  }
+
+  // Re-verify current password before allowing update
+  const { error: verifyErr } = await supabase.auth.signInWithPassword({
+    email: user.email,
+    password: parsed.data.currentPassword,
+  });
+  if (verifyErr) {
+    return { error: dict.settings.currentPasswordWrong };
+  }
+
+  const { error: updateErr } = await supabase.auth.updateUser({
+    password: parsed.data.newPassword,
+  });
+  if (updateErr) {
+    return { error: updateErr.message };
+  }
+
+  return { ok: true };
 }
 
 export async function logoutAction(): Promise<void> {

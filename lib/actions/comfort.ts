@@ -37,6 +37,7 @@ export async function upsertComfortNoteAction(
         title_en: parsed.data.title_en,
         body_en: parsed.data.body_en,
         updated_at: new Date().toISOString(),
+        created_by: user.id,
       },
       { onConflict: "mood_key" }
     )

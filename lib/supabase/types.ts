@@ -18,6 +18,7 @@ export interface Database {
           entry_date: string;
           language: string;
           created_at: string;
+          created_by: string | null;
         };
         Insert: {
           id?: string;
@@ -27,6 +28,7 @@ export interface Database {
           entry_date?: string;
           language?: string;
           created_at?: string;
+          created_by?: string | null;
         };
         Update: {
           id?: string;
@@ -36,6 +38,7 @@ export interface Database {
           entry_date?: string;
           language?: string;
           created_at?: string;
+          created_by?: string | null;
         };
         Relationships: [];
       };
@@ -48,6 +51,7 @@ export interface Database {
           caption: string;
           taken_on: string | null;
           created_at: string;
+          created_by: string | null;
         };
         Insert: {
           id?: string;
@@ -57,6 +61,7 @@ export interface Database {
           caption?: string;
           taken_on?: string | null;
           created_at?: string;
+          created_by?: string | null;
         };
         Update: {
           id?: string;
@@ -66,6 +71,7 @@ export interface Database {
           caption?: string;
           taken_on?: string | null;
           created_at?: string;
+          created_by?: string | null;
         };
         Relationships: [
           {
@@ -86,6 +92,7 @@ export interface Database {
           title_en: string;
           body_en: string;
           updated_at: string;
+          created_by: string | null;
         };
         Insert: {
           id?: string;
@@ -95,6 +102,7 @@ export interface Database {
           title_en: string;
           body_en: string;
           updated_at?: string;
+          created_by?: string | null;
         };
         Update: {
           id?: string;
@@ -104,6 +112,7 @@ export interface Database {
           title_en?: string;
           body_en?: string;
           updated_at?: string;
+          created_by?: string | null;
         };
         Relationships: [];
       };
@@ -117,6 +126,7 @@ export interface Database {
           storage_path: string | null;
           external_url: string | null;
           created_at: string;
+          created_by: string | null;
         };
         Insert: {
           id?: string;
@@ -127,6 +137,7 @@ export interface Database {
           storage_path?: string | null;
           external_url?: string | null;
           created_at?: string;
+          created_by?: string | null;
         };
         Update: {
           id?: string;
@@ -137,6 +148,7 @@ export interface Database {
           storage_path?: string | null;
           external_url?: string | null;
           created_at?: string;
+          created_by?: string | null;
         };
         Relationships: [];
       };

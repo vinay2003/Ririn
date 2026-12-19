@@ -14,12 +14,15 @@ import {
   Music,
   Pause,
   Play,
+  Settings,
   Sun,
   X,
 } from "lucide-react";
 import { useLanguage } from "@/lib/i18n/context";
 import { useTheme, THEME_PALETTES } from "@/components/theme-context";
 import { useMusicPlayer } from "@/components/music-player-context";
+import { useAvatars } from "@/components/avatar-context";
+import { SettingsModal } from "@/components/settings-modal";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { logoutAction } from "@/lib/actions/auth";
 import { YellowHeartSvg } from "@/components/illustrations";
@@ -129,7 +132,9 @@ export function AppShell({
   const { lang, dict } = useLanguage();
   const { mode, palette, toggleMode, setPalette } = useTheme();
   const { activeTrack, isPlaying, songs, togglePlayPause } = useMusicPlayer();
+  const avatars = useAvatars();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [isLoggingOut, startLogout] = useTransition();
 
   const navItems = [
@@ -179,17 +184,19 @@ export function AppShell({
           onClick={onNavigate}
           className="flex items-center gap-3 rounded-2xl px-2 py-1.5 transition-colors hover:bg-paper/60"
         >
-          <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-full border-2 border-amber-gold/75 bg-espresso shadow-sm">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={
-                currentPerson === "ririn"
-                  ? "/avatars/ririn.jpg"
-                  : "/avatars/vinay.jpg"
-              }
-              alt={currentPerson === "ririn" ? "Ririn" : "Vinay"}
-              className="h-full w-full object-cover object-top"
-            />
+          <div className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-amber-gold/75 bg-espresso shadow-sm">
+            {(currentPerson === "ririn" ? avatars.ririn : avatars.vinay) ? (
+              /* eslint-disable-next-line @next/next/no-img-element */
+              <img
+                src={
+                  currentPerson === "ririn" ? avatars.ririn : avatars.vinay
+                }
+                alt={currentPerson === "ririn" ? "Ririn" : "Vinay"}
+                className="h-full w-full object-cover object-top"
+              />
+            ) : (
+              <YellowHeartSvg className="h-5 w-5" />
+            )}
           </div>
           <div className="min-w-0">
             <p className="truncate font-serif text-base font-semibold leading-tight text-foreground">
@@ -339,15 +346,31 @@ export function AppShell({
 
         <LanguageSwitcher variant="full" />
 
-        <button
-          type="button"
-          onClick={handleLogout}
-          disabled={isLoggingOut}
-          className="flex min-h-[36px] w-full items-center justify-center gap-1.5 rounded-xl border border-border bg-paper/80 px-3 text-xs font-medium text-muted-foreground transition-colors hover:bg-paper hover:text-foreground cursor-pointer disabled:opacity-50"
-        >
-          <LogOut className="h-3.5 w-3.5" />
-          <span>{isLoggingOut ? dict.nav.loggingOut : dict.nav.logout}</span>
-        </button>
+        <div className="grid grid-cols-2 gap-1.5">
+          <button
+            type="button"
+            onClick={() => {
+              onNavigate?.();
+              setSettingsOpen(true);
+            }}
+            className="flex min-h-[36px] items-center justify-center gap-1.5 rounded-xl border border-border bg-paper/80 px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-paper hover:text-foreground cursor-pointer"
+          >
+            <Settings className="h-3.5 w-3.5" />
+            <span className="truncate">{dict.settings.button}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleLogout}
+            disabled={isLoggingOut}
+            className="flex min-h-[36px] items-center justify-center gap-1.5 rounded-xl border border-border bg-paper/80 px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-paper hover:text-foreground cursor-pointer disabled:opacity-50"
+          >
+            <LogOut className="h-3.5 w-3.5" />
+            <span className="truncate">
+              {isLoggingOut ? dict.nav.loggingOut : dict.nav.logout}
+            </span>
+          </button>
+        </div>
       </div>
     </div>
   );
@@ -441,6 +464,12 @@ export function AppShell({
           {children}
         </main>
       </div>
+
+      <SettingsModal
+        open={settingsOpen}
+        onOpenChange={setSettingsOpen}
+        currentPerson={currentPerson}
+      />
     </div>
   );
 }

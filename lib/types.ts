@@ -18,6 +18,7 @@ export interface DiaryEntry {
   entry_date: string;
   language: string;
   created_at: string;
+  created_by?: string | null;
 }
 
 export interface PhotoRow {
@@ -28,6 +29,7 @@ export interface PhotoRow {
   caption: string;
   taken_on: string | null;
   created_at: string;
+  created_by?: string | null;
 }
 
 export interface SignedPhoto extends PhotoRow {
@@ -46,6 +48,7 @@ export interface ComfortNoteRow {
   title_en: string;
   body_en: string;
   updated_at: string;
+  created_by?: string | null;
 }
 
 export type SongSourceType = "upload" | "youtube" | "spotify" | "link";
@@ -59,6 +62,7 @@ export interface SongRow {
   storage_path: string | null;
   external_url: string | null;
   created_at: string;
+  created_by?: string | null;
 }
 
 export interface SignedSong extends SongRow {

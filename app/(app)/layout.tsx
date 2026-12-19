@@ -1,9 +1,12 @@
 import { redirect } from "next/navigation";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import { signSongRows } from "@/lib/actions/songs";
+import { getSignedAvatars } from "@/lib/avatars";
+import { resolvePersonFromEmail } from "@/lib/author";
 import type { SignedSong } from "@/lib/types";
 import { FloatingParticles } from "@/components/floating-particles";
 import { MusicProvider } from "@/components/music-player-context";
+import { AvatarProvider } from "@/components/avatar-context";
 import { MiniMusicBar } from "@/components/mini-music-bar";
 import { AppShell } from "@/components/app-shell";
 
@@ -58,22 +61,23 @@ export default async function ProtectedLayout({
     // Graceful empty defaults if query fails
   }
 
-  const userEmail = (user.email ?? "").toLowerCase();
-  const currentPerson: "vinay" | "ririn" =
-    userEmail === "wife@untukririn.app" ? "ririn" : "vinay";
+  const avatars = await getSignedAvatars();
+  const currentPerson = resolvePersonFromEmail(user.email);
 
   return (
-    <MusicProvider initialSongs={initialSongs}>
-      <FloatingParticles />
-      <AppShell
-        entryCount={entryCount}
-        photoCount={photoCount}
-        entryDates={entryDates}
-        currentPerson={currentPerson}
-      >
-        {children}
-      </AppShell>
-      <MiniMusicBar />
-    </MusicProvider>
+    <AvatarProvider avatars={avatars}>
+      <MusicProvider initialSongs={initialSongs}>
+        <FloatingParticles />
+        <AppShell
+          entryCount={entryCount}
+          photoCount={photoCount}
+          entryDates={entryDates}
+          currentPerson={currentPerson}
+        >
+          {children}
+        </AppShell>
+        <MiniMusicBar />
+      </MusicProvider>
+    </AvatarProvider>
   );
 }

@@ -132,6 +132,7 @@ export async function savePhotoRecordsAction(
     taken_on: r.taken_on ?? null,
     entry_id: r.entry_id ?? null,
     milestone_key: r.milestone_key ?? null,
+    created_by: user.id,
   }));
 
   const { data, error } = await supabase

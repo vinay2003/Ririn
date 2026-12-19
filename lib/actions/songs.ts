@@ -123,6 +123,7 @@ export async function createSongAction(
       source_type: parsed.data.source_type,
       storage_path: parsed.data.storage_path ?? null,
       external_url: parsed.data.external_url ?? null,
+      created_by: user.id,
     })
     .select()
     .single();

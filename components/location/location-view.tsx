@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { useLanguage } from "@/lib/i18n/context";
+import { useAvatars } from "@/components/avatar-context";
 import type { SharedLocationRow } from "@/lib/types";
 import {
   listSharedLocationsAction,
@@ -65,6 +66,7 @@ export function LocationView({
   defaultIdentity?: "vinay" | "ririn";
 }) {
   const { lang, dict } = useLanguage();
+  const avatars = useAvatars();
   const [status, setStatus] = useState<TrackingStatus>("paused");
   const [coords, setCoords] = useState<CoordsState | null>(null);
   const [errorText, setErrorText] = useState<string | null>(null);
@@ -623,9 +625,9 @@ export function LocationView({
                   const key = person.person_key.toLowerCase();
                   const src =
                     key === "vinay"
-                      ? "/avatars/vinay.jpg"
+                      ? avatars.vinay
                       : key === "ririn"
-                      ? "/avatars/ririn.jpg"
+                      ? avatars.ririn
                       : null;
                   return src ? (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -834,9 +836,9 @@ export function LocationView({
                 const key = pin.person_key.toLowerCase();
                 const avatarSrc =
                   key === "vinay"
-                    ? "/avatars/vinay.jpg"
+                    ? avatars.vinay
                     : key === "ririn"
-                    ? "/avatars/ririn.jpg"
+                    ? avatars.ririn
                     : null;
                 return (
                   <div
@@ -1001,6 +1003,7 @@ export function LocationView({
           sharedPins={sharedPins}
           routePoints={activeRoutePoints}
           routeMode={activeRouteMode}
+          avatarUrls={avatars}
         />
 
         {!coords && sharedPins.length === 0 && (

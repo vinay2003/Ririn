@@ -37,6 +37,7 @@ export async function createDiaryEntryAction(
       mood: parsed.data.mood,
       entry_date: parsed.data.entry_date,
       language: parsed.data.language,
+      created_by: user.id,
     })
     .select()
     .single();
