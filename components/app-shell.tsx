@@ -6,6 +6,9 @@ import { usePathname } from "next/navigation";
 import {
   BookHeart,
   BookOpen,
+  Camera,
+  Check,
+  Gamepad2,
   Image as ImageIcon,
   LogOut,
   MapPin,
@@ -15,7 +18,6 @@ import {
   Pause,
   Play,
   Plus,
-  Check,
   Settings,
   Sun,
   X,
@@ -79,6 +81,18 @@ export function AppShell({
       label: dict.nav.gallery,
       icon: ImageIcon,
       badge: String(photoCount),
+    },
+    {
+      href: "/booth",
+      label: dict.nav.booth,
+      icon: Camera,
+      badge: "CAM",
+    },
+    {
+      href: "/play",
+      label: dict.nav.play,
+      icon: Gamepad2,
+      badge: "18+",
     },
     {
       href: "/location",

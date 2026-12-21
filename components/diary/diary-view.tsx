@@ -44,6 +44,7 @@ import {
 } from "@/components/ui/dialog";
 import { PhotoLightbox } from "@/components/gallery/photo-lightbox";
 import { AuthorAvatarBadge } from "@/components/gallery/photo-reactions-bar";
+import { EntryEngagement } from "@/components/diary/entry-engagement";
 import { PhotoUploader } from "@/components/photo-uploader";
 
 interface StagedFile {
@@ -424,11 +425,28 @@ export function DiaryView({
                   <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-muted-foreground">
                     {entry.body}
                   </p>
-                  {entry.photos.length > 0 && (
-                    <span className="mt-2 inline-block rounded-full bg-card px-2 py-0.5 text-[10px] font-medium text-amber-gold">
-                      📷 {entry.photos.length} {dict.diary.photosAttached}
-                    </span>
-                  )}
+                  <div className="mt-2 flex flex-wrap items-center gap-2 text-[10px] text-muted-foreground">
+                    {entry.author_key && (
+                      <span>
+                        {entry.author_key === "ririn" ? "💛 Ririn" : "🤍 Vinay"}
+                      </span>
+                    )}
+                    {entry.photos.length > 0 && (
+                      <span className="rounded-full bg-card px-2 py-0.5 font-medium text-amber-gold">
+                        📷 {entry.photos.length} {dict.diary.photosAttached}
+                      </span>
+                    )}
+                    {(entry.reactions?.length ?? 0) > 0 && (
+                      <span className="tabular-nums">
+                        ♥ {entry.reactions!.length}
+                      </span>
+                    )}
+                    {(entry.comments?.length ?? 0) > 0 && (
+                      <span className="tabular-nums">
+                        💬 {entry.comments!.length}
+                      </span>
+                    )}
+                  </div>
                 </button>
               );
             })
@@ -587,6 +605,25 @@ export function DiaryView({
                   }}
                 />
               </div>
+
+              <EntryEngagement
+                entryId={selectedEntry.id}
+                reactions={selectedEntry.reactions ?? []}
+                comments={selectedEntry.comments ?? []}
+                onChange={(next) => {
+                  setEntries((prev) =>
+                    prev.map((item) =>
+                      item.id === selectedEntry.id
+                        ? {
+                            ...item,
+                            reactions: next.reactions ?? item.reactions ?? [],
+                            comments: next.comments ?? item.comments ?? [],
+                          }
+                        : item
+                    )
+                  );
+                }}
+              />
             </article>
           ) : (
             /* Direct Lined-Paper Writer */

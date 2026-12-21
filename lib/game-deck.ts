@@ -1,0 +1,256 @@
+import type { GameKind, GameLevel } from "@/lib/types";
+
+export interface BuiltinGameCard {
+  id: string;
+  kind: GameKind;
+  level: GameLevel;
+  textId: string;
+  textEn: string;
+}
+
+/**
+ * Curated bilingual Truth or Dare deck for a long-distance married couple (Vinay & Ririn).
+ * Every "flirty" (18+ married-couple) prompt stays romantic, playful, tasteful, and
+ * 100% pressure-free — either partner can skip anytime with zero guilt.
+ */
+export const BUILTIN_GAME_DECK: BuiltinGameCard[] = [
+  // ── SWEET & SOFT · TRUTH ─────────────────────────────────────────────────
+  {
+    id: "st1",
+    kind: "truth",
+    level: "sweet",
+    textId: "Momen vcall pagi mana yang paling bikin kamu senyum sendiri sampai sekarang?",
+    textEn: "Which morning video call moment still makes you smile to yourself?",
+  },
+  {
+    id: "st2",
+    kind: "truth",
+    level: "sweet",
+    textId: "Hal kecil apa yang pernah aku lakukan yang diam-diam bikin hatimu merasa aman banget?",
+    textEn: "What small thing have I done that quietly made your heart feel safest?",
+  },
+  {
+    id: "st3",
+    kind: "truth",
+    level: "sweet",
+    textId: "Kalau hari ini kita bisa langsung ketemu selama 1 jam aja, kamu mau kita ngapain dulu?",
+    textEn: "If we could teleport together for just 1 hour today, what would you want to do first?",
+  },
+  {
+    id: "st4",
+    kind: "truth",
+    level: "sweet",
+    textId: "Lagu apa yang kalau keputar tiba-tiba langsung bikin kamu kangen aku?",
+    textEn: "Which song instantly makes you miss me the second it starts playing?",
+  },
+  {
+    id: "st5",
+    kind: "truth",
+    level: "sweet",
+    textId: "Kebiasaan lucu aku apa yang menurutmu paling bikin salah tingkah?",
+    textEn: "What silly habit of mine makes you laugh or blush the most?",
+  },
+  // ── SWEET & SOFT · DARE ──────────────────────────────────────────────────
+  {
+    id: "sd1",
+    kind: "dare",
+    level: "sweet",
+    textId: "Kirim 1 selfie senyum paling santai sekarang ke Photo Booth / Galeri kita 💛",
+    textEn: "Snap a relaxed smiling selfie right now and save it to our Photo Booth / Gallery 💛",
+  },
+  {
+    id: "sd2",
+    kind: "dare",
+    level: "sweet",
+    textId: "Rekam atau ucapkan voice note 10 detik: 'Makasih udah bertahan hari ini, sayang.'",
+    textEn: "Say or send a 10-second voice note: 'Thank you for getting through today, sayang.'",
+  },
+  {
+    id: "sd3",
+    kind: "dare",
+    level: "sweet",
+    textId: "Tulis 3 hal yang paling kamu syukuri tentang pasanganmu hari ini di komentar Diary.",
+    textEn: "Write 3 things you appreciate about your partner today as a comment on a diary note.",
+  },
+  {
+    id: "sd4",
+    kind: "dare",
+    level: "sweet",
+    textId: "Tatap kamera selama 15 detik sambil senyum manis — tanpa boleh ketawa duluan!",
+    textEn: "Look at the camera for 15 seconds with a soft smile — don't laugh first!",
+  },
+  {
+    id: "sd5",
+    kind: "dare",
+    level: "sweet",
+    textId: "Kasih 1 judul lagu untuk kita putar bareng malam ini dan tambahkan ke Playlist Diary.",
+    textEn: "Pick one song for us tonight and add it to our Diary Playlist.",
+  },
+
+  // ── DEEP & HONEST · TRUTH ────────────────────────────────────────────────
+  {
+    id: "dt1",
+    kind: "truth",
+    level: "deep",
+    textId: "Kapan pertama kali kamu sadar bahwa kamu bisa benar-benar jujur tanpa takut dihakimi di depanku?",
+    textEn: "When did you first realize you could be completely honest with me without fear of judgment?",
+  },
+  {
+    id: "dt2",
+    kind: "truth",
+    level: "deep",
+    textId: "Saat jarak terasa berat banget, kalimat seperti apa yang paling ingin kamu dengar dariku?",
+    textEn: "On days when the distance feels heaviest, what words help you calm down the most?",
+  },
+  {
+    id: "dt3",
+    kind: "truth",
+    level: "deep",
+    textId: "Mimpi sederhana apa untuk rumah masa depan kita berdua yang paling bikin hatimu tenang?",
+    textEn: "What simple vision of our future home together brings your heart the most peace?",
+  },
+  {
+    id: "dt4",
+    kind: "truth",
+    level: "deep",
+    textId: "Ada satu ketakutan kecil yang masih suka muncul kadang-kadang dan ingin kamu kita bicarain baik-baik?",
+    textEn: "Is there one small worry that still pops up sometimes that you'd like us to talk through gently?",
+  },
+  {
+    id: "dt5",
+    kind: "truth",
+    level: "deep",
+    textId: "Hal apa yang paling kamu banggakan dari perjuangan kita selama ini?",
+    textEn: "What are you proudest of about how we've shown up for each other so far?",
+  },
+  // ── DEEP & HONEST · DARE ─────────────────────────────────────────────────
+  {
+    id: "dd1",
+    kind: "dare",
+    level: "deep",
+    textId: "Tulis 1 paragraf surat pendek di Diary tentang janji kecil yang mau kamu jaga lewat tindakan minggu ini.",
+    textEn: "Write a short diary note naming one small promise you want to show through actions this week.",
+  },
+  {
+    id: "dd2",
+    kind: "dare",
+    level: "deep",
+    textId: "Sebutkan 1 tanggal atau rencana pertemuan impian kita dan simpan di pikiran — ceritain detail suasananya.",
+    textEn: "Describe our dream first meetup in detail — the weather, the place, and the very first moment.",
+  },
+  {
+    id: "dd3",
+    kind: "dare",
+    level: "deep",
+    textId: "Ucapkan 'aku denger kamu, aku hargai batasanmu' dengan tulus sambil tatap mata pasangan di vcall.",
+    textEn: "Tell your partner sincerely on call: 'I hear you, and I always respect your pace and boundaries.'",
+  },
+  {
+    id: "dd4",
+    kind: "dare",
+    level: "deep",
+    textId: "Buka bagian 'Buka Saat Kamu Butuh Tenang' dan ceritakan tab mana yang paling sering kamu butuhkan.",
+    textEn: "Share which 'Open When You Need Calm' note you relate to most, and why.",
+  },
+
+  // ── FLIRTY & ROMANTIC (18+ MARRIED COUPLE · CONSENSUAL) · TRUTH ──────────
+  {
+    id: "ft1",
+    kind: "truth",
+    level: "flirty",
+    textId: "Saat kita akhirnya ketemu nanti, pelukan pertama kita mau yang lembut dan lama atau langsung erat banget?",
+    textEn: "When we finally meet, do you crave a slow gentle hold first or a tight pull-me-close hug?",
+  },
+  {
+    id: "ft2",
+    kind: "truth",
+    level: "flirty",
+    textId: "Bagian apa dari suara atau gaya bicara pasanganmu yang paling cepat bikin jantungmu deg-degan?",
+    textEn: "What tone in your partner's voice makes your heart skip a beat fastest?",
+  },
+  {
+    id: "ft3",
+    kind: "truth",
+    level: "flirty",
+    textId: "Ciuman kencan rahasia kita di dekat pantai nanti — kamu bayangin suasananya waktu sunset atau malam?",
+    textEn: "Our secret beach date kiss — do you picture it at golden sunset or under the stars?",
+  },
+  {
+    id: "ft4",
+    kind: "truth",
+    level: "flirty",
+    textId: "Pujian manis apa yang paling bikin kamu salah tingkah saat diucapin berdua aja di telepon malam?",
+    textEn: "What kind of romantic whisper on a late-night call makes you blush instantly?",
+  },
+  {
+    id: "ft5",
+    kind: "truth",
+    level: "flirty",
+    textId: "Hal romantis (tapi tetap bikin nyaman) apa yang paling ingin kamu coba saat kencan menginap pertama kita?",
+    textEn: "What romantic, cozy moment do you look forward to most on our very first quiet evening together?",
+  },
+  {
+    id: "ft6",
+    kind: "truth",
+    level: "flirty",
+    textId: "Kalau aku lagi duduk persis di sebelahmu sekarang sambil bisik pelan, kamu mau aku bilang apa?",
+    textEn: "If I were sitting right next to you right now leaning in to whisper, what would you want to hear?",
+  },
+  {
+    id: "ft7",
+    kind: "truth",
+    level: "flirty",
+    textId: "Pakaian atau aroma apa dari pasanganmu yang diam-diam paling bikin kamu terpesona?",
+    textEn: "What outfit or scent on your partner instantly turns your head?",
+  },
+  // ── FLIRTY & ROMANTIC (18+ MARRIED COUPLE · CONSENSUAL) · DARE ───────────
+  {
+    id: "fd1",
+    kind: "dare",
+    level: "flirty",
+    textId: "Bisikkan panggilan sayang favoritmu ('Sayang' / 'Wifey' / 'Suamiku') sepelan & seromantis mungkin selama 5 detik.",
+    textEn: "Whisper your favorite pet name as softly and romantically as you can on voice/call.",
+  },
+  {
+    id: "fd2",
+    kind: "dare",
+    level: "flirty",
+    textId: "Kirim 1 pesan rayuan manis 2 kalimat yang khusus buat bikin pasanganmu salah tingkah malam ini 💛",
+    textEn: "Send a 2-sentence flirty message designed to make your partner smile and blush tonight 💛",
+  },
+  {
+    id: "fd3",
+    kind: "dare",
+    level: "flirty",
+    textId: "Tutup mata 10 detik, lalu ceritakan di mana kamu pengen dicium duluan saat akhirnya ketemu (kening, pipi, tangan, atau bibir).",
+    textEn: "Close your eyes for 10 seconds, then share where you want your very first kiss when we meet (forehead, cheek, hand, or lips).",
+  },
+  {
+    id: "fd4",
+    kind: "dare",
+    level: "flirty",
+    textId: "Tahan kontak mata di video call selama 20 detik sambil bilang 1 hal yang paling bikin kamu jatuh cinta lagi dan lagi.",
+    textEn: "Hold eye contact on video call for 20 seconds and say one thing that makes you fall for me all over again.",
+  },
+  {
+    id: "fd5",
+    kind: "dare",
+    level: "flirty",
+    textId: "Buat 1 foto 'pose kencan malam' paling manis di Photo Booth (boleh cuma siluet/tangan/senyum malu-malu — sesuai nyamannya kamu).",
+    textEn: "Take a playful 'date-night' snap in the Photo Booth (smiling, shy pose, or silhouette — whatever feels comfortable!).",
+  },
+  {
+    id: "fd6",
+    kind: "dare",
+    level: "flirty",
+    textId: "Rencanakan 'malam kencan berdua' imajinasi (makan malam, musik, film, pelukan) — ceritakan dari awal sampai tidur.",
+    textEn: "Describe our dream romantic evening in detail — dinner, soft music, movie, cuddles, right up until falling asleep.",
+  },
+  {
+    id: "fd7",
+    kind: "dare",
+    level: "flirty",
+    textId: "Kirim 1 voice note 'Good night, kiss from afar' dengan nada paling hangat yang pernah kamu ucapkan.",
+    textEn: "Send a soft 'good night, kiss from afar' voice note in the warmest voice you have.",
+  },
+];

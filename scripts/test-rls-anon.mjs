@@ -38,12 +38,16 @@ const anon = createClient(url, key, {
 
 const TABLES = [
   "diary_entries",
+  "entry_reactions",
+  "entry_comments",
   "photos",
   "photo_reactions",
   "photo_comments",
   "songs",
   "comfort_notes",
   "shared_locations",
+  "game_prompts",
+  "game_history",
 ];
 
 let failed = false;

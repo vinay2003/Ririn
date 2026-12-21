@@ -77,8 +77,50 @@ export interface ActivityFeedItem {
   href: "/diary" | "/gallery";
 }
 
+export interface EntryReaction {
+  id: string;
+  entry_id: string;
+  emoji: string;
+  author_key: "vinay" | "ririn";
+  created_at: string;
+}
+
+export interface EntryComment {
+  id: string;
+  entry_id: string;
+  body: string;
+  author_key: "vinay" | "ririn";
+  created_at: string;
+}
+
 export interface DiaryEntryWithPhotos extends DiaryEntry {
   photos: SignedPhoto[];
+  reactions?: EntryReaction[];
+  comments?: EntryComment[];
+}
+
+export type GameKind = "truth" | "dare";
+export type GameLevel = "sweet" | "deep" | "flirty";
+
+export interface GamePromptRow {
+  id: string;
+  kind: GameKind;
+  level: GameLevel;
+  text_id: string;
+  text_en: string;
+  author_key: "vinay" | "ririn";
+  created_at: string;
+}
+
+export interface GameHistoryRow {
+  id: string;
+  kind: GameKind;
+  level: GameLevel;
+  prompt_text: string;
+  player_key: "vinay" | "ririn";
+  outcome: "done" | "skipped";
+  note: string;
+  created_at: string;
 }
 
 export interface ComfortNoteRow {

@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { attachEntryEngagement } from "@/lib/actions/diary";
 import { attachPhotoEngagement, signPhotoRows } from "@/lib/actions/photos";
 import type { DiaryEntryWithPhotos, SignedPhoto } from "@/lib/types";
 import { DiaryView } from "@/components/diary/diary-view";
@@ -34,10 +35,11 @@ export default async function DiaryPage() {
       byEntry.set(p.entry_id, list);
     }
 
-    entriesWithPhotos = (entries ?? []).map((entry) => ({
+    const rawEntries: DiaryEntryWithPhotos[] = (entries ?? []).map((entry) => ({
       ...entry,
       photos: byEntry.get(entry.id) ?? [],
     }));
+    entriesWithPhotos = await attachEntryEngagement(rawEntries);
   } catch {
     entriesWithPhotos = [];
   }

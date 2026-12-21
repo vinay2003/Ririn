@@ -261,6 +261,145 @@ export interface Database {
           },
         ];
       };
+      entry_reactions: {
+        Row: {
+          id: string;
+          entry_id: string;
+          emoji: string;
+          author_key: "vinay" | "ririn";
+          created_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          entry_id: string;
+          emoji: string;
+          author_key: "vinay" | "ririn";
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          entry_id?: string;
+          emoji?: string;
+          author_key?: "vinay" | "ririn";
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "entry_reactions_entry_id_fkey";
+            columns: ["entry_id"];
+            isOneToOne: false;
+            referencedRelation: "diary_entries";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      entry_comments: {
+        Row: {
+          id: string;
+          entry_id: string;
+          body: string;
+          author_key: "vinay" | "ririn";
+          created_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          entry_id: string;
+          body: string;
+          author_key: "vinay" | "ririn";
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          entry_id?: string;
+          body?: string;
+          author_key?: "vinay" | "ririn";
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "entry_comments_entry_id_fkey";
+            columns: ["entry_id"];
+            isOneToOne: false;
+            referencedRelation: "diary_entries";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      game_prompts: {
+        Row: {
+          id: string;
+          kind: "truth" | "dare";
+          level: "sweet" | "deep" | "flirty";
+          text_id: string;
+          text_en: string;
+          author_key: "vinay" | "ririn";
+          created_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          kind: "truth" | "dare";
+          level: "sweet" | "deep" | "flirty";
+          text_id: string;
+          text_en?: string;
+          author_key: "vinay" | "ririn";
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          kind?: "truth" | "dare";
+          level?: "sweet" | "deep" | "flirty";
+          text_id?: string;
+          text_en?: string;
+          author_key?: "vinay" | "ririn";
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      game_history: {
+        Row: {
+          id: string;
+          kind: "truth" | "dare";
+          level: "sweet" | "deep" | "flirty";
+          prompt_text: string;
+          player_key: "vinay" | "ririn";
+          outcome: "done" | "skipped";
+          note: string;
+          created_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          kind: "truth" | "dare";
+          level: "sweet" | "deep" | "flirty";
+          prompt_text: string;
+          player_key: "vinay" | "ririn";
+          outcome: "done" | "skipped";
+          note?: string;
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          kind?: "truth" | "dare";
+          level?: "sweet" | "deep" | "flirty";
+          prompt_text?: string;
+          player_key?: "vinay" | "ririn";
+          outcome?: "done" | "skipped";
+          note?: string;
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: Record<string, never>;
