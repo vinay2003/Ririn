@@ -7,6 +7,7 @@ import {
   Camera,
   Download,
   Heart,
+  Image as ImageIcon,
   Loader2,
   Sparkles,
   Upload,
@@ -23,11 +24,20 @@ import {
   PURIKURA_FILTERS,
   PURIKURA_FORMATS,
   PURIKURA_POSES,
+  loadPurikuraPhoto,
   renderPurikuraCanvas,
   type LoadedBoothPhoto,
   type PersonTransform,
   type PurikuraConfig,
 } from "@/lib/purikura-engine";
+import type { SignedPhoto } from "@/lib/types";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { playBoothSound } from "@/lib/booth-utils";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -39,8 +49,10 @@ type ControlTab = "pose" | "style" | "details" | "output";
 
 export function PurikuraStudio({
   soundEnabled,
+  galleryPhotos = [],
 }: {
   soundEnabled: boolean;
+  galleryPhotos?: SignedPhoto[];
 }) {
   const router = useRouter();
   const prefersReduced = useReducedMotion();
@@ -78,6 +90,38 @@ export function PurikuraStudio({
   const [countdown, setCountdown] = useState<number | null>(null);
   const [isExporting, setIsExporting] = useState(false);
   const [isSavingGallery, setIsSavingGallery] = useState(false);
+  const [pickerSide, setPickerSide] = useState<"left" | "right" | null>(null);
+  const [isPickingFromGallery, setIsPickingFromGallery] = useState(false);
+
+  const handlePickFromGallery = async (photo: SignedPhoto) => {
+    if (!pickerSide || !photo.signedUrl) return;
+    setIsPickingFromGallery(true);
+    try {
+      const loaded = await loadPurikuraPhoto(
+        photo.signedUrl,
+        photo.caption || "gallery-photo.jpg"
+      );
+      if (pickerSide === "left") {
+        if (leftPhoto?.objectUrl?.startsWith("blob:")) {
+          URL.revokeObjectURL(leftPhoto.objectUrl);
+        }
+        setLeftPhoto(loaded);
+        setLeftTransform(DEFAULT_PERSON_TRANSFORM);
+      } else {
+        if (rightPhoto?.objectUrl?.startsWith("blob:")) {
+          URL.revokeObjectURL(rightPhoto.objectUrl);
+        }
+        setRightPhoto(loaded);
+        setRightTransform(DEFAULT_PERSON_TRANSFORM);
+      }
+      setPickerSide(null);
+      toast.success("Loaded from Our Gallery 💛");
+    } catch {
+      toast.error("Couldn't load that gallery photo.");
+    } finally {
+      setIsPickingFromGallery(false);
+    }
+  };
 
   const activeFilter = useMemo(
     () =>
@@ -260,6 +304,16 @@ export function PurikuraStudio({
             onPhotoChange={setLeftPhoto}
             onTransformChange={setLeftTransform}
           />
+          {galleryPhotos.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setPickerSide("left")}
+              className="mt-2 inline-flex min-h-[34px] w-full items-center justify-center gap-1.5 rounded-full border border-border bg-paper text-[11px] font-medium text-foreground hover:border-[#d86e88] hover:bg-card cursor-pointer"
+            >
+              <ImageIcon className="h-3.5 w-3.5 text-[#d86e88]" />
+              Pick from Our Gallery
+            </button>
+          )}
         </motion.div>
 
         {/* CENTER LIVE PURIKURA COMPOSITION PREVIEW */}
@@ -417,6 +471,16 @@ export function PurikuraStudio({
             onPhotoChange={setRightPhoto}
             onTransformChange={setRightTransform}
           />
+          {galleryPhotos.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setPickerSide("right")}
+              className="mt-2 inline-flex min-h-[34px] w-full items-center justify-center gap-1.5 rounded-full border border-border bg-paper text-[11px] font-medium text-foreground hover:border-[#9b72cf] hover:bg-card cursor-pointer"
+            >
+              <ImageIcon className="h-3.5 w-3.5 text-[#9b72cf]" />
+              Pick from Our Gallery
+            </button>
+          )}
         </motion.div>
       </div>
 
@@ -670,6 +734,46 @@ export function PurikuraStudio({
           </div>
         )}
       </div>
+
+      {/* Pick from Our Private Gallery Dialog */}
+      <Dialog
+        open={pickerSide !== null}
+        onOpenChange={(open) => !open && !isPickingFromGallery && setPickerSide(null)}
+      >
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="font-serif text-lg">
+              Pick for {pickerSide === "left" ? config.leftName : config.rightName}
+            </DialogTitle>
+            <DialogDescription>
+              Choose any photo already saved in Our Gallery.
+            </DialogDescription>
+          </DialogHeader>
+          {isPickingFromGallery ? (
+            <div className="flex h-36 items-center justify-center">
+              <Loader2 className="h-6 w-6 animate-spin text-[#d86e88]" />
+            </div>
+          ) : (
+            <div className="pane-scroll grid max-h-[55vh] grid-cols-3 gap-2 overflow-y-auto pr-1">
+              {galleryPhotos.map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => void handlePickFromGallery(p)}
+                  className="group overflow-hidden rounded-xl border border-border bg-card transition-all hover:border-[#d86e88] cursor-pointer"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={p.signedUrl}
+                    alt={p.caption || "Memory photo"}
+                    className="aspect-square w-full object-cover transition-transform group-hover:scale-105"
+                  />
+                </button>
+              ))}
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

@@ -49,6 +49,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { TripleClock } from "@/components/japan/triple-clock";
 
 const LeafletMap = dynamic(() => import("./leaflet-map"), {
   ssr: false,
@@ -842,6 +843,9 @@ export function LocationView({
             {dict.location.status[status]}
           </span>
         </div>
+
+        {/* Live clocks: Jakarta (WIB) · India (IST) · Tokyo (JST) */}
+        <TripleClock />
 
         {/* Live GPS Signal & Accuracy Card */}
         {(coords || isAcquiringGps) && (

@@ -1,13 +1,26 @@
 /**
  * Subtle, warm synthesized paper page-turn sound using Web Audio API.
  * Zero external audio files (never breaks or 404s).
- * Safely no-ops if browser blocks audio or prefers-reduced-motion is active.
+ * Respects user mute preference (localStorage) and prefers-reduced-motion.
  */
+export const PAGE_SOUND_PREF_KEY = "ririn_page_sound_muted";
+
 let audioCtx: AudioContext | null = null;
 
+export function isPageFlipMuted(): boolean {
+  if (typeof window === "undefined") return true;
+  if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+    return true;
+  }
+  try {
+    return localStorage.getItem(PAGE_SOUND_PREF_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
 export function playPageFlipSound() {
-  if (typeof window === "undefined") return;
-  if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+  if (isPageFlipMuted()) return;
 
   try {
     const AudioCtx =
@@ -25,14 +38,17 @@ export function playPageFlipSound() {
 
     const duration = 0.24;
     const sampleRate = audioCtx.sampleRate;
-    const buffer = audioCtx.createBuffer(1, Math.floor(sampleRate * duration), sampleRate);
+    const buffer = audioCtx.createBuffer(
+      1,
+      Math.floor(sampleRate * duration),
+      sampleRate
+    );
     const data = buffer.getChannelData(0);
 
-    // Filtered pink-ish noise burst with soft paper swoosh envelope
     for (let i = 0; i < data.length; i++) {
       const t = i / data.length;
       const envelope = Math.sin(t * Math.PI) * Math.pow(1 - t, 0.55);
-      data[i] = (Math.random() * 2 - 1) * envelope * 0.45;
+      data[i] = (Math.random() * 2 - 1) * envelope * 0.42;
     }
 
     const noise = audioCtx.createBufferSource();
@@ -41,13 +57,20 @@ export function playPageFlipSound() {
     const filter = audioCtx.createBiquadFilter();
     filter.type = "bandpass";
     filter.frequency.setValueAtTime(1400, audioCtx.currentTime);
-    filter.frequency.exponentialRampToValueAtTime(2800, audioCtx.currentTime + 0.11);
-    filter.frequency.exponentialRampToValueAtTime(950, audioCtx.currentTime + duration);
+    filter.frequency.exponentialRampToValueAtTime(
+      2800,
+      audioCtx.currentTime + 0.11
+    );
+    filter.frequency.exponentialRampToValueAtTime(
+      950,
+      audioCtx.currentTime + duration
+    );
     filter.Q.value = 1.6;
 
     const gain = audioCtx.createGain();
     gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
-    gain.gain.linearRampToValueAtTime(0.09, audioCtx.currentTime + 0.05);
+    // Gentle lower default volume so it stays soft at night
+    gain.gain.linearRampToValueAtTime(0.055, audioCtx.currentTime + 0.05);
     gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
 
     noise.connect(filter);

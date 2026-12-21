@@ -25,6 +25,8 @@ import {
   ShieldCheck,
   Sparkles,
   Sun,
+  Volume2,
+  VolumeX,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useLanguage } from "@/lib/i18n/context";
@@ -37,7 +39,11 @@ import {
   type SignedPhoto,
 } from "@/lib/types";
 import { upsertComfortNoteAction } from "@/lib/actions/comfort";
-import { playPageFlipSound } from "@/lib/page-flip-sound";
+import {
+  PAGE_SOUND_PREF_KEY,
+  playPageFlipSound,
+} from "@/lib/page-flip-sound";
+import { getDaysTogetherInfo } from "@/lib/couple-config";
 import { cn, formatFriendlyDate } from "@/lib/utils";
 import {
   BeachSunsetSvg,
@@ -89,6 +95,29 @@ export function DiaryBook({
   const [pageIdx, setPageIdx] = useState(0); // 0 = front cover, 1..10 = inner pages, 11 = back cover
   const [totalPages, setTotalPages] = useState(12);
   const [isPortrait, setIsPortrait] = useState(false);
+  const [soundMuted, setSoundMuted] = useState(false);
+
+  useEffect(() => {
+    try {
+      if (localStorage.getItem(PAGE_SOUND_PREF_KEY) === "1") {
+        queueMicrotask(() => setSoundMuted(true));
+      }
+    } catch {
+      // Ignore
+    }
+  }, []);
+
+  const togglePageSound = () => {
+    const next = !soundMuted;
+    setSoundMuted(next);
+    try {
+      localStorage.setItem(PAGE_SOUND_PREF_KEY, next ? "1" : "0");
+    } catch {
+      // Ignore
+    }
+  };
+
+  const daysInfo = getDaysTogetherInfo();
 
   // Interactive page states
   const [photos, setPhotos] = useState<SignedPhoto[]>(milestonePhotos);
@@ -492,6 +521,10 @@ export function DiaryBook({
                 <p className="mt-3 text-[10px] text-ivory/50">
                   {dict.book.coverHint}
                 </p>
+                <span className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-amber-gold/35 bg-white/[0.06] px-3 py-1 text-[11px] font-medium text-[#ffe3a3]">
+                  <Heart className="h-3 w-3 fill-amber-gold text-amber-gold" />
+                  {lang === "en" ? daysInfo.labelEn : daysInfo.labelId}
+                </span>
               </div>
             </div>
           </div>
@@ -499,7 +532,10 @@ export function DiaryBook({
           {/* PAGE 1: SURAT UNTUKMU (LEFT RULED) */}
           <div className="diary-sheet overflow-hidden border border-[#dfcfba] bg-paper">
             <div className="paper-ruled book-page-surface flex flex-col px-5 py-4 sm:px-7 sm:py-5">
-              {headerStamp(dict.letter.eyebrow, "16 Nov 2026 💛")}
+              {headerStamp(
+                dict.letter.eyebrow,
+                lang === "en" ? daysInfo.labelEn : daysInfo.labelId
+              )}
               <div className="margin-line pl-3.5 sm:pl-4 flex-1">
                 <p className="font-hand text-xl text-amber-gold">
                   {dict.hero.eyebrow}
@@ -1135,16 +1171,31 @@ export function DiaryBook({
           <span className="hidden sm:inline">{dict.book.prevPage}</span>
         </Button>
 
-        <button
-          type="button"
-          onClick={() => flipTo(0)}
-          className="min-h-[36px] rounded-full px-3 text-xs font-medium text-muted-foreground hover:bg-card hover:text-foreground cursor-pointer"
-        >
-          {pageLabelText}
-          {totalPages > 0 && pageIdx > 0 && pageIdx < 11
-            ? ` · ${dict.book.closeBook}`
-            : ""}
-        </button>
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => flipTo(0)}
+            className="min-h-[36px] rounded-full px-3 text-xs font-medium text-muted-foreground hover:bg-card hover:text-foreground cursor-pointer"
+          >
+            {pageLabelText}
+            {totalPages > 0 && pageIdx > 0 && pageIdx < 11
+              ? ` · ${dict.book.closeBook}`
+              : ""}
+          </button>
+          <button
+            type="button"
+            onClick={togglePageSound}
+            aria-label={soundMuted ? "Unmute page flip sound" : "Mute page flip sound"}
+            title={soundMuted ? "Page sound off" : "Page sound on"}
+            className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-border bg-card text-muted-foreground hover:text-foreground cursor-pointer"
+          >
+            {soundMuted ? (
+              <VolumeX className="h-3.5 w-3.5" />
+            ) : (
+              <Volume2 className="h-3.5 w-3.5 text-amber-gold" />
+            )}
+          </button>
+        </div>
 
         <Button
           type="button"

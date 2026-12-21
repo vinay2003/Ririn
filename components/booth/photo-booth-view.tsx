@@ -36,7 +36,7 @@ import {
   createPhotoUploadUrlsAction,
   savePhotoRecordsAction,
 } from "@/lib/actions/photos";
-import type { SignedBoothSession } from "@/lib/types";
+import type { SignedBoothSession, SignedPhoto } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -47,8 +47,10 @@ const SOUND_KEY = "ririn_booth_sound";
 
 export function PhotoBoothView({
   initialSharedSessions = [],
+  galleryPhotos = [],
 }: {
   initialSharedSessions?: SignedBoothSession[];
+  galleryPhotos?: SignedPhoto[];
 }) {
   const router = useRouter();
   const { lang, dict } = useLanguage();
@@ -385,7 +387,10 @@ export function PhotoBoothView({
         </div>
 
         {mode === "purikura" ? (
-          <PurikuraStudio soundEnabled={soundEnabled} />
+          <PurikuraStudio
+            soundEnabled={soundEnabled}
+            galleryPhotos={galleryPhotos}
+          />
         ) : mode === "together" ? (
           <TogetherBoothPanel
             initialSessions={initialSharedSessions}
