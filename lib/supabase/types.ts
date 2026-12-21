@@ -400,6 +400,51 @@ export interface Database {
         };
         Relationships: [];
       };
+      booth_sessions: {
+        Row: {
+          id: string;
+          layout: "split2" | "grid4" | "strip4";
+          slots: Json;
+          filter_key: string;
+          frame_key: string;
+          stamp_key: string;
+          caption: string;
+          status: "open" | "saved";
+          created_by_key: "vinay" | "ririn";
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          layout: "split2" | "grid4" | "strip4";
+          slots?: Json;
+          filter_key?: string;
+          frame_key?: string;
+          stamp_key?: string;
+          caption?: string;
+          status?: "open" | "saved";
+          created_by_key: "vinay" | "ririn";
+          created_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          layout?: "split2" | "grid4" | "strip4";
+          slots?: Json;
+          filter_key?: string;
+          frame_key?: string;
+          stamp_key?: string;
+          caption?: string;
+          status?: "open" | "saved";
+          created_by_key?: "vinay" | "ririn";
+          created_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: Record<string, never>;

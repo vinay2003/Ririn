@@ -48,6 +48,7 @@ const TABLES = [
   "shared_locations",
   "game_prompts",
   "game_history",
+  "booth_sessions",
 ];
 
 let failed = false;

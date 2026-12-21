@@ -123,6 +123,38 @@ export interface GameHistoryRow {
   created_at: string;
 }
 
+export type SharedBoothLayout = "split2" | "grid4" | "strip4";
+
+export interface BoothSlotItem {
+  index: number;
+  owner: "vinay" | "ririn";
+  storage_path: string;
+  uploaded_by: "vinay" | "ririn";
+  uploaded_at: string;
+}
+
+export interface SignedBoothSlotItem extends BoothSlotItem {
+  signedUrl: string;
+}
+
+export interface BoothSessionRow {
+  id: string;
+  layout: SharedBoothLayout;
+  slots: Array<BoothSlotItem | null>;
+  filter_key: string;
+  frame_key: string;
+  stamp_key: string;
+  caption: string;
+  status: "open" | "saved";
+  created_by_key: "vinay" | "ririn";
+  created_at: string;
+  updated_at: string;
+}
+
+export interface SignedBoothSession extends Omit<BoothSessionRow, "slots"> {
+  slots: Array<SignedBoothSlotItem | null>;
+}
+
 export interface ComfortNoteRow {
   id: string;
   mood_key: ComfortKey;
