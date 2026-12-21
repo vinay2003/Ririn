@@ -546,6 +546,13 @@ export const id = {
     soundOn: "Suara aktif",
     soundOff: "Suara mati",
     cardsWord: "kartu",
+    resetDeck: "Reset",
+    streakTonight: "ronde malam ini",
+    quickSweet: "Truth manis pertama",
+    quickFlirty: "Dare romantis 18+",
+    quickSpin: "Acak kejutan",
+    deleteConfirmTap: "Ketuk lagi",
+    kbHint: "T = Truth · D = Dare · S = Acak",
   },
   gallery: {
     eyebrow: "Album Kenangan",

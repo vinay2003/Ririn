@@ -135,6 +135,10 @@ export function TruthOrDareView({
   const [newTextId, setNewTextId] = useState("");
   const [newTextEn, setNewTextEn] = useState("");
   const [isSavingCard, setIsSavingCard] = useState(false);
+  const [expandedHistoryId, setExpandedHistoryId] = useState<string | null>(null);
+  const [confirmDeleteCustomId, setConfirmDeleteCustomId] = useState<string | null>(null);
+  const [confirmDeleteHistoryId, setConfirmDeleteHistoryId] = useState<string | null>(null);
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
 
   const spinTimerRef = useRef<number | null>(null);
   const burstTimerRef = useRef<number | null>(null);
@@ -186,10 +190,16 @@ export function TruthOrDareView({
   // Live sync while playing together over video call (visible tab only)
   useEffect(() => {
     const id = window.setInterval(() => {
-      if (!document.hidden) void syncGameState(false);
+      if (!document.hidden) {
+        setNowMs(Date.now());
+        void syncGameState(false);
+      }
     }, SYNC_POLL_MS);
     const onVis = () => {
-      if (!document.hidden) void syncGameState(false);
+      if (!document.hidden) {
+        setNowMs(Date.now());
+        void syncGameState(false);
+      }
     };
     document.addEventListener("visibilitychange", onVis);
     return () => {
@@ -230,15 +240,19 @@ export function TruthOrDareView({
     let vinayDone = 0;
     let ririnDone = 0;
     let totalDone = 0;
+    let sessionDone = 0;
+    const threeHoursAgo = nowMs - 3 * 60 * 60 * 1000;
     for (const h of history) {
       if (h.outcome === "done") {
         totalDone++;
         if (h.player_key === "ririn") ririnDone++;
         else vinayDone++;
+        const ts = Date.parse(h.created_at);
+        if (Number.isFinite(ts) && ts >= threeHoursAgo) sessionDone++;
       }
     }
-    return { vinayDone, ririnDone, totalDone };
-  }, [history]);
+    return { vinayDone, ririnDone, totalDone, sessionDone };
+  }, [history, nowMs]);
 
   const filteredHistory = useMemo(
     () =>
@@ -249,7 +263,8 @@ export function TruthOrDareView({
   );
 
   const pickAndShow = useCallback(
-    (kindChoice: GameKind | "random") => {
+    (kindChoice: GameKind | "random", levelOverride?: GameLevel) => {
+      const targetLevel = levelOverride ?? level;
       const desiredKind: GameKind =
         kindChoice === "random"
           ? Math.random() < 0.5
@@ -258,7 +273,7 @@ export function TruthOrDareView({
           : kindChoice;
 
       const matching = combinedDeck.filter(
-        (c) => c.level === level && c.kind === desiredKind
+        (c) => c.level === targetLevel && c.kind === desiredKind
       );
       const pool =
         matching.length > 0
@@ -289,18 +304,42 @@ export function TruthOrDareView({
     [activeCard?.id, combinedDeck, level, soundEnabled, usedIds]
   );
 
-  const drawCard = (kindChoice: GameKind | "random") => {
-    if (isSpinning) return;
-    if (kindChoice === "random") {
-      setIsSpinning(true);
-      spinTimerRef.current = window.setTimeout(() => {
-        setIsSpinning(false);
-        pickAndShow("random");
-      }, 420);
-      return;
-    }
-    pickAndShow(kindChoice);
-  };
+  const drawCard = useCallback(
+    (kindChoice: GameKind | "random") => {
+      if (isSpinning) return;
+      if (kindChoice === "random") {
+        setIsSpinning(true);
+        spinTimerRef.current = window.setTimeout(() => {
+          setIsSpinning(false);
+          pickAndShow("random");
+        }, 420);
+        return;
+      }
+      pickAndShow(kindChoice);
+    },
+    [isSpinning, pickAndShow]
+  );
+
+  // Desktop quick-play keyboard shortcuts (T = Truth, D = Dare, S = Spin)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (createOpen || e.metaKey || e.ctrlKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target?.tagName === "INPUT" ||
+        target?.tagName === "TEXTAREA" ||
+        target?.tagName === "SELECT"
+      ) {
+        return;
+      }
+      const key = e.key.toLowerCase();
+      if (key === "t") drawCard("truth");
+      else if (key === "d") drawCard("dare");
+      else if (key === "s") drawCard("random");
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [createOpen, drawCard]);
 
   const triggerHeartBurst = () => {
     setShowHeartBurst(true);
@@ -395,6 +434,14 @@ export function TruthOrDareView({
   };
 
   const handleDeleteCustom = async (id: string) => {
+    if (confirmDeleteCustomId !== id) {
+      setConfirmDeleteCustomId(id);
+      window.setTimeout(() => {
+        setConfirmDeleteCustomId((prev) => (prev === id ? null : prev));
+      }, 3000);
+      return;
+    }
+    setConfirmDeleteCustomId(null);
     const res = await deleteGamePromptAction(id);
     if (res.error) {
       toast.error(res.error);
@@ -404,6 +451,14 @@ export function TruthOrDareView({
   };
 
   const handleDeleteHistory = async (id: string) => {
+    if (confirmDeleteHistoryId !== id) {
+      setConfirmDeleteHistoryId(id);
+      window.setTimeout(() => {
+        setConfirmDeleteHistoryId((prev) => (prev === id ? null : prev));
+      }, 3000);
+      return;
+    }
+    setConfirmDeleteHistoryId(null);
     const res = await deleteGameHistoryAction(id);
     if (res.error) {
       toast.error(res.error);
@@ -543,6 +598,11 @@ export function TruthOrDareView({
                 <p className="text-[10px] text-muted-foreground tabular-nums">
                   🤍 {stats.vinayDone} · 💛 {stats.ririnDone} · {stats.totalDone}{" "}
                   {dict.game.playedLabel}
+                  {stats.sessionDone > 0 && (
+                    <span className="ml-1.5 rounded-full bg-amber-gold/20 px-1.5 py-0.5 text-[9px] font-semibold text-amber-gold">
+                      ✨ {stats.sessionDone} {dict.game.streakTonight}
+                    </span>
+                  )}
                 </p>
               </div>
             </div>
@@ -571,14 +631,14 @@ export function TruthOrDareView({
                     setActiveCard(null);
                   }}
                   className={cn(
-                    "flex min-h-[56px] flex-col items-center justify-center gap-0.5 rounded-2xl border px-2 py-2 text-center text-[11px] font-semibold transition-all cursor-pointer sm:text-xs",
+                    "flex min-h-[58px] flex-col items-center justify-center gap-0.5 rounded-2xl border px-1.5 py-2 text-center text-[10.5px] font-semibold transition-all cursor-pointer sm:px-2 sm:text-xs",
                     active
                       ? lvl.accent
                       : "border-border bg-paper text-muted-foreground hover:bg-card hover:text-foreground"
                   )}
                 >
                   <Icon className="h-4 w-4 shrink-0" />
-                  <span className="leading-tight">{lvl.label}</span>
+                  <span className="leading-tight break-words">{lvl.label}</span>
                   <span className="text-[9.5px] font-normal opacity-75 tabular-nums">
                     {lvl.count} {dict.game.cardsWord}
                   </span>
@@ -603,6 +663,19 @@ export function TruthOrDareView({
                 style={{ width: `${deckPct}%` }}
               />
             </div>
+            {seenInLevel > 0 && (
+              <button
+                type="button"
+                onClick={() =>
+                  setUsedIds((prev) =>
+                    prev.filter((id) => !levelCards.some((c) => c.id === id))
+                  )
+                }
+                className="rounded-full border border-border/80 bg-paper px-2 py-0.5 text-[9.5px] font-semibold text-foreground hover:border-amber-gold cursor-pointer"
+              >
+                {dict.game.resetDeck}
+              </button>
+            )}
           </div>
         </div>
 
@@ -752,6 +825,12 @@ export function TruthOrDareView({
                     <Input
                       value={roundNote}
                       onChange={(e) => setRoundNote(e.target.value)}
+                      onKeyDown={(e) => {
+                        if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+                          e.preventDefault();
+                          void handleFinishRound("done");
+                        }
+                      }}
                       maxLength={300}
                       placeholder={dict.game.notePlaceholder}
                       className="min-h-[44px] bg-paper/90 text-[16px] sm:text-xs"
@@ -794,6 +873,35 @@ export function TruthOrDareView({
                   <p className="mt-1.5 max-w-sm text-sm text-muted-foreground">
                     {dict.game.emptyCardDesc}
                   </p>
+                  <div className="mt-4 flex flex-wrap justify-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setLevel("sweet");
+                        pickAndShow("truth", "sweet");
+                      }}
+                      className="rounded-full border border-amber-gold/50 bg-paper px-3 py-1.5 text-[11px] font-medium text-foreground hover:bg-amber-gold/15 cursor-pointer"
+                    >
+                      💛 {dict.game.quickSweet}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setLevel("flirty");
+                        pickAndShow("dare", "flirty");
+                      }}
+                      className="rounded-full border border-rose-400/50 bg-paper px-3 py-1.5 text-[11px] font-medium text-foreground hover:bg-rose-500/12 cursor-pointer"
+                    >
+                      🔥 {dict.game.quickFlirty}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => drawCard("random")}
+                      className="rounded-full border border-border bg-paper px-3 py-1.5 text-[11px] font-medium text-foreground hover:bg-card cursor-pointer"
+                    >
+                      🎲 {dict.game.quickSpin}
+                    </button>
+                  </div>
                 </div>
               )}
             </div>
@@ -830,6 +938,9 @@ export function TruthOrDareView({
                 {dict.game.pickRandom}
               </Button>
             </div>
+            <p className="hidden text-center text-[10.5px] text-muted-foreground lg:block">
+              {dict.game.kbHint}
+            </p>
           </div>
 
           {/* Right: Filtered History & Custom Cards */}
@@ -915,15 +1026,38 @@ export function TruthOrDareView({
                             type="button"
                             onClick={() => void handleDeleteHistory(item.id)}
                             aria-label={dict.common.delete}
-                            className="inline-flex h-5 w-5 items-center justify-center rounded-full text-muted-foreground hover:text-destructive cursor-pointer"
+                            className={cn(
+                              "inline-flex items-center justify-center rounded-full px-1.5 h-5 text-[9.5px] font-semibold cursor-pointer transition-colors",
+                              confirmDeleteHistoryId === item.id
+                                ? "bg-destructive text-white"
+                                : "w-5 px-0 text-muted-foreground hover:text-destructive"
+                            )}
                           >
-                            <Trash2 className="h-3 w-3" />
+                            {confirmDeleteHistoryId === item.id ? (
+                              dict.game.deleteConfirmTap
+                            ) : (
+                              <Trash2 className="h-3 w-3" />
+                            )}
                           </button>
                         </div>
                       </div>
-                      <p className="mt-1 line-clamp-2 text-[11px] text-muted-foreground">
-                        {item.prompt_text}
-                      </p>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setExpandedHistoryId((prev) =>
+                            prev === item.id ? null : item.id
+                          )
+                        }
+                        className="mt-1 w-full text-left text-[11px] text-muted-foreground hover:text-foreground cursor-pointer"
+                      >
+                        <span
+                          className={
+                            expandedHistoryId === item.id ? "" : "line-clamp-2"
+                          }
+                        >
+                          {item.prompt_text}
+                        </span>
+                      </button>
                       {item.note && (
                         <p className="mt-1 rounded-lg bg-paper-cream px-2 py-1 text-[11px] italic text-foreground">
                           “{item.note}”
@@ -962,9 +1096,18 @@ export function TruthOrDareView({
                         type="button"
                         onClick={() => void handleDeleteCustom(cp.id)}
                         aria-label={dict.common.delete}
-                        className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:text-destructive cursor-pointer"
+                        className={cn(
+                          "inline-flex shrink-0 items-center justify-center rounded-full h-6 text-[9.5px] font-semibold cursor-pointer transition-colors",
+                          confirmDeleteCustomId === cp.id
+                            ? "bg-destructive px-2 text-white"
+                            : "w-6 text-muted-foreground hover:text-destructive"
+                        )}
                       >
-                        <Trash2 className="h-3 w-3" />
+                        {confirmDeleteCustomId === cp.id ? (
+                          dict.game.deleteConfirmTap
+                        ) : (
+                          <Trash2 className="h-3 w-3" />
+                        )}
                       </button>
                     </div>
                   ))}
@@ -982,30 +1125,60 @@ export function TruthOrDareView({
             <DialogTitle>{dict.game.customTitle}</DialogTitle>
             <DialogDescription>{dict.game.customDesc}</DialogDescription>
           </DialogHeader>
-          <form onSubmit={handleSaveCustom} className="space-y-3.5">
-            <div className="grid grid-cols-2 gap-2">
-              <div className="space-y-1">
-                <Label>Type</Label>
-                <select
-                  value={newKind}
-                  onChange={(e) => setNewKind(e.target.value as GameKind)}
-                  className="flex min-h-[42px] w-full rounded-xl border border-input bg-paper px-3 text-sm text-foreground"
-                >
-                  <option value="truth">{dict.game.pickTruth}</option>
-                  <option value="dare">{dict.game.pickDare}</option>
-                </select>
+          <form onSubmit={handleSaveCustom} className="space-y-4">
+            <div className="space-y-1.5">
+              <Label>Type</Label>
+              <div className="grid grid-cols-2 gap-2">
+                {(["truth", "dare"] as const).map((k) => (
+                  <button
+                    key={k}
+                    type="button"
+                    onClick={() => setNewKind(k)}
+                    className={cn(
+                      "inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border text-xs font-semibold cursor-pointer transition-colors",
+                      newKind === k
+                        ? "border-amber-gold bg-espresso text-ivory"
+                        : "border-border bg-paper text-muted-foreground hover:text-foreground"
+                    )}
+                  >
+                    {k === "truth" ? (
+                      <>
+                        <Heart className="h-3.5 w-3.5" />
+                        {dict.game.pickTruth}
+                      </>
+                    ) : (
+                      <>
+                        <Flame className="h-3.5 w-3.5 text-rose-400" />
+                        {dict.game.pickDare}
+                      </>
+                    )}
+                  </button>
+                ))}
               </div>
-              <div className="space-y-1">
-                <Label>Mood</Label>
-                <select
-                  value={newLevel}
-                  onChange={(e) => setNewLevel(e.target.value as GameLevel)}
-                  className="flex min-h-[42px] w-full rounded-xl border border-input bg-paper px-3 text-sm text-foreground"
-                >
-                  <option value="sweet">{dict.game.levelSweet}</option>
-                  <option value="deep">{dict.game.levelDeep}</option>
-                  <option value="flirty">{dict.game.levelFlirty}</option>
-                </select>
+            </div>
+            <div className="space-y-1.5">
+              <Label>Mood</Label>
+              <div className="grid grid-cols-3 gap-1.5">
+                {levels.map((lvl) => {
+                  const Icon = lvl.icon;
+                  const active = newLevel === lvl.key;
+                  return (
+                    <button
+                      key={lvl.key}
+                      type="button"
+                      onClick={() => setNewLevel(lvl.key)}
+                      className={cn(
+                        "flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-xl border px-1.5 py-1.5 text-center text-[10px] font-semibold cursor-pointer transition-colors",
+                        active
+                          ? lvl.accent
+                          : "border-border bg-paper text-muted-foreground hover:text-foreground"
+                      )}
+                    >
+                      <Icon className="h-3.5 w-3.5" />
+                      <span className="leading-tight">{lvl.label}</span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
             <div className="space-y-1">

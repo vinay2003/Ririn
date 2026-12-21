@@ -548,6 +548,13 @@ export const en: Dictionary = {
     soundOn: "Sound on",
     soundOff: "Sound muted",
     cardsWord: "cards",
+    resetDeck: "Reset",
+    streakTonight: "played tonight",
+    quickSweet: "First soft Truth",
+    quickFlirty: "Romantic 18+ Dare",
+    quickSpin: "Surprise Spin",
+    deleteConfirmTap: "Tap again",
+    kbHint: "T = Truth · D = Dare · S = Spin",
   },
   gallery: {
     eyebrow: "Memory Album",
