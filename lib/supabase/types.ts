@@ -445,6 +445,54 @@ export interface Database {
         };
         Relationships: [];
       };
+      dream_items: {
+        Row: {
+          id: string;
+          category: "japan_place" | "food_dish";
+          region: string;
+          title: string;
+          note: string;
+          halal_friendly: boolean;
+          voucher_from: "vinay" | "ririn" | null;
+          rating: number | null;
+          is_done: boolean;
+          photo_path: string | null;
+          author_key: "vinay" | "ririn";
+          created_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          category: "japan_place" | "food_dish";
+          region?: string;
+          title: string;
+          note?: string;
+          halal_friendly?: boolean;
+          voucher_from?: "vinay" | "ririn" | null;
+          rating?: number | null;
+          is_done?: boolean;
+          photo_path?: string | null;
+          author_key: "vinay" | "ririn";
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          category?: "japan_place" | "food_dish";
+          region?: string;
+          title?: string;
+          note?: string;
+          halal_friendly?: boolean;
+          voucher_from?: "vinay" | "ririn" | null;
+          rating?: number | null;
+          is_done?: boolean;
+          photo_path?: string | null;
+          author_key?: "vinay" | "ririn";
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: Record<string, never>;

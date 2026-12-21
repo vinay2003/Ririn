@@ -16,6 +16,7 @@ import {
   Moon,
   Music,
   Pause,
+  Plane,
   Play,
   Plus,
   Settings,
@@ -93,6 +94,12 @@ export function AppShell({
       label: dict.nav.play,
       icon: Gamepad2,
       badge: "18+",
+    },
+    {
+      href: "/japan",
+      label: dict.nav.japan,
+      icon: Plane,
+      badge: "🇯🇵",
     },
     {
       href: "/location",

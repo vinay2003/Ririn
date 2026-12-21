@@ -9,7 +9,7 @@ import React, {
 } from "react";
 
 export type ThemeMode = "light" | "dark";
-export type BuiltinThemeId = "amber" | "rose" | "sage" | "lavender";
+export type BuiltinThemeId = "amber" | "rose" | "sakura" | "sage" | "lavender";
 export type PaperTone = "ivory" | "blush" | "linen" | "mist";
 
 export interface CustomTheme {
@@ -27,6 +27,7 @@ export const THEME_PALETTES: Array<{
 }> = [
   { id: "amber", labelId: "Amber", labelEn: "Amber", swatch: "#c88f2e" },
   { id: "rose", labelId: "Mawar", labelEn: "Rose", swatch: "#c26d7a" },
+  { id: "sakura", labelId: "Sakura 🌸", labelEn: "Sakura 🌸", swatch: "#d86e88" },
   { id: "sage", labelId: "Sage", labelEn: "Sage", swatch: "#5e8268" },
   { id: "lavender", labelId: "Lavender", labelEn: "Lavender", swatch: "#7e649c" },
 ];

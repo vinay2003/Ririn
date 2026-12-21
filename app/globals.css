@@ -90,6 +90,29 @@
   --border: #49383d;
 }
 
+[data-theme="sakura"][data-mode="light"] {
+  --background: #f9eef1;
+  --sidebar: #f3e4e9;
+  --paper: #fffafc;
+  --paper-cream: #f8ecf0;
+  --card: #f6e7ec;
+  --primary: #d86e88;
+  --primary-hover: #c35a74;
+  --ring: #d86e88;
+  --border: #ead2da;
+}
+[data-theme="sakura"][data-mode="dark"] {
+  --background: #1d1518;
+  --sidebar: #261b20;
+  --paper: #2f2228;
+  --paper-cream: #3a2a31;
+  --card: #3a2a31;
+  --primary: #ec92a8;
+  --primary-hover: #f3abc0;
+  --ring: #ec92a8;
+  --border: #4d3841;
+}
+
 [data-theme="sage"][data-mode="light"] {
   --background: #edf1ec;
   --sidebar: #e3e9e2;

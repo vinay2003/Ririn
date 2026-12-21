@@ -2,8 +2,16 @@ import type { SharedBoothLayout } from "@/lib/types";
 
 export type BoothLayoutKey = "single" | "split2" | "strip3" | "grid4" | "strip4";
 export type FilterKey = "original" | "warm" | "sunset" | "bw" | "sepia";
-export type FrameKey = "ivory" | "espresso" | "blush" | "amber";
-export type StampKey = "none" | "hearts" | "cities" | "wedding" | "vcall";
+export type FrameKey = "ivory" | "sakura" | "espresso" | "blush" | "amber";
+export type StampKey =
+  | "none"
+  | "hearts"
+  | "cities"
+  | "wedding"
+  | "vcall"
+  | "tokyo"
+  | "ramen"
+  | "matcha";
 
 export const BOOTH_FILTERS: Array<{ key: FilterKey; label: string; css: string }> = [
   { key: "original", label: "Natural", css: "none" },
@@ -36,6 +44,14 @@ export const BOOTH_FRAMES: Array<{
     text: "#2B221D",
     sub: "#8C7866",
     swatch: "#FAF6F0",
+  },
+  {
+    key: "sakura",
+    label: "Sakura",
+    bg: "#FBEAF0",
+    text: "#45232E",
+    sub: "#A06275",
+    swatch: "#EC9AB0",
   },
   {
     key: "espresso",
@@ -73,6 +89,9 @@ export const BOOTH_STAMPS: Array<{
   { key: "cities", label: "🌏 JKT↔IND", badgeText: "Jakarta ↔ India · Same Sky" },
   { key: "wedding", label: "💍 16 Nov", badgeText: "16 Nov 2026 · Wifey & Hubby" },
   { key: "vcall", label: "🌙 Vcall", badgeText: "Late-Night Vcall Date" },
+  { key: "tokyo", label: "🌸 Tokyo", badgeText: "🇯🇵 Our Japan Dream · Sakura Date" },
+  { key: "ramen", label: "🍜 Ramen", badgeText: "🍜 Ramen & Street Food Date" },
+  { key: "matcha", label: "🍵 Matcha", badgeText: "🍵 Matcha & My Favorite Person" },
 ];
 
 export function getSlotCountForLayout(layout: BoothLayoutKey): number {

@@ -155,6 +155,27 @@ export interface SignedBoothSession extends Omit<BoothSessionRow, "slots"> {
   slots: Array<SignedBoothSlotItem | null>;
 }
 
+export type DreamCategory = "japan_place" | "food_dish";
+
+export interface DreamItemRow {
+  id: string;
+  category: DreamCategory;
+  region: string;
+  title: string;
+  note: string;
+  halal_friendly: boolean;
+  voucher_from: "vinay" | "ririn" | null;
+  rating: number | null;
+  is_done: boolean;
+  photo_path: string | null;
+  author_key: "vinay" | "ririn";
+  created_at: string;
+}
+
+export interface SignedDreamItem extends DreamItemRow {
+  signedPhotoUrl: string;
+}
+
 export interface ComfortNoteRow {
   id: string;
   mood_key: ComfortKey;

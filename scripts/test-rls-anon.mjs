@@ -49,6 +49,7 @@ const TABLES = [
   "game_prompts",
   "game_history",
   "booth_sessions",
+  "dream_items",
 ];
 
 let failed = false;

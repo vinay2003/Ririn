@@ -352,4 +352,47 @@ export const BUILTIN_GAME_DECK: BuiltinGameCard[] = [
     textId: "Tulis 1 'voucher kencan' rahasia di catatan ronde ini (mis. pijat pundak 15 menit / pelukan tanpa batas) buat ditebus saat ketemu!",
     textEn: "Write a secret 'date voucher' in this round's note (e.g., 15-min shoulder massage or unlimited cuddles) to redeem when we meet!",
   },
+  // ── JAPAN DREAM & FOODIE BONUS CARDS ─────────────────────────────────────
+  {
+    id: "st8",
+    kind: "truth",
+    level: "sweet",
+    textId: "Kota mana di Jepang yang paling pertama ingin kamu datangi bareng aku, dan jajanan apa yang wajib kita coba di sana?",
+    textEn: "Which city in Japan do you want to visit with me first, and what dish must we try there?",
+  },
+  {
+    id: "st9",
+    kind: "truth",
+    level: "sweet",
+    textId: "Kalau aku lagi suapin kamu 1 makanan baru sekarang, kamu pengen makanan Jepang, Indonesia, atau India?",
+    textEn: "If I could feed you one new dish right now, would you pick Japanese, Indonesian, or Indian?",
+  },
+  {
+    id: "sd8",
+    kind: "dare",
+    level: "sweet",
+    textId: "Buka tab Japan & Food lalu tambahkan 1 makanan yang lagi pengen banget kamu coba bulan ini!",
+    textEn: "Open our Japan & Food page and add 1 dish you're craving to try together!",
+  },
+  {
+    id: "dt8",
+    kind: "truth",
+    level: "deep",
+    textId: "Suasana malam di Jepang yang paling bikin kamu terharu kalau suatu hari benar-benar berdiri di sana bersamaku?",
+    textEn: "What quiet evening scene in Japan do you dream of standing in beside me someday?",
+  },
+  {
+    id: "ft11",
+    kind: "truth",
+    level: "flirty",
+    textId: "Malam kencan di Kyoto sambil jalan pelan pakai jaket hangat — kamu mau aku rangkul bahumu atau genggam tanganmu di saku jaket?",
+    textEn: "On a chilly evening walk in Kyoto — would you rather have my arm around your shoulder or hold hands inside my coat pocket?",
+  },
+  {
+    id: "fd12",
+    kind: "dare",
+    level: "flirty",
+    textId: "Klaim 1 voucher makanan di tab Japan & Food ('Aku traktir ini nanti pas ketemu!') dan kirim pesan manisnya!",
+    textEn: "Claim 1 dish treat voucher on our Japan & Food page ('On me when we meet!') and tell your partner with a smile!",
+  },
 ];
