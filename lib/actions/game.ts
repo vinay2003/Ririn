@@ -138,3 +138,39 @@ export async function deleteGameHistoryAction(
   revalidatePath("/play");
   return { ok: true };
 }
+
+export async function getGameStateAction(): Promise<{
+  customPrompts?: GamePromptRow[];
+  history?: GameHistoryRow[];
+  error?: string;
+}> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: "Unauthorized" };
+
+  const [{ data: prompts, error: pErr }, { data: rounds, error: hErr }] =
+    await Promise.all([
+      supabase
+        .from("game_prompts")
+        .select("id, kind, level, text_id, text_en, author_key, created_at")
+        .order("created_at", { ascending: false }),
+      supabase
+        .from("game_history")
+        .select(
+          "id, kind, level, prompt_text, player_key, outcome, note, created_at"
+        )
+        .order("created_at", { ascending: false })
+        .limit(40),
+    ]);
+
+  if (pErr || hErr) {
+    return { error: pErr?.message ?? hErr?.message ?? "Sync failed" };
+  }
+
+  return {
+    customPrompts: (prompts ?? []) as GamePromptRow[],
+    history: (rounds ?? []) as GameHistoryRow[],
+  };
+}

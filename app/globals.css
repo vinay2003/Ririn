@@ -514,3 +514,44 @@ body {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+/* Truth or Dare card reveal & gentle celebration */
+@keyframes card-deal-flip {
+  0% {
+    opacity: 0;
+    transform: perspective(1000px) rotateY(-18deg) translateY(10px) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(1000px) rotateY(0deg) translateY(0) scale(1);
+  }
+}
+
+.card-deal-flip {
+  animation: card-deal-flip 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes heart-burst-up {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.6);
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-90px) scale(1.25);
+  }
+}
+
+.heart-burst-item {
+  animation: heart-burst-up 1.15s ease-out forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card-deal-flip,
+  .heart-burst-item {
+    animation: none !important;
+  }
+}

@@ -1,18 +1,25 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Check,
+  Copy,
   Flame,
   Heart,
   History,
   Loader2,
   Moon,
   Plus,
+  RefreshCw,
+  RotateCcw,
+  Share2,
   Shuffle,
   SkipForward,
   Sparkles,
+  Timer,
   Trash2,
+  Volume2,
+  VolumeX,
 } from "lucide-react";
 import { toast } from "sonner";
 import { BUILTIN_GAME_DECK } from "@/lib/game-deck";
@@ -21,6 +28,7 @@ import {
   addGamePromptAction,
   deleteGameHistoryAction,
   deleteGamePromptAction,
+  getGameStateAction,
   recordGameRoundAction,
 } from "@/lib/actions/game";
 import { useLanguage } from "@/lib/i18n/context";
@@ -48,6 +56,45 @@ interface ActiveCard {
   isCustom: boolean;
 }
 
+const SOUND_PREF_KEY = "ririn_game_sound";
+const SYNC_POLL_MS = 10_000;
+
+function detectSecondsInPrompt(text: string): number | null {
+  const match = text.match(/(\d{1,3})\s*(?:second|sec|detik|dtk)/i);
+  if (!match) return null;
+  const val = Number(match[1]);
+  return Number.isFinite(val) && val >= 3 && val <= 180 ? val : null;
+}
+
+function playSoftChime(kind: "flip" | "done") {
+  try {
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext: typeof AudioContext })
+        .webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const now = ctx.currentTime;
+    const notes = kind === "done" ? [523.25, 659.25, 783.99] : [440];
+    notes.forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.001, now + i * 0.08);
+      gain.gain.exponentialRampToValueAtTime(0.08, now + i * 0.08 + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.08 + 0.35);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + i * 0.08);
+      osc.stop(now + i * 0.08 + 0.38);
+    });
+    window.setTimeout(() => void ctx.close().catch(() => {}), 800);
+  } catch {
+    // Ignore audio errors on restricted devices
+  }
+}
+
 export function TruthOrDareView({
   initialCustomPrompts,
   initialHistory,
@@ -66,11 +113,20 @@ export function TruthOrDareView({
   const [customPrompts, setCustomPrompts] =
     useState<GamePromptRow[]>(initialCustomPrompts);
   const [history, setHistory] = useState<GameHistoryRow[]>(initialHistory);
+  const [historyFilter, setHistoryFilter] = useState<"all" | GameLevel>("all");
   const [usedIds, setUsedIds] = useState<string[]>([]);
   const [activeCard, setActiveCard] = useState<ActiveCard | null>(null);
   const [flipKey, setFlipKey] = useState(0);
+  const [isSpinning, setIsSpinning] = useState(false);
   const [roundNote, setRoundNote] = useState("");
   const [isRecording, setIsRecording] = useState(false);
+  const [isSyncing, setIsSyncing] = useState(false);
+  const [showHeartBurst, setShowHeartBurst] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState(true);
+
+  // Dare countdown timer
+  const [timerLeft, setTimerLeft] = useState<number | null>(null);
+  const [timerTotal, setTimerTotal] = useState<number>(0);
 
   // Custom prompt creator dialog
   const [createOpen, setCreateOpen] = useState(false);
@@ -79,6 +135,68 @@ export function TruthOrDareView({
   const [newTextId, setNewTextId] = useState("");
   const [newTextEn, setNewTextEn] = useState("");
   const [isSavingCard, setIsSavingCard] = useState(false);
+
+  const spinTimerRef = useRef<number | null>(null);
+  const burstTimerRef = useRef<number | null>(null);
+
+  // Load saved sound preference once
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(SOUND_PREF_KEY);
+      if (saved === "0") {
+        queueMicrotask(() => setSoundEnabled(false));
+      }
+    } catch {
+      // Ignore
+    }
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (spinTimerRef.current !== null) window.clearTimeout(spinTimerRef.current);
+      if (burstTimerRef.current !== null) window.clearTimeout(burstTimerRef.current);
+    };
+  }, []);
+
+  // Dare countdown tick
+  useEffect(() => {
+    if (timerLeft === null) return;
+    if (timerLeft <= 0) {
+      if (soundEnabled) playSoftChime("done");
+      toast.success(dict.game.timerDone);
+      queueMicrotask(() => setTimerLeft(null));
+      return;
+    }
+    const id = window.setTimeout(() => setTimerLeft((t) => (t === null ? null : t - 1)), 1000);
+    return () => window.clearTimeout(id);
+  }, [dict.game.timerDone, soundEnabled, timerLeft]);
+
+  const syncGameState = useCallback(async (manual = false) => {
+    if (manual) setIsSyncing(true);
+    const res = await getGameStateAction();
+    if (manual) setIsSyncing(false);
+    if (res.error) {
+      if (manual) toast.error(res.error);
+      return;
+    }
+    if (res.customPrompts) setCustomPrompts(res.customPrompts);
+    if (res.history) setHistory(res.history);
+  }, []);
+
+  // Live sync while playing together over video call (visible tab only)
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      if (!document.hidden) void syncGameState(false);
+    }, SYNC_POLL_MS);
+    const onVis = () => {
+      if (!document.hidden) void syncGameState(false);
+    };
+    document.addEventListener("visibilitychange", onVis);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener("visibilitychange", onVis);
+    };
+  }, [syncGameState]);
 
   const combinedDeck = useMemo<ActiveCard[]>(() => {
     const builtins: ActiveCard[] = BUILTIN_GAME_DECK.map((c) => ({
@@ -98,33 +216,96 @@ export function TruthOrDareView({
     return [...customs, ...builtins];
   }, [customPrompts, lang]);
 
-  const drawCard = (kindChoice: GameKind | "random") => {
-    const desiredKind: GameKind =
-      kindChoice === "random"
-        ? Math.random() < 0.5
-          ? "truth"
-          : "dare"
-        : kindChoice;
+  const levelCards = useMemo(
+    () => combinedDeck.filter((c) => c.level === level),
+    [combinedDeck, level]
+  );
 
-    const matching = combinedDeck.filter(
-      (c) => c.level === level && c.kind === desiredKind
-    );
-    const pool = matching.length > 0 ? matching : combinedDeck.filter((c) => c.kind === desiredKind);
-    if (pool.length === 0) return;
+  const seenInLevel = useMemo(
+    () => levelCards.filter((c) => usedIds.includes(c.id)).length,
+    [levelCards, usedIds]
+  );
 
-    const fresh = pool.filter((c) => !usedIds.includes(c.id));
-    const candidates = fresh.length > 0 ? fresh : pool;
-    const picked = candidates[Math.floor(Math.random() * candidates.length)];
-
-    if (fresh.length === 0) {
-      setUsedIds([picked.id]);
-    } else {
-      setUsedIds((prev) => [...prev, picked.id]);
+  const stats = useMemo(() => {
+    let vinayDone = 0;
+    let ririnDone = 0;
+    let totalDone = 0;
+    for (const h of history) {
+      if (h.outcome === "done") {
+        totalDone++;
+        if (h.player_key === "ririn") ririnDone++;
+        else vinayDone++;
+      }
     }
+    return { vinayDone, ririnDone, totalDone };
+  }, [history]);
 
-    setRoundNote("");
-    setActiveCard(picked);
-    setFlipKey((k) => k + 1);
+  const filteredHistory = useMemo(
+    () =>
+      historyFilter === "all"
+        ? history
+        : history.filter((h) => h.level === historyFilter),
+    [history, historyFilter]
+  );
+
+  const pickAndShow = useCallback(
+    (kindChoice: GameKind | "random") => {
+      const desiredKind: GameKind =
+        kindChoice === "random"
+          ? Math.random() < 0.5
+            ? "truth"
+            : "dare"
+          : kindChoice;
+
+      const matching = combinedDeck.filter(
+        (c) => c.level === level && c.kind === desiredKind
+      );
+      const pool =
+        matching.length > 0
+          ? matching
+          : combinedDeck.filter((c) => c.kind === desiredKind);
+      if (pool.length === 0) return;
+
+      const fresh = pool.filter(
+        (c) => !usedIds.includes(c.id) && c.id !== activeCard?.id
+      );
+      const candidates =
+        fresh.length > 0
+          ? fresh
+          : pool.filter((c) => c.id !== activeCard?.id || pool.length === 1);
+      const picked = candidates[Math.floor(Math.random() * candidates.length)];
+
+      setUsedIds((prev) =>
+        fresh.length === 0
+          ? [...prev.filter((id) => !pool.some((p) => p.id === id)), picked.id]
+          : [...prev, picked.id]
+      );
+      setTimerLeft(null);
+      setRoundNote("");
+      setActiveCard(picked);
+      setFlipKey((k) => k + 1);
+      if (soundEnabled) playSoftChime("flip");
+    },
+    [activeCard?.id, combinedDeck, level, soundEnabled, usedIds]
+  );
+
+  const drawCard = (kindChoice: GameKind | "random") => {
+    if (isSpinning) return;
+    if (kindChoice === "random") {
+      setIsSpinning(true);
+      spinTimerRef.current = window.setTimeout(() => {
+        setIsSpinning(false);
+        pickAndShow("random");
+      }, 420);
+      return;
+    }
+    pickAndShow(kindChoice);
+  };
+
+  const triggerHeartBurst = () => {
+    setShowHeartBurst(true);
+    if (burstTimerRef.current !== null) window.clearTimeout(burstTimerRef.current);
+    burstTimerRef.current = window.setTimeout(() => setShowHeartBurst(false), 1200);
   };
 
   const handleFinishRound = async (outcome: "done" | "skipped") => {
@@ -144,14 +325,51 @@ export function TruthOrDareView({
       return;
     }
     if (res.data) {
-      setHistory((prev) => [res.data!, ...prev].slice(0, 30));
+      setHistory((prev) => [res.data!, ...prev].slice(0, 40));
     }
+    setTimerLeft(null);
     setRoundNote("");
     setTurnPerson((prev) => (prev === "vinay" ? "ririn" : "vinay"));
     setActiveCard(null);
     if (outcome === "done") {
-      toast.success("💛");
+      triggerHeartBurst();
+      if (soundEnabled) playSoftChime("done");
+      toast.success(dict.game.roundSavedToast);
     }
+  };
+
+  const handleShareOrCopy = async (mode: "copy" | "share") => {
+    if (!activeCard) return;
+    const turnName = turnPerson === "ririn" ? "Ririn" : "Vinay";
+    const text = `💛 ${activeCard.kind.toUpperCase()} · ${turnName}\n“${activeCard.text}”`;
+    if (
+      mode === "share" &&
+      typeof navigator !== "undefined" &&
+      typeof navigator.share === "function"
+    ) {
+      try {
+        await navigator.share({ text });
+        return;
+      } catch {
+        // User cancelled or unsupported — fall through cleanly to clipboard
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+      toast.success(dict.game.copiedCard);
+    } catch {
+      toast.error(dict.common.errorGeneric);
+    }
+  };
+
+  const startTimer = (seconds: number) => {
+    setTimerTotal(seconds);
+    setTimerLeft(seconds);
+  };
+
+  const openCreateModal = () => {
+    setNewLevel(level);
+    setCreateOpen(true);
   };
 
   const handleSaveCustom = async (e: React.FormEvent) => {
@@ -194,39 +412,58 @@ export function TruthOrDareView({
     setHistory((prev) => prev.filter((h) => h.id !== id));
   };
 
+  const toggleSound = () => {
+    const next = !soundEnabled;
+    setSoundEnabled(next);
+    try {
+      localStorage.setItem(SOUND_PREF_KEY, next ? "1" : "0");
+    } catch {
+      // Ignore
+    }
+  };
+
   const levels: Array<{
     key: GameLevel;
     label: string;
     icon: React.ComponentType<{ className?: string }>;
     accent: string;
+    count: number;
   }> = [
     {
       key: "sweet",
       label: dict.game.levelSweet,
       icon: Heart,
       accent: "border-amber-gold bg-amber-gold/18 text-foreground",
+      count: combinedDeck.filter((c) => c.level === "sweet").length,
     },
     {
       key: "deep",
       label: dict.game.levelDeep,
       icon: Moon,
       accent: "border-sky-500/60 bg-sky-500/15 text-foreground",
+      count: combinedDeck.filter((c) => c.level === "deep").length,
     },
     {
       key: "flirty",
       label: dict.game.levelFlirty,
       icon: Flame,
       accent: "border-rose-500/70 bg-rose-500/15 text-foreground",
+      count: combinedDeck.filter((c) => c.level === "flirty").length,
     },
   ];
 
   const turnAvatar = turnPerson === "ririn" ? avatars.ririn : avatars.vinay;
   const turnName = turnPerson === "ririn" ? "Ririn" : "Vinay";
+  const detectedSec = activeCard ? detectSecondsInPrompt(activeCard.text) : null;
+  const deckPct =
+    levelCards.length > 0
+      ? Math.round((seenInLevel / levelCards.length) * 100)
+      : 0;
 
   return (
     <div className="mx-auto flex h-full min-h-0 w-full max-w-5xl flex-col overflow-hidden px-3 py-3 sm:px-5 sm:py-4">
-      <div className="pane-scroll flex h-full min-h-0 flex-1 flex-col gap-5 overflow-y-auto rounded-[1.5rem] border border-border bg-paper p-4 paper-shadow sm:p-7">
-        {/* Header */}
+      <div className="pane-scroll flex h-full min-h-0 flex-1 flex-col gap-4 overflow-y-auto rounded-[1.5rem] border border-border bg-paper p-4 paper-shadow sm:p-7">
+        {/* Header + Quick Toolbar */}
         <div className="flex flex-col items-start justify-between gap-3 border-b border-border/80 pb-4 sm:flex-row sm:items-end">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-gold">
@@ -239,42 +476,73 @@ export function TruthOrDareView({
               {dict.game.subtitle}
             </p>
           </div>
-          <Button
-            type="button"
-            variant="soft"
-            onClick={() => setCreateOpen(true)}
-            className="w-full sm:w-auto shrink-0"
-          >
-            <Plus className="h-4 w-4" />
-            {dict.game.customBtn}
-          </Button>
+          <div className="flex w-full items-center gap-2 sm:w-auto">
+            <button
+              type="button"
+              onClick={toggleSound}
+              aria-label={soundEnabled ? dict.game.soundOn : dict.game.soundOff}
+              title={soundEnabled ? dict.game.soundOn : dict.game.soundOff}
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-border bg-paper-cream/70 text-foreground hover:bg-card cursor-pointer"
+            >
+              {soundEnabled ? (
+                <Volume2 className="h-4 w-4 text-amber-gold" />
+              ) : (
+                <VolumeX className="h-4 w-4 text-muted-foreground" />
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => void syncGameState(true)}
+              disabled={isSyncing}
+              aria-label={dict.game.syncBtn}
+              title={dict.game.syncBtn}
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-border bg-paper-cream/70 text-foreground hover:bg-card cursor-pointer disabled:opacity-50"
+            >
+              <RefreshCw
+                className={cn("h-4 w-4 text-amber-gold", isSyncing && "animate-spin")}
+              />
+            </button>
+            <Button
+              type="button"
+              variant="soft"
+              onClick={openCreateModal}
+              className="flex-1 sm:flex-none min-h-[40px]"
+            >
+              <Plus className="h-4 w-4" />
+              {dict.game.customBtn}
+            </Button>
+          </div>
         </div>
 
-        {/* Turn switcher + Level selector */}
+        {/* Turn switcher + Scoreboard + Levels */}
         <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
-          <div className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-paper-cream/65 px-3.5 py-2.5 lg:col-span-4">
-            <div className="flex items-center gap-2.5">
+          <div className="flex items-center justify-between gap-2.5 rounded-2xl border border-border bg-paper-cream/65 px-3.5 py-2.5 lg:col-span-5">
+            <div className="flex items-center gap-2.5 min-w-0">
               {turnAvatar ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={turnAvatar}
                   alt={turnName}
                   className={cn(
-                    "h-10 w-10 rounded-full object-cover object-top border-2",
+                    "h-10 w-10 shrink-0 rounded-full object-cover object-top border-2",
                     turnPerson === "ririn" ? "border-[#eab848]" : "border-espresso"
                   )}
                 />
               ) : (
-                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-card font-bold">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-card font-bold">
                   {turnName[0]}
                 </span>
               )}
-              <div>
+              <div className="min-w-0">
                 <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
                   {dict.game.turnLabel}
                 </p>
-                <p className="font-serif text-base font-semibold text-foreground">
+                <p className="truncate font-serif text-base font-semibold text-foreground">
                   {turnPerson === "ririn" ? "💛 Ririn" : "🤍 Vinay"}
+                </p>
+                <p className="text-[10px] text-muted-foreground tabular-nums">
+                  🤍 {stats.vinayDone} · 💛 {stats.ririnDone} · {stats.totalDone}{" "}
+                  {dict.game.playedLabel}
                 </p>
               </div>
             </div>
@@ -283,13 +551,13 @@ export function TruthOrDareView({
               onClick={() =>
                 setTurnPerson((prev) => (prev === "vinay" ? "ririn" : "vinay"))
               }
-              className="rounded-full border border-border bg-paper px-3 py-1.5 text-[11px] font-medium text-foreground hover:bg-card cursor-pointer"
+              className="shrink-0 rounded-full border border-border bg-paper px-3 py-1.5 text-[11px] font-medium text-foreground hover:bg-card cursor-pointer"
             >
               {dict.game.switchTurn}
             </button>
           </div>
 
-          <div className="grid grid-cols-3 gap-2 lg:col-span-8">
+          <div className="grid grid-cols-3 gap-2 lg:col-span-7">
             {levels.map((lvl) => {
               const Icon = lvl.icon;
               const active = level === lvl.key;
@@ -299,10 +567,11 @@ export function TruthOrDareView({
                   type="button"
                   onClick={() => {
                     setLevel(lvl.key);
+                    setTimerLeft(null);
                     setActiveCard(null);
                   }}
                   className={cn(
-                    "flex min-h-[52px] flex-col items-center justify-center gap-1 rounded-2xl border px-2 py-2 text-center text-[11px] font-semibold transition-all cursor-pointer sm:flex-row sm:gap-2 sm:text-xs",
+                    "flex min-h-[56px] flex-col items-center justify-center gap-0.5 rounded-2xl border px-2 py-2 text-center text-[11px] font-semibold transition-all cursor-pointer sm:text-xs",
                     active
                       ? lvl.accent
                       : "border-border bg-paper text-muted-foreground hover:bg-card hover:text-foreground"
@@ -310,24 +579,58 @@ export function TruthOrDareView({
                 >
                   <Icon className="h-4 w-4 shrink-0" />
                   <span className="leading-tight">{lvl.label}</span>
+                  <span className="text-[9.5px] font-normal opacity-75 tabular-nums">
+                    {lvl.count} {dict.game.cardsWord}
+                  </span>
                 </button>
               );
             })}
           </div>
         </div>
 
-        {/* Consent & comfort reminder */}
-        <p className="rounded-2xl border border-amber-gold/35 bg-amber-gold/10 px-3.5 py-2 text-xs leading-relaxed text-foreground">
-          {dict.game.consentBanner}
-        </p>
+        {/* Consent reminder + Deck progress bar */}
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between rounded-2xl border border-amber-gold/35 bg-amber-gold/10 px-3.5 py-2">
+          <p className="text-xs leading-relaxed text-foreground">
+            {dict.game.consentBanner}
+          </p>
+          <div className="flex shrink-0 items-center gap-2 text-[10.5px] font-medium text-muted-foreground">
+            <span className="tabular-nums">
+              {dict.game.deckProgress}: {seenInLevel}/{levelCards.length}
+            </span>
+            <div className="h-1.5 w-16 overflow-hidden rounded-full bg-paper">
+              <div
+                className="h-full rounded-full bg-amber-gold transition-all duration-300"
+                style={{ width: `${deckPct}%` }}
+              />
+            </div>
+          </div>
+        </div>
 
         {/* Main Card Stage */}
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          <div className="space-y-4 lg:col-span-7">
+          <div className="relative space-y-4 lg:col-span-7">
+            {/* Soft Heart Burst Celebration on Round Done */}
+            {showHeartBurst && (
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 top-12 z-20 flex justify-center gap-6"
+              >
+                {["💛", "🥹", "💛", "✨", "💛"].map((emoji, i) => (
+                  <span
+                    key={i}
+                    className="heart-burst-item text-2xl"
+                    style={{ animationDelay: `${i * 75}ms` }}
+                  >
+                    {emoji}
+                  </span>
+                ))}
+              </div>
+            )}
+
             <div
               key={flipKey}
               className={cn(
-                "relative flex min-h-[260px] flex-col justify-between overflow-hidden rounded-3xl border p-6 shadow-md transition-all sm:min-h-[290px] sm:p-8",
+                "card-deal-flip relative flex min-h-[280px] flex-col justify-between overflow-hidden rounded-3xl border p-5 shadow-md transition-colors sm:min-h-[310px] sm:p-8",
                 activeCard?.level === "flirty"
                   ? "border-rose-400/60 bg-gradient-to-br from-rose-500/12 via-paper to-amber-gold/10"
                   : activeCard?.level === "deep"
@@ -335,38 +638,130 @@ export function TruthOrDareView({
                   : "border-amber-gold/45 bg-gradient-to-br from-paper-cream via-paper to-card"
               )}
             >
-              {activeCard ? (
+              {isSpinning ? (
+                <div className="my-auto flex flex-col items-center gap-3 text-center">
+                  <Shuffle className="h-10 w-10 animate-spin text-amber-gold" />
+                  <p className="font-serif text-xl font-semibold text-foreground">
+                    {dict.game.spinning}
+                  </p>
+                </div>
+              ) : activeCard ? (
                 <>
-                  <div className="flex items-center justify-between gap-2">
+                  {/* Card Top Bar */}
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-paper px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-foreground">
                       <Sparkles className="h-3 w-3 text-amber-gold" />
                       {activeCard.kind === "truth"
                         ? dict.game.pickTruth
                         : dict.game.pickDare}
+                      {activeCard.isCustom && (
+                        <span className="ml-1 text-amber-gold">· Custom</span>
+                      )}
                     </span>
-                    <span className="text-[11px] font-medium text-muted-foreground">
-                      {activeCard.isCustom ? "✨ Custom" : turnName}
-                    </span>
+
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => void handleShareOrCopy("copy")}
+                        aria-label={dict.game.copyCard}
+                        title={dict.game.copyCard}
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-border bg-paper text-muted-foreground hover:text-foreground cursor-pointer"
+                      >
+                        <Copy className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void handleShareOrCopy("share")}
+                        aria-label={dict.game.shareCard}
+                        title={dict.game.shareCard}
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-border bg-paper text-muted-foreground hover:text-foreground cursor-pointer"
+                      >
+                        <Share2 className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => pickAndShow(activeCard.kind)}
+                        aria-label={dict.game.rerollCard}
+                        title={dict.game.rerollCard}
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-border bg-paper text-amber-gold hover:bg-card cursor-pointer"
+                      >
+                        <Shuffle className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
                   </div>
 
-                  <p className="my-6 font-serif text-xl font-medium leading-relaxed text-foreground sm:text-2xl">
+                  {/* Prompt Text */}
+                  <p className="my-5 font-serif text-xl font-medium leading-relaxed text-foreground sm:text-2xl">
                     “{activeCard.text}”
                   </p>
 
+                  {/* Optional Dare Countdown Timer */}
+                  {activeCard.kind === "dare" && (
+                    <div className="mb-3 space-y-1.5">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <Timer className="h-3.5 w-3.5 text-amber-gold" />
+                        {timerLeft !== null ? (
+                          <>
+                            <span className="font-mono text-sm font-bold text-foreground tabular-nums">
+                              {timerLeft}s
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => setTimerLeft(null)}
+                              className="rounded-full border border-border bg-paper px-2.5 py-0.5 text-[10.5px] font-medium text-muted-foreground hover:text-foreground cursor-pointer"
+                            >
+                              {dict.game.timerStop}
+                            </button>
+                          </>
+                        ) : (
+                          (detectedSec
+                            ? [detectedSec, 30]
+                            : [10, 20, 30]
+                          )
+                            .filter((v, idx, arr) => arr.indexOf(v) === idx)
+                            .map((sec) => (
+                              <button
+                                key={sec}
+                                type="button"
+                                onClick={() => startTimer(sec)}
+                                className="rounded-full border border-border bg-paper/85 px-2.5 py-0.5 text-[10.5px] font-medium text-foreground hover:border-amber-gold cursor-pointer"
+                              >
+                                {dict.game.timerStart} {sec}s
+                              </button>
+                            ))
+                        )}
+                      </div>
+                      {timerLeft !== null && timerTotal > 0 && (
+                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-paper">
+                          <div
+                            className="h-full rounded-full bg-amber-gold transition-all duration-1000 ease-linear"
+                            style={{
+                              width: `${Math.max(
+                                0,
+                                Math.round((timerLeft / timerTotal) * 100)
+                              )}%`,
+                            }}
+                          />
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Note + Done / Skip Actions */}
                   <div className="space-y-2.5">
                     <Input
                       value={roundNote}
                       onChange={(e) => setRoundNote(e.target.value)}
                       maxLength={300}
                       placeholder={dict.game.notePlaceholder}
-                      className="min-h-[42px] bg-paper/90 text-[16px] sm:text-xs"
+                      className="min-h-[44px] bg-paper/90 text-[16px] sm:text-xs"
                     />
                     <div className="grid grid-cols-2 gap-2">
                       <Button
                         type="button"
                         onClick={() => void handleFinishRound("done")}
                         disabled={isRecording}
-                        className="min-h-[42px]"
+                        className="min-h-[44px]"
                       >
                         {isRecording ? (
                           <Loader2 className="h-4 w-4 animate-spin" />
@@ -380,7 +775,7 @@ export function TruthOrDareView({
                         variant="outline"
                         onClick={() => void handleFinishRound("skipped")}
                         disabled={isRecording}
-                        className="min-h-[42px]"
+                        className="min-h-[44px]"
                       >
                         <SkipForward className="h-4 w-4" />
                         {dict.game.markSkip}
@@ -408,6 +803,7 @@ export function TruthOrDareView({
               <Button
                 type="button"
                 onClick={() => drawCard("truth")}
+                disabled={isSpinning}
                 className="min-h-[46px]"
               >
                 <Heart className="h-4 w-4" />
@@ -417,6 +813,7 @@ export function TruthOrDareView({
                 type="button"
                 variant="soft"
                 onClick={() => drawCard("dare")}
+                disabled={isSpinning}
                 className="min-h-[46px]"
               >
                 <Flame className="h-4 w-4 text-rose-500" />
@@ -426,6 +823,7 @@ export function TruthOrDareView({
                 type="button"
                 variant="outline"
                 onClick={() => drawCard("random")}
+                disabled={isSpinning}
                 className="min-h-[46px]"
               >
                 <Shuffle className="h-4 w-4 text-amber-gold" />
@@ -434,21 +832,40 @@ export function TruthOrDareView({
             </div>
           </div>
 
-          {/* Right: History & Custom Cards */}
+          {/* Right: Filtered History & Custom Cards */}
           <div className="space-y-4 lg:col-span-5">
             <div className="rounded-2xl border border-border bg-paper-cream/55 p-3.5">
-              <p className="mb-2.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                <History className="h-3.5 w-3.5 text-amber-gold" />
-                {dict.game.historyTitle} ({history.length})
-              </p>
+              <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+                <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  <History className="h-3.5 w-3.5 text-amber-gold" />
+                  {dict.game.historyTitle} ({filteredHistory.length})
+                </p>
+                <div className="flex items-center gap-1">
+                  {(["all", "sweet", "deep", "flirty"] as const).map((f) => (
+                    <button
+                      key={f}
+                      type="button"
+                      onClick={() => setHistoryFilter(f)}
+                      className={cn(
+                        "rounded-full px-2 py-0.5 text-[9.5px] font-semibold capitalize cursor-pointer",
+                        historyFilter === f
+                          ? "bg-espresso text-ivory"
+                          : "bg-paper text-muted-foreground hover:text-foreground"
+                      )}
+                    >
+                      {f === "all" ? dict.game.filterAll : f}
+                    </button>
+                  ))}
+                </div>
+              </div>
 
-              {history.length === 0 ? (
+              {filteredHistory.length === 0 ? (
                 <p className="rounded-xl border border-dashed border-border bg-paper/60 px-3 py-5 text-center text-xs text-muted-foreground">
                   {dict.game.historyEmpty}
                 </p>
               ) : (
-                <div className="pane-scroll max-h-[260px] space-y-2 overflow-y-auto pr-1">
-                  {history.map((item) => (
+                <div className="pane-scroll max-h-[280px] space-y-2 overflow-y-auto pr-1">
+                  {filteredHistory.map((item) => (
                     <div
                       key={item.id}
                       className="rounded-xl border border-border/80 bg-paper px-3 py-2 text-xs"
@@ -473,6 +890,27 @@ export function TruthOrDareView({
                               ? dict.game.doneBadge
                               : dict.game.skipBadge}
                           </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setLevel(item.level);
+                              setTimerLeft(null);
+                              setRoundNote("");
+                              setActiveCard({
+                                id: `replay-${item.id}`,
+                                kind: item.kind,
+                                level: item.level,
+                                text: item.prompt_text,
+                                isCustom: false,
+                              });
+                              setFlipKey((k) => k + 1);
+                            }}
+                            title={dict.game.replayCard}
+                            aria-label={dict.game.replayCard}
+                            className="inline-flex h-5 w-5 items-center justify-center rounded-full text-muted-foreground hover:text-amber-gold cursor-pointer"
+                          >
+                            <RotateCcw className="h-3 w-3" />
+                          </button>
                           <button
                             type="button"
                             onClick={() => void handleDeleteHistory(item.id)}
@@ -551,7 +989,7 @@ export function TruthOrDareView({
                 <select
                   value={newKind}
                   onChange={(e) => setNewKind(e.target.value as GameKind)}
-                  className="flex min-h-[40px] w-full rounded-xl border border-input bg-paper px-3 text-sm"
+                  className="flex min-h-[42px] w-full rounded-xl border border-input bg-paper px-3 text-sm text-foreground"
                 >
                   <option value="truth">{dict.game.pickTruth}</option>
                   <option value="dare">{dict.game.pickDare}</option>
@@ -562,7 +1000,7 @@ export function TruthOrDareView({
                 <select
                   value={newLevel}
                   onChange={(e) => setNewLevel(e.target.value as GameLevel)}
-                  className="flex min-h-[40px] w-full rounded-xl border border-input bg-paper px-3 text-sm"
+                  className="flex min-h-[42px] w-full rounded-xl border border-input bg-paper px-3 text-sm text-foreground"
                 >
                   <option value="sweet">{dict.game.levelSweet}</option>
                   <option value="deep">{dict.game.levelDeep}</option>
