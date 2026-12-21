@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* Bind Tailwind dark: utilities to the app's own light/dark toggle instead of OS preference */
+@custom-variant dark (&:where(.dark, .dark *, [data-mode="dark"], [data-mode="dark"] *));
+
 :root,
 [data-mode="light"] {
   /* Diarly × Real Paper Journal Palette (Default: Amber Gold) */

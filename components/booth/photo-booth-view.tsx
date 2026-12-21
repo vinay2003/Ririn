@@ -304,7 +304,7 @@ export function PhotoBoothView({
 
   return (
     <div className="mx-auto flex h-full min-h-0 w-full max-w-5xl flex-col overflow-hidden px-3 py-3 sm:px-5 sm:py-4">
-      <div className="pane-scroll flex h-full min-h-0 flex-1 flex-col gap-5 overflow-y-auto rounded-[1.5rem] border border-border bg-paper p-4 paper-shadow sm:p-7">
+      <div className="pane-scroll h-full min-h-0 flex-1 space-y-5 overflow-y-auto rounded-[1.5rem] border border-border bg-paper p-4 paper-shadow sm:p-7">
         {/* Header + Mode Switcher + Sound */}
         <div className="flex flex-col items-start justify-between gap-3 border-b border-border/80 pb-4 sm:flex-row sm:items-end">
           <div>

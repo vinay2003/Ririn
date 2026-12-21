@@ -68,6 +68,22 @@ const VIRTUAL_DATES_EN = [
 const JAPAN_REGIONS = ["Tokyo", "Kyoto", "Osaka", "Mount Fuji", "Nara", "Hokkaido"];
 const FOOD_REGIONS = ["Japanese", "Indonesian", "Indian", "Dessert", "Street Food"];
 
+function getItemEmoji(region: string, category: DreamCategory): string {
+  const r = region.toLowerCase();
+  if (r.includes("kyoto")) return "⛩️";
+  if (r.includes("fuji")) return "🗻";
+  if (r.includes("tokyo")) return "🗼";
+  if (r.includes("osaka")) return "🏮";
+  if (r.includes("nara")) return "🦌";
+  if (r.includes("hokkaido")) return "❄️";
+  if (r.includes("japanese")) return "🍜";
+  if (r.includes("indonesian")) return "🍛";
+  if (r.includes("indian")) return "🫖";
+  if (r.includes("dessert")) return "🍰";
+  if (r.includes("street")) return "🍢";
+  return category === "japan_place" ? "🌸" : "🍽️";
+}
+
 export function JapanDreamView({
   initialItems,
 }: {
@@ -270,26 +286,26 @@ export function JapanDreamView({
 
   return (
     <div className="mx-auto flex h-full min-h-0 w-full max-w-5xl flex-col overflow-hidden px-3 py-3 sm:px-5 sm:py-4">
-      <div className="pane-scroll flex h-full min-h-0 flex-1 flex-col gap-5 overflow-y-auto rounded-[1.5rem] border border-border bg-paper p-4 paper-shadow sm:p-7">
+      <div className="pane-scroll h-full min-h-0 flex-1 space-y-5 overflow-y-auto rounded-[1.5rem] border border-border bg-paper p-4 paper-shadow sm:p-7">
         {/* Soft Sakura + Mount Fuji Hero */}
-        <div className="relative overflow-hidden rounded-3xl border border-[#e7c3ce] bg-gradient-to-br from-[#fcf1f4] via-paper to-paper-cream p-5 dark:border-[#4d3841] dark:from-[#2c1e24] dark:via-paper dark:to-card sm:p-6">
-          <SakuraBranchSvg className="pointer-events-none absolute -right-4 -top-2 h-20 w-40 opacity-85" />
-          <div className="relative flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+        <div className="relative overflow-hidden rounded-3xl border border-[#e7c3ce] bg-gradient-to-br from-[#fdf2f5] via-[#fffafc] to-[#f8efe6] p-5 shadow-xs dark:border-[#4d3841] dark:from-[#2c1e24] dark:via-[#271d22] dark:to-[#241c19] sm:p-7">
+          <SakuraBranchSvg className="pointer-events-none absolute -right-4 -top-1 h-24 w-44 opacity-90 sm:h-28 sm:w-52" />
+          <div className="relative z-10 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
             <div className="max-w-xl">
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#c35a74] dark:text-[#ec92a8]">
+              <p className="inline-flex items-center gap-1.5 rounded-full border border-[#e7c3ce]/80 bg-white/70 px-3 py-1 text-[10.5px] font-semibold uppercase tracking-[0.18em] text-[#b44b66] backdrop-blur-xs dark:border-[#5a3f4a] dark:bg-black/20 dark:text-[#f2adc0]">
                 {dict.japan.eyebrow}
               </p>
-              <h1 className="mt-1 font-serif text-3xl font-semibold text-foreground sm:text-4xl">
+              <h1 className="mt-3 font-serif text-3xl font-semibold leading-tight text-foreground sm:text-4xl">
                 {dict.japan.title}
               </h1>
-              <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
                 {dict.japan.subtitle}
               </p>
             </div>
-            <MountFujiSvg className="hidden h-24 w-44 shrink-0 sm:block" />
+            <MountFujiSvg className="hidden h-28 w-48 shrink-0 sm:block" />
           </div>
 
-          <div className="mt-4 max-w-md">
+          <div className="relative z-10 mt-5 max-w-md">
             <TripleClock />
           </div>
         </div>
@@ -426,10 +442,10 @@ export function JapanDreamView({
             <article
               key={item.id}
               className={cn(
-                "flex flex-col justify-between gap-3 rounded-2xl border p-4 transition-all",
+                "group flex flex-col justify-between gap-3 rounded-2xl border p-4 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md",
                 item.is_done
                   ? "border-amber-gold/55 bg-gradient-to-br from-paper-cream to-card"
-                  : "border-border bg-paper hover:border-amber-gold/45"
+                  : "border-border bg-paper-cream/35 hover:border-[#e0b3c1] hover:bg-paper dark:hover:border-[#684854]"
               )}
             >
               <div className="space-y-2.5">
@@ -439,7 +455,7 @@ export function JapanDreamView({
                     <img
                       src={item.signedPhotoUrl}
                       alt={item.title}
-                      className="h-36 w-full object-cover"
+                      className="h-36 w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                     />
                   </div>
                 )}
@@ -447,12 +463,13 @@ export function JapanDreamView({
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-1.5">
                     {item.region && (
-                      <span className="rounded-full bg-card px-2 py-0.5 text-[10px] font-semibold text-amber-gold">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-card px-2.5 py-0.5 text-[10.5px] font-semibold text-foreground/85 border border-border/70">
+                        <span aria-hidden="true">{getItemEmoji(item.region, item.category)}</span>
                         {item.region}
                       </span>
                     )}
                     {item.halal_friendly && (
-                      <span className="rounded-full bg-emerald-700/12 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
+                      <span className="rounded-full border border-emerald-600/25 bg-emerald-600/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
                         Halal
                       </span>
                     )}
@@ -515,10 +532,12 @@ export function JapanDreamView({
 
                 {/* Treat Voucher Badge */}
                 {item.voucher_from && (
-                  <p className="inline-flex items-center gap-1 rounded-full border border-[#e7c3ce] bg-[#fcf1f4] px-2.5 py-0.5 text-[10.5px] font-semibold text-[#9a3f57] dark:border-[#4d3841] dark:bg-[#3a2a31] dark:text-[#f2adc0]">
-                    <Gift className="h-3 w-3" />
-                    {item.voucher_from === "ririn" ? "Ririn" : "Vinay"}:{" "}
-                    {dict.japan.voucherBadge}
+                  <p className="inline-flex items-center gap-1.5 rounded-full border border-[#e7c3ce] bg-[#fcf0f4] px-2.5 py-1 text-[10.5px] font-semibold text-[#9a3f57] dark:border-[#5a3d49] dark:bg-[#3a2a31] dark:text-[#f5b6c8]">
+                    <Gift className="h-3 w-3 shrink-0" />
+                    <span>
+                      {item.voucher_from === "ririn" ? "Ririn" : "Vinay"}:{" "}
+                      {dict.japan.voucherBadge}
+                    </span>
                   </p>
                 )}
               </div>
