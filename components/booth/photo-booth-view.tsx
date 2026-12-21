@@ -41,6 +41,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { TogetherBoothPanel } from "./together-booth-panel";
+import { PurikuraStudio } from "./purikura-studio";
 
 const SOUND_KEY = "ririn_booth_sound";
 
@@ -55,7 +56,7 @@ export function PhotoBoothView({
   const streamRef = useRef<MediaStream | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const [mode, setMode] = useState<"together" | "solo">("together");
+  const [mode, setMode] = useState<"purikura" | "together" | "solo">("purikura");
   const [soundEnabled, setSoundEnabled] = useState(true);
 
   // Solo Booth state
@@ -320,7 +321,23 @@ export function PhotoBoothView({
           </div>
 
           <div className="flex w-full items-center gap-2 sm:w-auto">
-            <div className="grid flex-1 grid-cols-2 rounded-full border border-border bg-paper-cream/70 p-1 sm:flex-none">
+            <div className="grid flex-1 grid-cols-3 rounded-full border border-border bg-paper-cream/70 p-1 sm:flex-none">
+              <button
+                type="button"
+                onClick={() => {
+                  stopCamera();
+                  setMode("purikura");
+                }}
+                className={cn(
+                  "inline-flex min-h-[34px] items-center justify-center gap-1 rounded-full px-2.5 text-[11px] font-semibold cursor-pointer transition-colors sm:px-3 sm:text-xs",
+                  mode === "purikura"
+                    ? "bg-gradient-to-r from-[#d86e88] to-[#9b72cf] text-white"
+                    : "text-muted-foreground hover:text-foreground"
+                )}
+              >
+                <Sparkles className="h-3 w-3 shrink-0" />
+                <span>Purikura</span>
+              </button>
               <button
                 type="button"
                 onClick={() => {
@@ -328,27 +345,27 @@ export function PhotoBoothView({
                   setMode("together");
                 }}
                 className={cn(
-                  "inline-flex min-h-[34px] items-center justify-center gap-1.5 rounded-full px-3 text-xs font-semibold cursor-pointer transition-colors",
+                  "inline-flex min-h-[34px] items-center justify-center gap-1 rounded-full px-2.5 text-[11px] font-semibold cursor-pointer transition-colors sm:px-3 sm:text-xs",
                   mode === "together"
                     ? "bg-espresso text-ivory"
                     : "text-muted-foreground hover:text-foreground"
                 )}
               >
-                <Users className="h-3.5 w-3.5" />
-                {dict.booth.modeTogether}
+                <Users className="h-3 w-3 shrink-0" />
+                <span>{dict.booth.modeTogether}</span>
               </button>
               <button
                 type="button"
                 onClick={() => setMode("solo")}
                 className={cn(
-                  "inline-flex min-h-[34px] items-center justify-center gap-1.5 rounded-full px-3 text-xs font-semibold cursor-pointer transition-colors",
+                  "inline-flex min-h-[34px] items-center justify-center gap-1 rounded-full px-2.5 text-[11px] font-semibold cursor-pointer transition-colors sm:px-3 sm:text-xs",
                   mode === "solo"
                     ? "bg-espresso text-ivory"
                     : "text-muted-foreground hover:text-foreground"
                 )}
               >
-                <Camera className="h-3.5 w-3.5" />
-                {dict.booth.modeSolo}
+                <Camera className="h-3 w-3 shrink-0" />
+                <span>{dict.booth.modeSolo}</span>
               </button>
             </div>
 
@@ -367,7 +384,9 @@ export function PhotoBoothView({
           </div>
         </div>
 
-        {mode === "together" ? (
+        {mode === "purikura" ? (
+          <PurikuraStudio soundEnabled={soundEnabled} />
+        ) : mode === "together" ? (
           <TogetherBoothPanel
             initialSessions={initialSharedSessions}
             soundEnabled={soundEnabled}
