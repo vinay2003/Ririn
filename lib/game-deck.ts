@@ -4,6 +4,7 @@ export interface BuiltinGameCard {
   id: string;
   kind: GameKind;
   level: GameLevel;
+  audience?: "both" | "vinay" | "ririn";
   textId: string;
   textEn: string;
 }
@@ -394,5 +395,103 @@ export const BUILTIN_GAME_DECK: BuiltinGameCard[] = [
     level: "flirty",
     textId: "Klaim 1 voucher makanan di tab Japan & Food ('Aku traktir ini nanti pas ketemu!') dan kirim pesan manisnya!",
     textEn: "Claim 1 dish treat voucher on our Japan & Food page ('On me when we meet!') and tell your partner with a smile!",
+  },
+  // ── FOR HIM (VINAY · BOYFRIEND / HUSBAND · NON-EXPLICIT) ──────────────────
+  {
+    id: "vt1",
+    kind: "truth",
+    level: "sweet",
+    audience: "vinay",
+    textId: "Momen apa waktu Ririn senyum di vcall yang bikin kamu langsung salah tingkah sampai lupa mau ngomong apa?",
+    textEn: "What moment when Ririn smiled on video call left you completely flustered and speechless?",
+  },
+  {
+    id: "vt2",
+    kind: "truth",
+    level: "deep",
+    audience: "vinay",
+    textId: "Tanggung jawab kecil apa sebagai suami yang paling pengen kamu buktikan ke Ririn setiap hari?",
+    textEn: "What small everyday promise as a husband matters most for you to keep proving to Ririn?",
+  },
+  {
+    id: "vt3",
+    kind: "truth",
+    level: "flirty",
+    audience: "vinay",
+    textId: "Gaya bicara atau tawa Ririn yang mana yang paling cepat bikin hatimu meleleh waktu telepon malam?",
+    textEn: "Which tone in Ririn's voice or laugh melts your heart fastest on late-night calls?",
+  },
+  {
+    id: "vd1",
+    kind: "dare",
+    level: "sweet",
+    audience: "vinay",
+    textId: "Panggil Ririn 'istriku tersayang' lalu sebutkan 3 alasan kamu bangga banget punya dia hari ini.",
+    textEn: "Call Ririn your beloved wife and name 3 things you're proud of about her today.",
+  },
+  {
+    id: "vd2",
+    kind: "dare",
+    level: "deep",
+    audience: "vinay",
+    textId: "Kirim pesan suara tenang 15 detik meyakinkan Ririn bahwa kamu nggak bakal buru-buruin dia dan selalu ada.",
+    textEn: "Send a calm 15-second voice note reminding Ririn there's zero rush and you're steady right beside her.",
+  },
+  {
+    id: "vd3",
+    kind: "dare",
+    level: "flirty",
+    audience: "vinay",
+    textId: "Berikan rayuan puitis 2 kalimat paling romantis khusus untuk bikin Ririn tersenyum malu malam ini!",
+    textEn: "Deliver your sweetest 2-sentence romantic line just to make Ririn smile and blush tonight!",
+  },
+  // ── FOR HER (RIRIN · GIRLFRIEND / WIFE · NON-EXPLICIT) ────────────────────
+  {
+    id: "rt1",
+    kind: "truth",
+    level: "sweet",
+    audience: "ririn",
+    textId: "Kapan terakhir kali Vinay bikin kamu ketawa pelan pas hari kamu lagi capek banget?",
+    textEn: "When was the last time Vinay made you softly laugh on an exhausting day?",
+  },
+  {
+    id: "rt2",
+    kind: "truth",
+    level: "deep",
+    audience: "ririn",
+    textId: "Hal kecil apa dari sikap Vinay yang paling bikin kamu ngerasa bener-bener dihargai dan didengarkan?",
+    textEn: "What small thing Vinay does makes you feel the most respected and truly heard?",
+  },
+  {
+    id: "rt3",
+    kind: "truth",
+    level: "flirty",
+    audience: "ririn",
+    textId: "Kalau Vinay lagi di sebelahmu sekarang sambil natap kamu hangat, kamu pengen dia pegang tanganmu atau peluk dulu?",
+    textEn: "If Vinay were right beside you gazing warmly at you right now, would you reach for his hand or a tight hug first?",
+  },
+  {
+    id: "rd1",
+    kind: "dare",
+    level: "sweet",
+    audience: "ririn",
+    textId: "Kasih Vinay 1 julukan lucu baru untuk minggu ini dan sebutkan alasannya sambil senyum!",
+    textEn: "Give Vinay a cute new nickname for this week and share the reason with a smile!",
+  },
+  {
+    id: "rd2",
+    kind: "dare",
+    level: "deep",
+    audience: "ririn",
+    textId: "Ceritakan 1 tempat di Jepang yang paling bikin kamu semangat kalau suatu hari Vinay ajak ke sana berdua.",
+    textEn: "Share the one corner of Japan that excites your heart most when you picture Vinay taking you there.",
+  },
+  {
+    id: "rd3",
+    kind: "dare",
+    level: "flirty",
+    audience: "ririn",
+    textId: "Kirim 1 selfie senyum manis atau voice note 'I miss you, suamiku' (boleh skip santai kalau lagi malu 💛).",
+    textEn: "Send a sweet smiling selfie or a soft 'I miss you, my husband' voice note (always safe to skip 💛).",
   },
 ];

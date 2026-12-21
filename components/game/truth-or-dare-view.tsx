@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { RealtimeChannel } from "@supabase/supabase-js";
 import {
   Check,
   Copy,
@@ -18,11 +19,14 @@ import {
   Sparkles,
   Timer,
   Trash2,
+  Users,
   Volume2,
   VolumeX,
 } from "lucide-react";
 import { toast } from "sonner";
+import { createClient } from "@/lib/supabase/client";
 import { BUILTIN_GAME_DECK } from "@/lib/game-deck";
+import { SpinWheel } from "./spin-wheel";
 import type { GameHistoryRow, GameKind, GameLevel, GamePromptRow } from "@/lib/types";
 import {
   addGamePromptAction,
@@ -52,6 +56,7 @@ interface ActiveCard {
   id: string;
   kind: GameKind;
   level: GameLevel;
+  audience?: "both" | "vinay" | "ririn";
   text: string;
   isCustom: boolean;
 }
@@ -142,6 +147,61 @@ export function TruthOrDareView({
 
   const spinTimerRef = useRef<number | null>(null);
   const burstTimerRef = useRef<number | null>(null);
+  const channelRef = useRef<RealtimeChannel | null>(null);
+  const [partnerOnline, setPartnerOnline] = useState(false);
+  const [externalSpin, setExternalSpin] = useState<{
+    id: number;
+    result: GameKind;
+  } | null>(null);
+
+  // Realtime Presence & live sync so both see when they're online together!
+  useEffect(() => {
+    const supabase = createClient();
+    const channel = supabase.channel("untuk-ririn-play-room", {
+      config: {
+        presence: { key: currentPerson },
+        broadcast: { self: false },
+      },
+    });
+    channelRef.current = channel;
+
+    channel
+      .on("presence", { event: "sync" }, () => {
+        const state = channel.presenceState();
+        const otherKey = currentPerson === "vinay" ? "ririn" : "vinay";
+        setPartnerOnline(Boolean(state[otherKey]?.length));
+      })
+      .on("broadcast", { event: "spin" }, ({ payload }) => {
+        const p = payload as { id?: number; result?: GameKind };
+        if (p?.id && p?.result) {
+          setExternalSpin({ id: p.id, result: p.result });
+        }
+      })
+      .on("broadcast", { event: "card" }, ({ payload }) => {
+        const p = payload as { card?: ActiveCard; turn?: "vinay" | "ririn" };
+        if (p?.turn) setTurnPerson(p.turn);
+        if (p?.card) {
+          setTimerLeft(null);
+          setRoundNote("");
+          setActiveCard(p.card);
+          setFlipKey((k) => k + 1);
+        }
+      })
+      .on("broadcast", { event: "turn" }, ({ payload }) => {
+        const p = payload as { turn?: "vinay" | "ririn" };
+        if (p?.turn) setTurnPerson(p.turn);
+      })
+      .subscribe(async (subStatus) => {
+        if (subStatus === "SUBSCRIBED") {
+          await channel.track({ online_at: new Date().toISOString() });
+        }
+      });
+
+    return () => {
+      void channel.unsubscribe();
+      channelRef.current = null;
+    };
+  }, [currentPerson]);
 
   // Load saved sound preference once
   useEffect(() => {
@@ -213,6 +273,7 @@ export function TruthOrDareView({
       id: c.id,
       kind: c.kind,
       level: c.level,
+      audience: c.audience ?? "both",
       text: lang === "en" ? c.textEn : c.textId,
       isCustom: false,
     }));
@@ -220,6 +281,7 @@ export function TruthOrDareView({
       id: c.id,
       kind: c.kind,
       level: c.level,
+      audience: "both",
       text: lang === "en" ? c.text_en || c.text_id : c.text_id,
       isCustom: true,
     }));
@@ -263,7 +325,11 @@ export function TruthOrDareView({
   );
 
   const pickAndShow = useCallback(
-    (kindChoice: GameKind | "random", levelOverride?: GameLevel) => {
+    (
+      kindChoice: GameKind | "random",
+      levelOverride?: GameLevel,
+      broadcast = true
+    ) => {
       const targetLevel = levelOverride ?? level;
       const desiredKind: GameKind =
         kindChoice === "random"
@@ -273,7 +339,10 @@ export function TruthOrDareView({
           : kindChoice;
 
       const matching = combinedDeck.filter(
-        (c) => c.level === targetLevel && c.kind === desiredKind
+        (c) =>
+          c.level === targetLevel &&
+          c.kind === desiredKind &&
+          (!c.audience || c.audience === "both" || c.audience === turnPerson)
       );
       const pool =
         matching.length > 0
@@ -300,8 +369,15 @@ export function TruthOrDareView({
       setActiveCard(picked);
       setFlipKey((k) => k + 1);
       if (soundEnabled) playSoftChime("flip");
+      if (broadcast && channelRef.current) {
+        void channelRef.current.send({
+          type: "broadcast",
+          event: "card",
+          payload: { card: picked, turn: turnPerson },
+        });
+      }
     },
-    [activeCard?.id, combinedDeck, level, soundEnabled, usedIds]
+    [activeCard?.id, combinedDeck, level, soundEnabled, turnPerson, usedIds]
   );
 
   const drawCard = useCallback(
@@ -609,7 +685,17 @@ export function TruthOrDareView({
             <button
               type="button"
               onClick={() =>
-                setTurnPerson((prev) => (prev === "vinay" ? "ririn" : "vinay"))
+                setTurnPerson((prev) => {
+                  const next = prev === "vinay" ? "ririn" : "vinay";
+                  if (channelRef.current) {
+                    void channelRef.current.send({
+                      type: "broadcast",
+                      event: "turn",
+                      payload: { turn: next },
+                    });
+                  }
+                  return next;
+                })
               }
               className="shrink-0 rounded-full border border-border bg-paper px-3 py-1.5 text-[11px] font-medium text-foreground hover:bg-card cursor-pointer"
             >
@@ -648,11 +734,30 @@ export function TruthOrDareView({
           </div>
         </div>
 
-        {/* Consent reminder + Deck progress bar */}
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between rounded-2xl border border-amber-gold/35 bg-amber-gold/10 px-3.5 py-2">
-          <p className="text-xs leading-relaxed text-foreground">
-            {dict.game.consentBanner}
-          </p>
+        {/* Consent reminder + Live Online Together Presence + Deck progress */}
+        <div className="flex flex-col gap-2 rounded-2xl border border-amber-gold/35 bg-amber-gold/10 px-3.5 py-2.5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-wrap items-center gap-2">
+            <span
+              className={cn(
+                "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[10.5px] font-semibold",
+                partnerOnline
+                  ? "border-emerald-600/35 bg-emerald-600/15 text-emerald-700 dark:text-emerald-300"
+                  : "border-border bg-paper text-muted-foreground"
+              )}
+            >
+              <Users className="h-3 w-3" />
+              {partnerOnline
+                ? lang === "id"
+                  ? "Berdua Online 💛"
+                  : "Both Online 💛"
+                : lang === "id"
+                ? `Menunggu ${currentPerson === "ririn" ? "Vinay" : "Ririn"}...`
+                : `Waiting for ${currentPerson === "ririn" ? "Vinay" : "Ririn"}...`}
+            </span>
+            <p className="text-xs leading-relaxed text-foreground">
+              {dict.game.consentBanner}
+            </p>
+          </div>
           <div className="flex shrink-0 items-center gap-2 text-[10.5px] font-medium text-muted-foreground">
             <span className="tabular-nums">
               {dict.game.deckProgress}: {seenInLevel}/{levelCards.length}
@@ -864,14 +969,28 @@ export function TruthOrDareView({
                 </>
               ) : (
                 <div className="my-auto flex flex-col items-center text-center">
-                  <span className="text-4xl">
-                    {level === "flirty" ? "🔥" : level === "deep" ? "🌙" : "💛"}
-                  </span>
-                  <h2 className="mt-3 font-serif text-2xl font-semibold text-foreground">
+                  <SpinWheel
+                    externalSpin={externalSpin}
+                    labelTruth={dict.game.pickTruth.toUpperCase()}
+                    labelDare={dict.game.pickDare.toUpperCase()}
+                    onSpinStart={(result) => {
+                      if (channelRef.current) {
+                        void channelRef.current.send({
+                          type: "broadcast",
+                          event: "spin",
+                          payload: { id: Date.now(), result },
+                        });
+                      }
+                    }}
+                    onLand={(result) => pickAndShow(result, level, true)}
+                  />
+                  <h2 className="mt-3 font-serif text-xl font-semibold text-foreground">
                     {dict.game.emptyCardTitle}
                   </h2>
-                  <p className="mt-1.5 max-w-sm text-sm text-muted-foreground">
-                    {dict.game.emptyCardDesc}
+                  <p className="mt-1 max-w-sm text-xs text-muted-foreground">
+                    {lang === "id"
+                      ? `Putar roda untuk menentukan giliran ${turnName} — Truth atau Dare!`
+                      : `Tap SPIN to decide ${turnName}'s turn — Truth or Dare!`}
                   </p>
                   <div className="mt-4 flex flex-wrap justify-center gap-1.5">
                     <button
