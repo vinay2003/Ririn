@@ -394,6 +394,9 @@ export function PurikuraStudio({
               Save to Gallery
             </Button>
           </div>
+          <p className="text-center text-[10.5px] text-muted-foreground">
+            Saved photos stay safe in Gallery forever · Download anytime 💛
+          </p>
         </div>
 
         {/* RIGHT PANEL */}

@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Image as ImageIcon, Loader2, Pencil, Plus, Trash2 } from "lucide-react";
+import { Download, Image as ImageIcon, Loader2, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { useLanguage } from "@/lib/i18n/context";
 import type {
@@ -16,7 +16,7 @@ import {
   togglePhotoReactionAction,
   updatePhotoAction,
 } from "@/lib/actions/photos";
-import { cn, formatFriendlyDate } from "@/lib/utils";
+import { cn, downloadSignedPhoto, formatFriendlyDate } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -43,7 +43,9 @@ export function GalleryView({ initialPhotos }: { initialPhotos: SignedPhoto[] })
   const router = useRouter();
   const { lang, dict } = useLanguage();
   const [photos, setPhotos] = useState<SignedPhoto[]>(initialPhotos);
-  const [filter, setFilter] = useState<"all" | "milestones">("all");
+  const [filter, setFilter] = useState<"all" | "recent7" | "milestones">("all");
+  const [downloadingId, setDownloadingId] = useState<string | null>(null);
+  const [nowMs] = useState<number>(() => Date.now());
   const [uploadOpen, setUploadOpen] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
@@ -56,10 +58,30 @@ export function GalleryView({ initialPhotos }: { initialPhotos: SignedPhoto[] })
   const [deleteTarget, setDeleteTarget] = useState<SignedPhoto | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
+  const sevenDaysAgoMs = nowMs - 7 * 24 * 60 * 60 * 1000;
+  const recentPhotos = photos.filter((p) => {
+    const ts = Date.parse(p.created_at);
+    return Number.isFinite(ts) && ts >= sevenDaysAgoMs;
+  });
+
   const visiblePhotos =
     filter === "milestones"
       ? photos.filter((p) => Boolean(p.milestone_key))
+      : filter === "recent7"
+      ? recentPhotos
       : photos;
+
+  const handleCardDownload = async (photo: SignedPhoto) => {
+    if (!photo.signedUrl || downloadingId) return;
+    setDownloadingId(photo.id);
+    const ok = await downloadSignedPhoto(
+      photo.signedUrl,
+      photo.caption || `untuk-ririn-${photo.taken_on ?? "photo"}`
+    );
+    setDownloadingId(null);
+    if (ok) toast.success("Photo downloaded 💛");
+    else toast.error(dict.common.errorGeneric);
+  };
 
   const openEdit = (photo: SignedPhoto) => {
     setEditTarget(photo);
@@ -183,7 +205,7 @@ export function GalleryView({ initialPhotos }: { initialPhotos: SignedPhoto[] })
 
         {/* Filters */}
         {photos.length > 0 && (
-          <div className="mt-5 flex items-center gap-2">
+          <div className="mt-5 flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => setFilter("all")}
@@ -195,6 +217,18 @@ export function GalleryView({ initialPhotos }: { initialPhotos: SignedPhoto[] })
               )}
             >
               {dict.gallery.filterAll} ({photos.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setFilter("recent7")}
+              className={cn(
+                "inline-flex min-h-[38px] items-center rounded-full border px-4 text-xs font-medium transition-colors cursor-pointer",
+                filter === "recent7"
+                  ? "border-amber-gold bg-espresso text-ivory"
+                  : "border-border bg-paper text-muted-foreground hover:bg-card"
+              )}
+            >
+              Last 7 Days ({recentPhotos.length})
             </button>
             <button
               type="button"
@@ -294,6 +328,20 @@ export function GalleryView({ initialPhotos }: { initialPhotos: SignedPhoto[] })
                       </div>
 
                       <div className="flex shrink-0 items-center">
+                        <button
+                          type="button"
+                          onClick={() => void handleCardDownload(photo)}
+                          disabled={downloadingId === photo.id}
+                          aria-label="Download photo"
+                          title="Download photo"
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground hover:bg-card hover:text-amber-gold cursor-pointer disabled:opacity-50"
+                        >
+                          {downloadingId === photo.id ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <Download className="h-3.5 w-3.5" />
+                          )}
+                        </button>
                         <button
                           type="button"
                           onClick={() => openEdit(photo)}

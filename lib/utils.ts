@@ -24,3 +24,35 @@ export function todayIsoDate(): string {
   const d = String(now.getDate()).padStart(2, "0");
   return `${y}-${m}-${d}`;
 }
+
+export async function downloadSignedPhoto(
+  url: string,
+  filenameHint = "untuk-ririn-memory"
+): Promise<boolean> {
+  try {
+    const res = await fetch(url);
+    if (!res.ok) return false;
+    const blob = await res.blob();
+    const ext = blob.type.includes("png")
+      ? "png"
+      : blob.type.includes("webp")
+      ? "webp"
+      : "jpg";
+    const safeName = filenameHint
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 48);
+    const objectUrl = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = objectUrl;
+    a.download = `${safeName || "untuk-ririn-memory"}.${ext}`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1500);
+    return true;
+  } catch {
+    return false;
+  }
+}

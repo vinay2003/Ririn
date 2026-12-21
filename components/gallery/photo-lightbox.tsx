@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import {
   ChevronLeft,
   ChevronRight,
+  Download,
   Loader2,
   MessageCircle,
   Send,
@@ -26,7 +27,7 @@ import {
 import { useLanguage } from "@/lib/i18n/context";
 import { useAvatars, useCurrentPerson } from "@/components/avatar-context";
 import { formatRelativeAge } from "@/lib/geo";
-import { cn, formatFriendlyDate } from "@/lib/utils";
+import { cn, downloadSignedPhoto, formatFriendlyDate } from "@/lib/utils";
 import { AuthorAvatarBadge } from "./photo-reactions-bar";
 
 interface PhotoLightboxProps {
@@ -58,6 +59,7 @@ export function PhotoLightbox({
   const [commentText, setCommentText] = useState("");
   const [commentError, setCommentError] = useState<string | null>(null);
   const [isSending, setIsSending] = useState(false);
+  const [isDownloading, setIsDownloading] = useState(false);
   const [deletingCommentId, setDeletingCommentId] = useState<string | null>(null);
   const [isInputFocused, setIsInputFocused] = useState(false);
   const [vvBox, setVvBox] = useState<{ top: number; height: number } | null>(null);
@@ -243,6 +245,18 @@ export function PhotoLightbox({
     toast.success(dict.gallery.commentDeleted);
   };
 
+  const handleDownload = async () => {
+    if (!activePhoto.signedUrl || isDownloading) return;
+    setIsDownloading(true);
+    const ok = await downloadSignedPhoto(
+      activePhoto.signedUrl,
+      activePhoto.caption || `untuk-ririn-${activePhoto.taken_on ?? "photo"}`
+    );
+    setIsDownloading(false);
+    if (ok) toast.success("Photo downloaded 💛");
+    else toast.error(dict.common.errorGeneric);
+  };
+
   const groupedReactions = new Map<string, PhotoReaction[]>();
   for (const r of reactions) {
     const list = groupedReactions.get(r.emoji) ?? [];
@@ -309,14 +323,30 @@ export function PhotoLightbox({
             </span>
           )}
 
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={dict.common.close}
-            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-ivory/12 text-ivory transition-colors hover:bg-ivory/25 cursor-pointer lg:hidden"
-          >
-            <X className="h-5 w-5" />
-          </button>
+          <div className="flex items-center gap-2 lg:hidden">
+            <button
+              type="button"
+              onClick={() => void handleDownload()}
+              disabled={isDownloading}
+              aria-label="Download photo"
+              title="Download photo"
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-ivory/12 text-ivory transition-colors hover:bg-ivory/25 cursor-pointer disabled:opacity-50"
+            >
+              {isDownloading ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Download className="h-4 w-4" />
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label={dict.common.close}
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-ivory/12 text-ivory transition-colors hover:bg-ivory/25 cursor-pointer"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
         </div>
 
         {!isKeyboardOpen && (
@@ -394,14 +424,30 @@ export function PhotoLightbox({
                 </p>
               )}
             </div>
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label={dict.common.close}
-              className="hidden lg:inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border bg-card text-muted-foreground hover:text-foreground cursor-pointer"
-            >
-              <X className="h-4 w-4" />
-            </button>
+            <div className="hidden lg:flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => void handleDownload()}
+                disabled={isDownloading}
+                aria-label="Download photo"
+                title="Download photo"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-border bg-card text-muted-foreground hover:text-foreground cursor-pointer disabled:opacity-50"
+              >
+                {isDownloading ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Download className="h-4 w-4" />
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label={dict.common.close}
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-border bg-card text-muted-foreground hover:text-foreground cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
           </div>
         )}
 
