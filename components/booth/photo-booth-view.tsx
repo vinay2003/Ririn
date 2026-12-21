@@ -14,6 +14,7 @@ import {
   Sparkles,
   Upload,
   Users,
+  Video,
   Volume2,
   VolumeX,
 } from "lucide-react";
@@ -42,6 +43,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { TogetherBoothPanel } from "./together-booth-panel";
 import { PurikuraStudio } from "./purikura-studio";
+import { LiveCallBooth } from "./live-call-booth";
 
 const SOUND_KEY = "ririn_booth_sound";
 
@@ -58,7 +60,9 @@ export function PhotoBoothView({
   const streamRef = useRef<MediaStream | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const [mode, setMode] = useState<"purikura" | "together" | "solo">("purikura");
+  const [mode, setMode] = useState<"live" | "purikura" | "together" | "solo">(
+    "purikura"
+  );
   const [soundEnabled, setSoundEnabled] = useState(true);
 
   // Solo Booth state
@@ -323,7 +327,23 @@ export function PhotoBoothView({
           </div>
 
           <div className="flex w-full items-center gap-2 sm:w-auto">
-            <div className="grid flex-1 grid-cols-3 rounded-full border border-border bg-paper-cream/70 p-1 sm:flex-none">
+            <div className="no-scrollbar flex flex-1 items-center gap-1 overflow-x-auto rounded-full border border-border bg-paper-cream/70 p-1 sm:flex-none">
+              <button
+                type="button"
+                onClick={() => {
+                  stopCamera();
+                  setMode("live");
+                }}
+                className={cn(
+                  "inline-flex min-h-[34px] shrink-0 items-center justify-center gap-1 rounded-full px-2.5 text-[11px] font-semibold cursor-pointer transition-colors sm:px-3 sm:text-xs",
+                  mode === "live"
+                    ? "bg-emerald-600 text-white"
+                    : "text-muted-foreground hover:text-foreground"
+                )}
+              >
+                <Video className="h-3 w-3 shrink-0" />
+                <span>Live Call</span>
+              </button>
               <button
                 type="button"
                 onClick={() => {
@@ -331,7 +351,7 @@ export function PhotoBoothView({
                   setMode("purikura");
                 }}
                 className={cn(
-                  "inline-flex min-h-[34px] items-center justify-center gap-1 rounded-full px-2.5 text-[11px] font-semibold cursor-pointer transition-colors sm:px-3 sm:text-xs",
+                  "inline-flex min-h-[34px] shrink-0 items-center justify-center gap-1 rounded-full px-2.5 text-[11px] font-semibold cursor-pointer transition-colors sm:px-3 sm:text-xs",
                   mode === "purikura"
                     ? "bg-gradient-to-r from-[#d86e88] to-[#9b72cf] text-white"
                     : "text-muted-foreground hover:text-foreground"
@@ -347,7 +367,7 @@ export function PhotoBoothView({
                   setMode("together");
                 }}
                 className={cn(
-                  "inline-flex min-h-[34px] items-center justify-center gap-1 rounded-full px-2.5 text-[11px] font-semibold cursor-pointer transition-colors sm:px-3 sm:text-xs",
+                  "inline-flex min-h-[34px] shrink-0 items-center justify-center gap-1 rounded-full px-2.5 text-[11px] font-semibold cursor-pointer transition-colors sm:px-3 sm:text-xs",
                   mode === "together"
                     ? "bg-espresso text-ivory"
                     : "text-muted-foreground hover:text-foreground"
@@ -360,7 +380,7 @@ export function PhotoBoothView({
                 type="button"
                 onClick={() => setMode("solo")}
                 className={cn(
-                  "inline-flex min-h-[34px] items-center justify-center gap-1 rounded-full px-2.5 text-[11px] font-semibold cursor-pointer transition-colors sm:px-3 sm:text-xs",
+                  "inline-flex min-h-[34px] shrink-0 items-center justify-center gap-1 rounded-full px-2.5 text-[11px] font-semibold cursor-pointer transition-colors sm:px-3 sm:text-xs",
                   mode === "solo"
                     ? "bg-espresso text-ivory"
                     : "text-muted-foreground hover:text-foreground"
@@ -386,7 +406,9 @@ export function PhotoBoothView({
           </div>
         </div>
 
-        {mode === "purikura" ? (
+        {mode === "live" ? (
+          <LiveCallBooth soundEnabled={soundEnabled} />
+        ) : mode === "purikura" ? (
           <PurikuraStudio
             soundEnabled={soundEnabled}
             galleryPhotos={galleryPhotos}
