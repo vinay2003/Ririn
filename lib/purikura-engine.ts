@@ -542,55 +542,59 @@ function renderPersonLayer({
   ctx.drawImage(photo.img, -drawW / 2, -drawH / 2, drawW, drawH);
   ctx.filter = "none";
 
-  // Soft beauty glow / pastel tint overlay
+  // Soft beauty glow / pastel tint overlay centered on the portrait frame
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
   if (filterTint) {
     ctx.fillStyle = filterTint;
-    ctx.fillRect(-drawW, -drawH, drawW * 2, drawH * 2);
+    ctx.fillRect(0, 0, off.width, off.height);
   }
 
   // Gentle studio edge glow so lighting between two different countries feels closer
   const lumGrad = ctx.createRadialGradient(
-    0,
-    -off.height * 0.1,
-    off.width * 0.15,
-    0,
-    0,
-    Math.max(off.width, off.height) * 0.85
+    off.width / 2,
+    off.height * 0.38,
+    off.width * 0.16,
+    off.width / 2,
+    off.height / 2,
+    Math.max(off.width, off.height) * 0.78
   );
   lumGrad.addColorStop(0, "rgba(255,248,250,0.06)");
-  lumGrad.addColorStop(1, "rgba(45,25,40,0.12)");
+  lumGrad.addColorStop(1, "rgba(45,25,40,0.11)");
   ctx.fillStyle = lumGrad;
-  ctx.fillRect(-drawW, -drawH, drawW * 2, drawH * 2);
+  ctx.fillRect(0, 0, off.width, off.height);
   ctx.restore();
 
-  // Optional inner seam feathering so both portraits blend naturally into the shared booth
-  if (featherRatio > 0.02) {
+  // Inner seam feathering ONLY on blended poses (uses destination-out so the entire face stays 100% sharp!)
+  if (featherRatio > 0.14) {
     const fadeW = off.width * featherRatio;
     const maskGrad =
       side === "left"
         ? ctx.createLinearGradient(off.width - fadeW, 0, off.width, 0)
         : ctx.createLinearGradient(0, 0, fadeW, 0);
     if (side === "left") {
-      maskGrad.addColorStop(0, "rgba(0,0,0,1)");
-      maskGrad.addColorStop(0.65, "rgba(0,0,0,0.82)");
-      maskGrad.addColorStop(1, "rgba(0,0,0,0)");
-    } else {
+      // Alpha 0 = keep fully opaque; Alpha 1 = fade softly into backdrop at the inner right edge
       maskGrad.addColorStop(0, "rgba(0,0,0,0)");
-      maskGrad.addColorStop(0.35, "rgba(0,0,0,0.82)");
-      maskGrad.addColorStop(1, "rgba(0,0,0,1)");
+      maskGrad.addColorStop(0.55, "rgba(0,0,0,0.22)");
+      maskGrad.addColorStop(1, "rgba(0,0,0,0.92)");
+    } else {
+      // Alpha 1 = fade softly at the inner left edge; Alpha 0 = keep rest fully opaque
+      maskGrad.addColorStop(0, "rgba(0,0,0,0.92)");
+      maskGrad.addColorStop(0.45, "rgba(0,0,0,0.22)");
+      maskGrad.addColorStop(1, "rgba(0,0,0,0)");
     }
     ctx.save();
-    ctx.globalCompositeOperation = "destination-in";
+    ctx.globalCompositeOperation = "destination-out";
     ctx.fillStyle = maskGrad;
     ctx.fillRect(side === "left" ? off.width - fadeW : 0, 0, fadeW, off.height);
     ctx.restore();
   }
 
+  // Crisp Purikura white border on framed arcade poses
   if (frameStroke && featherRatio <= 0.14) {
     ctx.save();
     roundedRectPath(ctx, 2, 2, off.width - 4, off.height - 4, cornerRadius);
     ctx.strokeStyle = frameStroke;
-    ctx.lineWidth = Math.max(4, off.width * 0.014);
+    ctx.lineWidth = Math.max(4, off.width * 0.015);
     ctx.stroke();
     ctx.restore();
   }
