@@ -11,8 +11,8 @@ export interface BuiltinGameCard {
 
 /**
  * Curated bilingual Truth or Dare deck for a long-distance married couple (Vinay & Ririn).
- * Every "flirty" (18+ married-couple) prompt stays romantic, playful, tasteful, and
- * 100% pressure-free — either partner can skip anytime with zero guilt.
+ * Includes sweet, deep, flirty and adult (18+) cards.
+ * All adult cards remain optional — either partner can skip anytime with zero guilt.
  */
 export const BUILTIN_GAME_DECK: BuiltinGameCard[] = [
   // ── SWEET & SOFT · TRUTH ─────────────────────────────────────────────────
@@ -51,6 +51,35 @@ export const BUILTIN_GAME_DECK: BuiltinGameCard[] = [
     textId: "Kebiasaan lucu aku apa yang menurutmu paling bikin salah tingkah?",
     textEn: "What silly habit of mine makes you laugh or blush the most?",
   },
+  {
+    id: "st6",
+    kind: "truth",
+    level: "sweet",
+    textId: "Emoji apa yang kalau muncul dari pasanganmu langsung bikin mood kamu naik 100%?",
+    textEn: "Which emoji from your partner instantly lifts your whole mood?",
+  },
+  {
+    id: "st7",
+    kind: "truth",
+    level: "sweet",
+    textId: "Kalau kita punya 1 hari tanpa kerja dan tanpa HP sama sekali, kita ngapain bareng?",
+    textEn: "If we had one full day with zero work and zero phones, how would we spend it together?",
+  },
+  {
+    id: "st8",
+    kind: "truth",
+    level: "sweet",
+    textId: "Kota mana di Jepang yang paling pertama ingin kamu datangi bareng aku, dan jajanan apa yang wajib kita coba di sana?",
+    textEn: "Which city in Japan do you want to visit with me first, and what dish must we try there?",
+  },
+  {
+    id: "st9",
+    kind: "truth",
+    level: "sweet",
+    textId: "Kalau aku lagi suapin kamu 1 makanan baru sekarang, kamu pengen makanan Jepang, Indonesia, atau India?",
+    textEn: "If I could feed you one new dish right now, would you pick Japanese, Indonesian, or Indian?",
+  },
+
   // ── SWEET & SOFT · DARE ──────────────────────────────────────────────────
   {
     id: "sd1",
@@ -86,6 +115,27 @@ export const BUILTIN_GAME_DECK: BuiltinGameCard[] = [
     level: "sweet",
     textId: "Kasih 1 judul lagu untuk kita putar bareng malam ini dan tambahkan ke Playlist Diary.",
     textEn: "Pick one song for us tonight and add it to our Diary Playlist.",
+  },
+  {
+    id: "sd6",
+    kind: "dare",
+    level: "sweet",
+    textId: "Lakukan 'peluk jauh' lewat kamera selama 10 detik sambil memejamkan mata bareng.",
+    textEn: "Give a 'long-distance hug' to the camera for 10 seconds with both eyes closed together.",
+  },
+  {
+    id: "sd7",
+    kind: "dare",
+    level: "sweet",
+    textId: "Ceritakan 1 momen kocak atau salah tingkahku selama 20 detik tanpa berhenti!",
+    textEn: "Talk for 20 seconds straight about the funniest or most flustered moment I ever had!",
+  },
+  {
+    id: "sd8",
+    kind: "dare",
+    level: "sweet",
+    textId: "Buka tab Japan & Food lalu tambahkan 1 makanan yang lagi pengen banget kamu coba bulan ini!",
+    textEn: "Open our Japan & Food page and add 1 dish you're craving to try together!",
   },
 
   // ── DEEP & HONEST · TRUTH ────────────────────────────────────────────────
@@ -124,6 +174,28 @@ export const BUILTIN_GAME_DECK: BuiltinGameCard[] = [
     textId: "Hal apa yang paling kamu banggakan dari perjuangan kita selama ini?",
     textEn: "What are you proudest of about how we've shown up for each other so far?",
   },
+  {
+    id: "dt6",
+    kind: "truth",
+    level: "deep",
+    textId: "Saat kamu capek banget ngurus hari yang berat, dukungan bentuk apa yang paling bikin hatimu lega?",
+    textEn: "After an exhausting day, what kind of support makes your shoulders relax the most?",
+  },
+  {
+    id: "dt7",
+    kind: "truth",
+    level: "deep",
+    textId: "Tradisi kecil tahunan apa yang paling ingin kita bangun setelah akhirnya tinggal satu atap?",
+    textEn: "What small yearly tradition do you want us to start once we're finally under the same roof?",
+  },
+  {
+    id: "dt8",
+    kind: "truth",
+    level: "deep",
+    textId: "Suasana malam di Jepang yang paling bikin kamu terharu kalau suatu hari benar-benar berdiri di sana bersamaku?",
+    textEn: "What quiet evening scene in Japan do you dream of standing in beside me someday?",
+  },
+
   // ── DEEP & HONEST · DARE ─────────────────────────────────────────────────
   {
     id: "dd1",
@@ -153,8 +225,15 @@ export const BUILTIN_GAME_DECK: BuiltinGameCard[] = [
     textId: "Buka bagian 'Buka Saat Kamu Butuh Tenang' dan ceritakan tab mana yang paling sering kamu butuhkan.",
     textEn: "Share which 'Open When You Need Calm' note you relate to most, and why.",
   },
+  {
+    id: "dd5",
+    kind: "dare",
+    level: "deep",
+    textId: "Tulis 1 kalimat doa/harapan buat kita berdua untuk bulan depan di Diary atau komentar.",
+    textEn: "Write one short prayer or wish for the two of us for next month in our Diary.",
+  },
 
-  // ── FLIRTY & ROMANTIC (18+ MARRIED COUPLE · CONSENSUAL) · TRUTH ──────────
+  // ── FLIRTY & ROMANTIC (18+) · TRUTH ──────────────────────────────────────
   {
     id: "ft1",
     kind: "truth",
@@ -204,7 +283,36 @@ export const BUILTIN_GAME_DECK: BuiltinGameCard[] = [
     textId: "Pakaian atau aroma apa dari pasanganmu yang diam-diam paling bikin kamu terpesona?",
     textEn: "What outfit or scent on your partner instantly turns your head?",
   },
-  // ── FLIRTY & ROMANTIC (18+ MARRIED COUPLE · CONSENSUAL) · DARE ───────────
+  {
+    id: "ft8",
+    kind: "truth",
+    level: "flirty",
+    textId: "Kalau malam ini kita satu kasur dan nggak ada jarak, tanganmu mau di mana dulu — peluk pinggang, genggam tangan, atau elus rambut?",
+    textEn: "If there were zero distance tonight and we were right beside each other, what would you reach for first — holding hands, pulling me close, or playing with my hair?",
+  },
+  {
+    id: "ft9",
+    kind: "truth",
+    level: "flirty",
+    textId: "Apa kode rahasia atau kalimat manis yang diam-diam langsung bikin kamu pengen di-manjain malam itu?",
+    textEn: "What sweet secret phrase instantly puts you in a clingy, romantic mood?",
+  },
+  {
+    id: "ft10",
+    kind: "truth",
+    level: "flirty",
+    textId: "Pagi pertama kita bangun bareng nanti: mau pelukan lama sambil males-malesan 15 menit dulu atau langsung cium pagi?",
+    textEn: "On our very first morning waking up together: 15 minutes of sleepy cuddles first, or an immediate good-morning kiss?",
+  },
+  {
+    id: "ft11",
+    kind: "truth",
+    level: "flirty",
+    textId: "Malam kencan di Kyoto sambil jalan pelan pakai jaket hangat — kamu mau aku rangkul bahumu atau genggam tanganmu di saku jaket?",
+    textEn: "On a chilly evening walk in Kyoto — would you rather have my arm around your shoulder or hold hands inside my coat pocket?",
+  },
+
+  // ── FLIRTY & ROMANTIC · DARE ─────────────────────────────────────────────
   {
     id: "fd1",
     kind: "dare",
@@ -254,77 +362,6 @@ export const BUILTIN_GAME_DECK: BuiltinGameCard[] = [
     textId: "Kirim 1 voice note 'Good night, kiss from afar' dengan nada paling hangat yang pernah kamu ucapkan.",
     textEn: "Send a soft 'good night, kiss from afar' voice note in the warmest voice you have.",
   },
-  // ── EXTRA LONG-DISTANCE & MARRIED COUPLE CARDS ───────────────────────────
-  {
-    id: "st6",
-    kind: "truth",
-    level: "sweet",
-    textId: "Emoji apa yang kalau muncul dari pasanganmu langsung bikin mood kamu naik 100%?",
-    textEn: "Which emoji from your partner instantly lifts your whole mood?",
-  },
-  {
-    id: "st7",
-    kind: "truth",
-    level: "sweet",
-    textId: "Kalau kita punya 1 hari tanpa kerja dan tanpa HP sama sekali, kita ngapain bareng?",
-    textEn: "If we had one full day with zero work and zero phones, how would we spend it together?",
-  },
-  {
-    id: "sd6",
-    kind: "dare",
-    level: "sweet",
-    textId: "Lakukan 'peluk jauh' lewat kamera selama 10 detik sambil memejamkan mata bareng.",
-    textEn: "Give a 'long-distance hug' to the camera for 10 seconds with both eyes closed together.",
-  },
-  {
-    id: "sd7",
-    kind: "dare",
-    level: "sweet",
-    textId: "Ceritakan 1 momen kocak atau salah tingkahku selama 20 detik tanpa berhenti!",
-    textEn: "Talk for 20 seconds straight about the funniest or most flustered moment I ever had!",
-  },
-  {
-    id: "dt6",
-    kind: "truth",
-    level: "deep",
-    textId: "Saat kamu capek banget ngurus hari yang berat, dukungan bentuk apa yang paling bikin hatimu lega?",
-    textEn: "After an exhausting day, what kind of support makes your shoulders relax the most?",
-  },
-  {
-    id: "dt7",
-    kind: "truth",
-    level: "deep",
-    textId: "Tradisi kecil tahunan apa yang paling ingin kita bangun setelah akhirnya tinggal satu atap?",
-    textEn: "What small yearly tradition do you want us to start once we're finally under the same roof?",
-  },
-  {
-    id: "dd5",
-    kind: "dare",
-    level: "deep",
-    textId: "Tulis 1 kalimat doa/harapan buat kita berdua untuk bulan depan di Diary atau komentar.",
-    textEn: "Write one short prayer or wish for the two of us for next month in our Diary.",
-  },
-  {
-    id: "ft8",
-    kind: "truth",
-    level: "flirty",
-    textId: "Kalau malam ini kita satu kasur dan nggak ada jarak, tanganmu mau di mana dulu — peluk pinggang, genggam tangan, atau elus rambut?",
-    textEn: "If there were zero distance tonight and we were right beside each other, what would you reach for first — holding hands, pulling me close, or playing with my hair?",
-  },
-  {
-    id: "ft9",
-    kind: "truth",
-    level: "flirty",
-    textId: "Apa kode rahasia atau kalimat manis yang diam-diam langsung bikin kamu pengen di-manjain malam itu?",
-    textEn: "What sweet secret phrase instantly puts you in a clingy, romantic mood?",
-  },
-  {
-    id: "ft10",
-    kind: "truth",
-    level: "flirty",
-    textId: "Pagi pertama kita bangun bareng nanti: mau pelukan lama sambil males-malesan 15 menit dulu atau langsung cium pagi?",
-    textEn: "On our very first morning waking up together: 15 minutes of sleepy cuddles first, or an immediate good-morning kiss?",
-  },
   {
     id: "fd8",
     kind: "dare",
@@ -353,42 +390,6 @@ export const BUILTIN_GAME_DECK: BuiltinGameCard[] = [
     textId: "Tulis 1 'voucher kencan' rahasia di catatan ronde ini (mis. pijat pundak 15 menit / pelukan tanpa batas) buat ditebus saat ketemu!",
     textEn: "Write a secret 'date voucher' in this round's note (e.g., 15-min shoulder massage or unlimited cuddles) to redeem when we meet!",
   },
-  // ── JAPAN DREAM & FOODIE BONUS CARDS ─────────────────────────────────────
-  {
-    id: "st8",
-    kind: "truth",
-    level: "sweet",
-    textId: "Kota mana di Jepang yang paling pertama ingin kamu datangi bareng aku, dan jajanan apa yang wajib kita coba di sana?",
-    textEn: "Which city in Japan do you want to visit with me first, and what dish must we try there?",
-  },
-  {
-    id: "st9",
-    kind: "truth",
-    level: "sweet",
-    textId: "Kalau aku lagi suapin kamu 1 makanan baru sekarang, kamu pengen makanan Jepang, Indonesia, atau India?",
-    textEn: "If I could feed you one new dish right now, would you pick Japanese, Indonesian, or Indian?",
-  },
-  {
-    id: "sd8",
-    kind: "dare",
-    level: "sweet",
-    textId: "Buka tab Japan & Food lalu tambahkan 1 makanan yang lagi pengen banget kamu coba bulan ini!",
-    textEn: "Open our Japan & Food page and add 1 dish you're craving to try together!",
-  },
-  {
-    id: "dt8",
-    kind: "truth",
-    level: "deep",
-    textId: "Suasana malam di Jepang yang paling bikin kamu terharu kalau suatu hari benar-benar berdiri di sana bersamaku?",
-    textEn: "What quiet evening scene in Japan do you dream of standing in beside me someday?",
-  },
-  {
-    id: "ft11",
-    kind: "truth",
-    level: "flirty",
-    textId: "Malam kencan di Kyoto sambil jalan pelan pakai jaket hangat — kamu mau aku rangkul bahumu atau genggam tanganmu di saku jaket?",
-    textEn: "On a chilly evening walk in Kyoto — would you rather have my arm around your shoulder or hold hands inside my coat pocket?",
-  },
   {
     id: "fd12",
     kind: "dare",
@@ -396,7 +397,138 @@ export const BUILTIN_GAME_DECK: BuiltinGameCard[] = [
     textId: "Klaim 1 voucher makanan di tab Japan & Food ('Aku traktir ini nanti pas ketemu!') dan kirim pesan manisnya!",
     textEn: "Claim 1 dish treat voucher on our Japan & Food page ('On me when we meet!') and tell your partner with a smile!",
   },
-  // ── FOR HIM (VINAY · BOYFRIEND / HUSBAND · NON-EXPLICIT) ──────────────────
+
+  // ── ADULT / EXPLICIT LDR (18+ MARRIED) · TRUTH ───────────────────────────
+  {
+    id: "at1",
+    kind: "truth",
+    level: "flirty",
+    textId: "Bagian bagian tubuh pasanganmu yang paling sering kamu bayangin waktu sendirian di malam hari?",
+    textEn: "Which part of your partner’s body do you think about most when you’re alone at night?",
+  },
+  {
+    id: "at2",
+    kind: "truth",
+    level: "flirty",
+    textId: "Kalau kita video call malam ini dan kamu bisa minta aku buka satu bagian baju, bagian mana yang paling pengen kamu lihat dulu?",
+    textEn: "If we were on a late-night video call and you could ask me to show one body part first, which one would it be?",
+  },
+  {
+    id: "at3",
+    kind: "truth",
+    level: "flirty",
+    textId: "Pernahkah kamu sentuh diri sendiri sambil mikirin aku? Ceritain sedikit (boleh skip kalau malu).",
+    textEn: "Have you ever touched yourself while thinking about me? Tell a little (you can skip if shy).",
+  },
+  {
+    id: "at4",
+    kind: "truth",
+    level: "flirty",
+    textId: "Posisi atau adegan intim apa yang paling sering muncul di fantasi LDR kita?",
+    textEn: "What intimate position or scene appears most often in your long-distance fantasies about us?",
+  },
+  {
+    id: "at5",
+    kind: "truth",
+    level: "flirty",
+    textId: "Kalau aku kirim foto semi-nude malam ini, kamu pengen aku pose bagaimana?",
+    textEn: "If I sent you a semi-nude photo tonight, how would you want me to pose?",
+  },
+  {
+    id: "at6",
+    kind: "truth",
+    level: "flirty",
+    textId: "Bagian yang lebih bikin kamu sange: denger suara desahku di voice note, atau lihat wajahku waktu lagi ‘dekat’ di video call?",
+    textEn: "What turns you on more — hearing my soft moans in a voice note, or seeing my face while we’re ‘close’ on video call?",
+  },
+  {
+    id: "at7",
+    kind: "truth",
+    level: "flirty",
+    textId: "Kalau kita ketemu nanti, kamu mau aku buka baju sendiri pelan-pelan atau kamu yang bukain?",
+    textEn: "When we finally meet, do you want me to undress slowly myself or do you want to undress me?",
+  },
+  {
+    id: "at8",
+    kind: "truth",
+    level: "flirty",
+    textId: "Ada fantasi ‘showing’ tertentu yang pengen kamu coba lewat video call (boobs, pantat, atau lebih)?",
+    textEn: "Is there a specific ‘showing’ fantasy you want to try on video call (boobs, ass, or more)?",
+  },
+
+  // ── ADULT / EXPLICIT LDR · DARE ──────────────────────────────────────────
+  {
+    id: "ad1",
+    kind: "dare",
+    level: "flirty",
+    textId: "Buka 1 kancing / tarik turun sedikit baju di depan kamera (boobs area boleh kelihatan sedikit) dan tahan 10 detik.",
+    textEn: "Unbutton or pull down your top a little in front of the camera (some boob cleavage is okay) and hold for 10 seconds.",
+  },
+  {
+    id: "ad2",
+    kind: "dare",
+    level: "flirty",
+    textId: "Kirim 1 foto dari pinggang ke atas (boleh bra / no bra — sesuai nyamannya kamu) ke Photo Booth pribadi kita.",
+    textEn: "Send one photo from the waist up (bra or no bra — whatever feels comfortable) to our private Photo Booth.",
+  },
+  {
+    id: "ad3",
+    kind: "dare",
+    level: "flirty",
+    textId: "Rekam voice note 15 detik sambil pelan-pelan bilang apa yang pengen kamu lakuin ke tubuh pasanganmu saat ketemu.",
+    textEn: "Record a 15-second voice note slowly describing what you want to do to your partner’s body when you meet.",
+  },
+  {
+    id: "ad4",
+    kind: "dare",
+    level: "flirty",
+    textId: "Di video call, tunjukin pantatmu dari belakang (boleh pakai celana pendek / underwear) selama 8 detik.",
+    textEn: "On video call, show your ass from behind (shorts or underwear is fine) for 8 seconds.",
+  },
+  {
+    id: "ad5",
+    kind: "dare",
+    level: "flirty",
+    textId: "Buka bra / baju atas di depan kamera tapi tutupin puting dulu dengan tangan, lalu pelan-pelan buka tangan 5 detik.",
+    textEn: "Take off your bra/top on camera but cover your nipples with your hands first, then slowly remove your hands for 5 seconds.",
+  },
+  {
+    id: "ad6",
+    kind: "dare",
+    level: "flirty",
+    textId: "Kirim 1 close-up foto dada / leher + sedikit bawah (boleh sensual lighting) dan tulis caption rayuan pendek.",
+    textEn: "Send one close-up photo of your chest/neck and a bit lower (sensual lighting ok) with a short flirty caption.",
+  },
+  {
+    id: "ad7",
+    kind: "dare",
+    level: "flirty",
+    textId: "Di video call, usap pelan-pelan dada / putingmu di depan kamera sambil lihat pasanganmu 10 detik.",
+    textEn: "On video call, slowly touch/rub your chest or nipples while looking at your partner for 10 seconds.",
+  },
+  {
+    id: "ad8",
+    kind: "dare",
+    level: "flirty",
+    textId: "Tulis 1 ‘voucher intim’ di chat (mis. ‘aku boleh minta kamu buka full boobs 30 detik’) buat ditebus kapan saja.",
+    textEn: "Write one ‘intimate voucher’ in chat (e.g. ‘I can ask you to show full boobs for 30 seconds’) to redeem anytime.",
+  },
+  {
+    id: "ad9",
+    kind: "dare",
+    level: "flirty",
+    textId: "Rekam 20 detik video pendek hanya dari leher ke bawah (boleh goyang pelan / usap tubuh) dan kirim ke pasangan.",
+    textEn: "Record a 20-second video from the neck down only (slow movement or touching yourself is allowed) and send it.",
+  },
+  {
+    id: "ad10",
+    kind: "dare",
+    level: "flirty",
+    textId: "Buka celana / rok sedikit di depan kamera sampai underwear kelihatan, tahan 10 detik sambil senyum.",
+    textEn: "Pull down your pants/skirt a little on camera until underwear shows, hold for 10 seconds while smiling.",
+  },
+
+  // ── FOR HIM (VINAY) · ADULT ──────────────────────────────────────────────
   {
     id: "vt1",
     kind: "truth",
@@ -419,7 +551,23 @@ export const BUILTIN_GAME_DECK: BuiltinGameCard[] = [
     level: "flirty",
     audience: "vinay",
     textId: "Gaya bicara atau tawa Ririn yang mana yang paling cepat bikin hatimu meleleh waktu telepon malam?",
-    textEn: "Which tone in Ririn's voice or laugh melts your heart fastest on late-night calls?",
+    textEn: "Which tone in Ririn’s voice or laugh melts your heart fastest on late-night calls?",
+  },
+  {
+    id: "vat1",
+    kind: "truth",
+    level: "flirty",
+    audience: "vinay",
+    textId: "Bagian bagian tubuh Ririn yang paling bikin kamu keras / sange waktu bayangin dia?",
+    textEn: "Which part of Ririn’s body turns you on the most when you imagine her?",
+  },
+  {
+    id: "vat2",
+    kind: "truth",
+    level: "flirty",
+    audience: "vinay",
+    textId: "Kalau Ririn minta kamu show ‘itu’ di video call malam ini, kamu siap atau masih malu?",
+    textEn: "If Ririn asked you to show ‘it’ on video call tonight, would you be ready or still shy?",
   },
   {
     id: "vd1",
@@ -427,7 +575,7 @@ export const BUILTIN_GAME_DECK: BuiltinGameCard[] = [
     level: "sweet",
     audience: "vinay",
     textId: "Panggil Ririn 'istriku tersayang' lalu sebutkan 3 alasan kamu bangga banget punya dia hari ini.",
-    textEn: "Call Ririn your beloved wife and name 3 things you're proud of about her today.",
+    textEn: "Call Ririn your beloved wife and name 3 things you’re proud of about her today.",
   },
   {
     id: "vd2",
@@ -435,7 +583,7 @@ export const BUILTIN_GAME_DECK: BuiltinGameCard[] = [
     level: "deep",
     audience: "vinay",
     textId: "Kirim pesan suara tenang 15 detik meyakinkan Ririn bahwa kamu nggak bakal buru-buruin dia dan selalu ada.",
-    textEn: "Send a calm 15-second voice note reminding Ririn there's zero rush and you're steady right beside her.",
+    textEn: "Send a calm 15-second voice note reminding Ririn there’s zero rush and you’re steady right beside her.",
   },
   {
     id: "vd3",
@@ -445,7 +593,40 @@ export const BUILTIN_GAME_DECK: BuiltinGameCard[] = [
     textId: "Berikan rayuan puitis 2 kalimat paling romantis khusus untuk bikin Ririn tersenyum malu malam ini!",
     textEn: "Deliver your sweetest 2-sentence romantic line just to make Ririn smile and blush tonight!",
   },
-  // ── FOR HER (RIRIN · GIRLFRIEND / WIFE · NON-EXPLICIT) ────────────────────
+  {
+    id: "vad1",
+    kind: "dare",
+    level: "flirty",
+    audience: "vinay",
+    textId: "Buka baju atas di depan kamera dan tunjukin dada + perut selama 10 detik sambil bilang ‘ini buat istriku’.",
+    textEn: "Take off your top on camera and show your chest + stomach for 10 seconds while saying ‘this is for my wife’.",
+  },
+  {
+    id: "vad2",
+    kind: "dare",
+    level: "flirty",
+    audience: "vinay",
+    textId: "Kirim 1 foto dari leher ke bawah (boleh underwear / semi) ke Ririn dengan caption ‘kangen kamu pegang ini’.",
+    textEn: "Send one photo from the neck down (underwear or semi is fine) to Ririn with the caption ‘miss your hands on this’.",
+  },
+  {
+    id: "vad3",
+    kind: "dare",
+    level: "flirty",
+    audience: "vinay",
+    textId: "Di video call, usap pelan-pelan ‘itu’ di luar celana selama 15 detik sambil tatap Ririn.",
+    textEn: "On video call, slowly rub yourself over your pants for 15 seconds while looking at Ririn.",
+  },
+  {
+    id: "vad4",
+    kind: "dare",
+    level: "flirty",
+    audience: "vinay",
+    textId: "Rekam voice note 20 detik sambil desah pelan dan bilang apa yang pengen kamu lakuin ke boobs & body Ririn.",
+    textEn: "Record a 20-second voice note with soft moans describing what you want to do to Ririn’s boobs and body.",
+  },
+
+  // ── FOR HER (RIRIN) · ADULT ──────────────────────────────────────────────
   {
     id: "rt1",
     kind: "truth",
@@ -471,6 +652,22 @@ export const BUILTIN_GAME_DECK: BuiltinGameCard[] = [
     textEn: "If Vinay were right beside you gazing warmly at you right now, would you reach for his hand or a tight hug first?",
   },
   {
+    id: "rat1",
+    kind: "truth",
+    level: "flirty",
+    audience: "ririn",
+    textId: "Bagian bagian tubuh Vinay yang paling bikin kamu basah / sange waktu bayangin dia?",
+    textEn: "Which part of Vinay’s body turns you on the most when you imagine him?",
+  },
+  {
+    id: "rat2",
+    kind: "truth",
+    level: "flirty",
+    audience: "ririn",
+    textId: "Kalau Vinay minta kamu full show boobs di video call malam ini, kamu berani atau masih malu-malu?",
+    textEn: "If Vinay asked you to fully show your boobs on video call tonight, would you be brave or still shy?",
+  },
+  {
     id: "rd1",
     kind: "dare",
     level: "sweet",
@@ -492,6 +689,54 @@ export const BUILTIN_GAME_DECK: BuiltinGameCard[] = [
     level: "flirty",
     audience: "ririn",
     textId: "Kirim 1 selfie senyum manis atau voice note 'I miss you, suamiku' (boleh skip santai kalau lagi malu 💛).",
-    textEn: "Send a sweet smiling selfie or a soft 'I miss you, my husband' voice note (always safe to skip 💛).",
+    textEn: "Send a sweet smiling selfie or a soft ‘I miss you, my husband’ voice note (always safe to skip 💛).",
+  },
+  {
+    id: "rad1",
+    kind: "dare",
+    level: "flirty",
+    audience: "ririn",
+    textId: "Buka bra di depan kamera dan full show boobs selama 10–15 detik sambil bilang ‘ini buat suamiku’.",
+    textEn: "Take off your bra on camera and fully show your boobs for 10–15 seconds while saying ‘this is for my husband’.",
+  },
+  {
+    id: "rad2",
+    kind: "dare",
+    level: "flirty",
+    audience: "ririn",
+    textId: "Kirim 1 foto close-up boobs (boleh puting kelihatan) ke Vinay dengan lighting redup + caption sensual.",
+    textEn: "Send one close-up boobs photo (nipples ok) to Vinay with soft lighting and a sensual caption.",
+  },
+  {
+    id: "rad3",
+    kind: "dare",
+    level: "flirty",
+    audience: "ririn",
+    textId: "Di video call, usap & remas pelan-pelan boobs-mu di depan kamera selama 15 detik sambil tatap Vinay.",
+    textEn: "On video call, slowly touch and squeeze your boobs for 15 seconds while looking at Vinay.",
+  },
+  {
+    id: "rad4",
+    kind: "dare",
+    level: "flirty",
+    audience: "ririn",
+    textId: "Buka celana / rok dan tunjukin underwear + pantat dari belakang selama 10 detik di video call.",
+    textEn: "Pull down your pants/skirt and show your underwear + ass from behind for 10 seconds on video call.",
+  },
+  {
+    id: "rad5",
+    kind: "dare",
+    level: "flirty",
+    audience: "ririn",
+    textId: "Rekam 20 detik video hanya dari dada ke bawah (boleh usap pantat / paha) dan kirim ke Vinay.",
+    textEn: "Record a 20-second video from the chest down only (touching ass or thighs is allowed) and send it to Vinay.",
+  },
+  {
+    id: "rad6",
+    kind: "dare",
+    level: "flirty",
+    audience: "ririn",
+    textId: "Tulis 1 ‘voucher’ di chat: ‘Suamiku boleh minta aku full naked 30 detik kapan saja’ dan kirim.",
+    textEn: "Write one voucher in chat: ‘My husband can ask me to go fully naked for 30 seconds anytime’ and send it.",
   },
 ];
