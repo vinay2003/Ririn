@@ -10,11 +10,13 @@ import { AnimatePresence, motion } from "framer-motion";
 import {
   Clapperboard,
   Headphones,
+  LayoutPanelLeft,
   Mic,
   MicOff,
   Pause,
   Phone,
   PhoneOff,
+  PictureInPicture2,
   Play,
   RefreshCw,
   RotateCcw,
@@ -49,6 +51,8 @@ interface YTGlobal {
     opts: {
       videoId: string;
       host?: string;
+      width?: string;
+      height?: string;
       playerVars?: Record<string, string | number>;
       events?: {
         onReady?: () => void;
@@ -109,19 +113,20 @@ export function WatchPartyPanel({
   currentPerson: "vinay" | "ririn";
   initialTitleHint?: string;
 }) {
-  const { dict } = useLanguage();
+  const { lang, dict } = useLanguage();
   const partnerKey: "vinay" | "ririn" =
     currentPerson === "vinay" ? "ririn" : "vinay";
   const partnerName = partnerKey === "ririn" ? "Ririn" : "Vinay";
 
   const [mode, setMode] = useState<PartyMode>("youtube");
   const [partnerOnline, setPartnerOnline] = useState(false);
+  const [pipOverlay, setPipOverlay] = useState(true);
 
-  // YouTube state
+  // YouTube state (empty until user loads a link — avoids dead/unavailable default videos!)
   const [ytInput, setYtInput] = useState(initialTitleHint);
-  const [ytVideoId, setYtVideoId] = useState<string>("5qap5aO4i9A"); // cozy default lo-fi
+  const [ytVideoId, setYtVideoId] = useState<string>("");
   const [ytReady, setYtReady] = useState(false);
-  const ytHostRef = useRef<HTMLDivElement>(null);
+  const ytContainerRef = useRef<HTMLDivElement>(null);
   const ytPlayerRef = useRef<YTPlayerInstance | null>(null);
   const ignoreNextYtEvent = useRef(false);
 
@@ -164,7 +169,6 @@ export function WatchPartyPanel({
     inCallRef.current = inCall;
   }, [inCall]);
 
-  // Spawn a floating reaction emoji
   const spawnReaction = useCallback((emoji: string) => {
     const prefersReduced =
       typeof window !== "undefined" &&
@@ -189,7 +193,6 @@ export function WatchPartyPanel({
     [currentPerson]
   );
 
-  // Stop & clean up WebRTC call
   const cleanupCall = useCallback(() => {
     if (pcRef.current) {
       pcRef.current.close();
@@ -225,6 +228,7 @@ export function WatchPartyPanel({
         remoteStreamRef.current = stream;
         if (remoteCamRef.current) {
           remoteCamRef.current.srcObject = stream;
+          void remoteCamRef.current.play().catch(() => {});
         }
         setCallStatus("connected");
       }
@@ -257,7 +261,7 @@ export function WatchPartyPanel({
         try {
           await pc.addIceCandidate(new RTCIceCandidate(cand));
         } catch {
-          // Ignore stale ICE
+          // ignore stale ICE
         }
       }
     }
@@ -281,7 +285,11 @@ export function WatchPartyPanel({
     }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: { width: { ideal: 320 }, height: { ideal: 240 }, facingMode: "user" },
+        video: {
+          width: { ideal: 320 },
+          height: { ideal: 240 },
+          facingMode: "user",
+        },
         audio: {
           echoCancellation: true,
           noiseSuppression: true,
@@ -289,7 +297,10 @@ export function WatchPartyPanel({
         },
       });
       localStreamRef.current = stream;
-      if (localCamRef.current) localCamRef.current.srcObject = stream;
+      if (localCamRef.current) {
+        localCamRef.current.srcObject = stream;
+        void localCamRef.current.play().catch(() => {});
+      }
       setInCall(true);
       inCallRef.current = true;
       setMicOn(true);
@@ -325,7 +336,6 @@ export function WatchPartyPanel({
     });
   };
 
-  // Start / pause 3-2-1 countdown timer
   const startSyncedCountdown = useCallback(() => {
     setCountdown(3);
     setTimerRunning(false);
@@ -342,7 +352,6 @@ export function WatchPartyPanel({
     }, 1000);
   }, []);
 
-  // Companion stopwatch tick
   useEffect(() => {
     if (!timerRunning) return;
     const iv = window.setInterval(() => {
@@ -384,7 +393,6 @@ export function WatchPartyPanel({
         if (typeof id === "string" && /^[a-zA-Z0-9_-]{11}$/.test(id)) {
           setMode("youtube");
           setYtVideoId(id);
-          ytPlayerRef.current?.loadVideoById(id, 0);
           toast.success(
             dict.watchParty.partnerSyncedToast.replace("{name}", partnerName)
           );
@@ -496,35 +504,46 @@ export function WatchPartyPanel({
     startSyncedCountdown,
   ]);
 
-  // Attach local & remote stream elements when call UI toggles
+  // Keep video refs synced whenever layout toggles between PiP Overlay & Side-by-Side
   useEffect(() => {
-    if (inCall && localCamRef.current && localStreamRef.current) {
+    if (localCamRef.current && localStreamRef.current) {
       localCamRef.current.srcObject = localStreamRef.current;
+      void localCamRef.current.play().catch(() => {});
     }
-    if (inCall && remoteCamRef.current && remoteStreamRef.current) {
+    if (remoteCamRef.current && remoteStreamRef.current) {
       remoteCamRef.current.srcObject = remoteStreamRef.current;
+      void remoteCamRef.current.play().catch(() => {});
     }
-  }, [inCall, callStatus]);
+  }, [inCall, callStatus, pipOverlay]);
 
-  // Load YouTube IFrame API dynamically when in `youtube` mode
+  // Mount YouTube IFrame API cleanly inside a fresh child div (never detaches React ref!)
   useEffect(() => {
-    if (mode !== "youtube" || !ytHostRef.current) return;
+    if (mode !== "youtube" || !ytVideoId || !ytContainerRef.current) return;
 
     let cancelled = false;
-    const initPlayer = () => {
-      if (cancelled || !ytHostRef.current || !window.YT?.Player) return;
+    const container = ytContainerRef.current;
+
+    const mountPlayer = () => {
+      if (cancelled || !window.YT?.Player) return;
       if (ytPlayerRef.current) {
         try {
-          ytPlayerRef.current.loadVideoById(ytVideoId, 0);
+          ytPlayerRef.current.destroy();
         } catch {
-          // recreate below
+          // ignore
         }
-        return;
+        ytPlayerRef.current = null;
       }
+      container.innerHTML = "";
+      const target = document.createElement("div");
+      target.style.width = "100%";
+      target.style.height = "100%";
+      container.appendChild(target);
 
-      ytPlayerRef.current = new window.YT.Player(ytHostRef.current, {
+      ytPlayerRef.current = new window.YT.Player(target, {
         videoId: ytVideoId,
         host: "https://www.youtube-nocookie.com",
+        width: "100%",
+        height: "100%",
         playerVars: {
           rel: 0,
           modestbranding: 1,
@@ -548,7 +567,7 @@ export function WatchPartyPanel({
     };
 
     if (window.YT?.Player) {
-      initPlayer();
+      mountPlayer();
     } else {
       const existing = document.getElementById("yt-iframe-api-script");
       if (!existing) {
@@ -560,20 +579,27 @@ export function WatchPartyPanel({
       const prev = window.onYouTubeIframeAPIReady;
       window.onYouTubeIframeAPIReady = () => {
         prev?.();
-        initPlayer();
+        mountPlayer();
       };
     }
 
     return () => {
       cancelled = true;
+      setYtReady(false);
+      if (ytPlayerRef.current) {
+        try {
+          ytPlayerRef.current.destroy();
+        } catch {
+          // ignore
+        }
+        ytPlayerRef.current = null;
+      }
     };
   }, [broadcast, mode, ytVideoId]);
 
-  // Destroy YT player & revoke local blob URL on unmount
+  // Separate effect ONLY for revoking local movie blob URL
   useEffect(() => {
     return () => {
-      ytPlayerRef.current?.destroy();
-      ytPlayerRef.current = null;
       if (localUrl) URL.revokeObjectURL(localUrl);
     };
   }, [localUrl]);
@@ -586,7 +612,6 @@ export function WatchPartyPanel({
       return;
     }
     setYtVideoId(id);
-    ytPlayerRef.current?.loadVideoById(id, 0);
     broadcast("yt-load", { videoId: id });
   };
 
@@ -612,7 +637,6 @@ export function WatchPartyPanel({
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
-    if (localUrl) URL.revokeObjectURL(localUrl);
     setLocalUrl(URL.createObjectURL(file));
     setLocalFileName(file.name);
   };
@@ -622,11 +646,58 @@ export function WatchPartyPanel({
     broadcast("reaction", { emoji });
   };
 
+  const callControls = (
+    <div className="flex flex-wrap items-center justify-center gap-2">
+      {!inCall ? (
+        <Button
+          type="button"
+          onClick={() => void joinCall()}
+          className="rounded-full bg-emerald-600 px-5 text-white hover:bg-emerald-700"
+        >
+          <Phone className="h-4 w-4" />
+          {dict.watchParty.joinCall}
+        </Button>
+      ) : (
+        <>
+          <Button
+            type="button"
+            variant={micOn ? "outline" : "soft"}
+            size="sm"
+            onClick={toggleMic}
+            className="h-9 w-9 rounded-full p-0"
+            aria-label="Toggle mic"
+          >
+            {micOn ? <Mic className="h-4 w-4" /> : <MicOff className="h-4 w-4" />}
+          </Button>
+          <Button
+            type="button"
+            variant={camOn ? "outline" : "soft"}
+            size="sm"
+            onClick={toggleCam}
+            className="h-9 w-9 rounded-full p-0"
+            aria-label="Toggle camera"
+          >
+            {camOn ? <Video className="h-4 w-4" /> : <VideoOff className="h-4 w-4" />}
+          </Button>
+          <Button
+            type="button"
+            onClick={leaveCall}
+            size="sm"
+            className="h-9 rounded-full bg-rose-600 px-3.5 text-white hover:bg-rose-700"
+          >
+            <PhoneOff className="h-4 w-4" />
+            {dict.watchParty.leaveCall}
+          </Button>
+        </>
+      )}
+    </div>
+  );
+
   return (
-    <div className="space-y-4">
-      {/* Top Status Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-border bg-card/90 px-4 py-3">
-        <div className="flex flex-wrap items-center gap-2">
+    <div className="space-y-3.5">
+      {/* Top Bar: Sync Modes + Layout Toggle + Presence */}
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-border bg-card/95 px-3.5 py-2.5">
+        <div className="flex flex-wrap items-center gap-1.5">
           {(
             [
               { key: "youtube", label: dict.watchParty.modeYoutube, icon: Tv },
@@ -654,25 +725,49 @@ export function WatchPartyPanel({
           ))}
         </div>
 
-        <span
-          className={cn(
-            "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold",
-            partnerOnline
-              ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
-              : "bg-muted text-muted-foreground"
-          )}
-        >
-          <Wifi className="h-3 w-3" />
-          {partnerOnline
-            ? dict.watchParty.bothOnline
-            : dict.watchParty.waitingPartner.replace("{name}", partnerName)}
-        </span>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setPipOverlay((p) => !p)}
+            className="inline-flex min-h-[32px] items-center gap-1 rounded-full border border-border bg-paper-cream px-2.5 text-[11px] font-semibold text-foreground/85 cursor-pointer"
+          >
+            {pipOverlay ? (
+              <LayoutPanelLeft className="h-3.5 w-3.5 text-amber-gold" />
+            ) : (
+              <PictureInPicture2 className="h-3.5 w-3.5 text-amber-gold" />
+            )}
+            {pipOverlay
+              ? lang === "id"
+                ? "Samping"
+                : "Side-by-Side"
+              : "PiP"}
+          </button>
+
+          <span
+            className={cn(
+              "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold",
+              partnerOnline
+                ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                : "bg-muted text-muted-foreground"
+            )}
+          >
+            <Wifi className="h-3 w-3" />
+            {partnerOnline
+              ? dict.watchParty.bothOnline
+              : dict.watchParty.waitingPartner.replace("{name}", partnerName)}
+          </span>
+        </div>
       </div>
 
-      {/* Main Split: Player + Live Video Call */}
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_280px]">
-        {/* Left: Synchronized Player Stage */}
+      {/* Movie + Live Video Call Simultaneous Container */}
+      <div
+        className={cn(
+          "grid gap-3",
+          !pipOverlay && "lg:grid-cols-[minmax(0,1fr)_270px]"
+        )}
+      >
         <div className="space-y-3">
+          {/* Source Input Bar */}
           {mode === "youtube" && (
             <form onSubmit={handleLoadYt} className="flex flex-col gap-2 sm:flex-row">
               <input
@@ -692,7 +787,7 @@ export function WatchPartyPanel({
           )}
 
           {mode === "local" && (
-            <div className="space-y-2 rounded-2xl border border-border bg-card/85 p-3">
+            <div className="space-y-1.5 rounded-2xl border border-border bg-card/85 p-3">
               <input
                 ref={localInputRef}
                 type="file"
@@ -722,16 +817,81 @@ export function WatchPartyPanel({
             </div>
           )}
 
-          {/* Player Viewport with Floating Reactions */}
-          <div className="relative overflow-hidden rounded-3xl border border-amber-gold/35 bg-black shadow-paper">
+          {/* Always-visible Video Call Strip RIGHT ABOVE MOVIE in PiP mode (see both simultaneously on phones!) */}
+          {pipOverlay && (
+            <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-amber-gold/35 bg-card/95 p-2.5">
+              <div className="flex items-center gap-2">
+                <div className="relative h-16 w-22 overflow-hidden rounded-xl border border-amber-gold/50 bg-espresso/90 sm:h-20 sm:w-28 flex items-center justify-center">
+                  <video
+                    ref={remoteCamRef}
+                    autoPlay
+                    playsInline
+                    className="h-full w-full object-cover"
+                  />
+                  {callStatus !== "connected" && (
+                    <span className="absolute px-1 text-center text-[9.5px] font-medium text-ivory/80">
+                      {partnerName}
+                    </span>
+                  )}
+                </div>
+                <div className="relative h-16 w-22 overflow-hidden rounded-xl border border-border bg-espresso/80 sm:h-20 sm:w-28 flex items-center justify-center">
+                  <video
+                    ref={localCamRef}
+                    autoPlay
+                    muted
+                    playsInline
+                    className={cn(
+                      "h-full w-full -scale-x-100 object-cover",
+                      !camOn && "opacity-0"
+                    )}
+                  />
+                  {(!inCall || !camOn) && (
+                    <span className="absolute text-[9.5px] font-medium text-ivory/75">
+                      {inCall ? dict.watchParty.camOff : "You"}
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex flex-col items-end gap-1">
+                {callControls}
+                <span className="text-[10px] text-muted-foreground">
+                  {callStatus === "connected"
+                    ? dict.watchParty.callConnected
+                    : callStatus === "connecting"
+                    ? dict.watchParty.callConnecting
+                    : dict.watchParty.headphonesTip}
+                </span>
+              </div>
+            </div>
+          )}
+
+          {/* Synchronized Movie Viewport */}
+          <div className="relative overflow-hidden rounded-3xl border border-amber-gold/35 bg-[#191310] shadow-paper">
             {mode === "youtube" && (
               <div className="aspect-video w-full">
-                <div ref={ytHostRef} className="h-full w-full" />
+                {ytVideoId ? (
+                  <div ref={ytContainerRef} className="h-full w-full" />
+                ) : (
+                  <div className="flex h-full w-full flex-col items-center justify-center gap-2 px-6 text-center text-ivory">
+                    <span className="text-4xl">🍿</span>
+                    <p className="font-serif text-lg font-semibold">
+                      {lang === "id"
+                        ? "Tempel link YouTube di atas untuk mulai nonton bareng"
+                        : "Paste any YouTube link above to start watching together"}
+                    </p>
+                    <p className="max-w-sm text-xs text-ivory/70">
+                      {lang === "id"
+                        ? "Nyalakan Video Call di atas biar bisa ngobrol & lihat ekspresi satu sama lain!"
+                        : "Tap Join Call right above so you can talk & see each other live while watching!"}
+                    </p>
+                  </div>
+                )}
               </div>
             )}
 
             {mode === "local" && (
-              <div className="aspect-video w-full flex items-center justify-center bg-black">
+              <div className="flex aspect-video w-full items-center justify-center bg-black">
                 {localUrl ? (
                   <video
                     ref={localVideoRef}
@@ -844,7 +1004,7 @@ export function WatchPartyPanel({
             </div>
           </div>
 
-          {/* Sync + Floating Reactions Bar */}
+          {/* Reactions + Sync Now */}
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-border bg-card/90 px-3 py-2.5">
             <div className="flex flex-wrap gap-1.5">
               {REACTION_EMOJIS.map((em) => (
@@ -875,111 +1035,67 @@ export function WatchPartyPanel({
           </div>
         </div>
 
-        {/* Right: Compact Live WebRTC Video Call Panel */}
-        <aside className="flex flex-col gap-3 rounded-3xl border border-border bg-card/95 p-4 shadow-sm">
-          <div className="flex items-center justify-between gap-2">
-            <p className="font-serif text-base font-bold text-foreground">
-              {dict.watchParty.callTitle}
-            </p>
-            <span className="text-[10.5px] font-semibold text-amber-gold">
-              {callStatus === "connected"
-                ? dict.watchParty.callConnected
-                : callStatus === "connecting"
-                ? dict.watchParty.callConnecting
-                : ""}
-            </span>
-          </div>
-
-          {/* Remote Video */}
-          <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-border bg-espresso/90 flex items-center justify-center">
-            <video
-              ref={remoteCamRef}
-              autoPlay
-              playsInline
-              className="h-full w-full object-cover"
-            />
-            {callStatus !== "connected" && (
-              <p className="absolute px-3 text-center text-[11px] text-ivory/75">
-                {inCall
-                  ? dict.watchParty.waitingPartner.replace("{name}", partnerName)
-                  : partnerName}
+        {/* Side-by-Side Mode: Tall Video Call Panel */}
+        {!pipOverlay && (
+          <aside className="flex flex-col gap-3 rounded-3xl border border-border bg-card/95 p-4 shadow-sm">
+            <div className="flex items-center justify-between gap-2">
+              <p className="font-serif text-base font-bold text-foreground">
+                {dict.watchParty.callTitle}
               </p>
-            )}
-          </div>
+              <span className="text-[10.5px] font-semibold text-amber-gold">
+                {callStatus === "connected"
+                  ? dict.watchParty.callConnected
+                  : callStatus === "connecting"
+                  ? dict.watchParty.callConnecting
+                  : ""}
+              </span>
+            </div>
 
-          {/* Local Video */}
-          <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-border bg-espresso/80 flex items-center justify-center">
-            <video
-              ref={localCamRef}
-              autoPlay
-              muted
-              playsInline
-              className={cn(
-                "h-full w-full -scale-x-100 object-cover",
-                !camOn && "opacity-0"
+            <div className="relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden rounded-2xl border border-border bg-espresso/90">
+              <video
+                ref={remoteCamRef}
+                autoPlay
+                playsInline
+                className="h-full w-full object-cover"
+              />
+              {callStatus !== "connected" && (
+                <p className="absolute px-3 text-center text-[11px] text-ivory/75">
+                  {inCall
+                    ? dict.watchParty.waitingPartner.replace("{name}", partnerName)
+                    : partnerName}
+                </p>
               )}
-            />
-            {!inCall && (
-              <p className="absolute text-[11px] text-ivory/70">You</p>
-            )}
-            {inCall && !camOn && (
-              <p className="absolute text-[11px] text-ivory/70">
-                {dict.watchParty.camOff}
-              </p>
-            )}
-          </div>
+            </div>
 
-          {/* Call Controls */}
-          <div className="flex flex-wrap items-center justify-center gap-2">
-            {!inCall ? (
-              <Button
-                type="button"
-                onClick={() => void joinCall()}
-                className="w-full rounded-full bg-emerald-600 text-white hover:bg-emerald-700"
-              >
-                <Phone className="h-4 w-4" />
-                {dict.watchParty.joinCall}
-              </Button>
-            ) : (
-              <>
-                <Button
-                  type="button"
-                  variant={micOn ? "outline" : "soft"}
-                  size="sm"
-                  onClick={toggleMic}
-                  className="h-10 w-10 rounded-full p-0"
-                  aria-label="Toggle mic"
-                >
-                  {micOn ? <Mic className="h-4 w-4" /> : <MicOff className="h-4 w-4" />}
-                </Button>
-                <Button
-                  type="button"
-                  variant={camOn ? "outline" : "soft"}
-                  size="sm"
-                  onClick={toggleCam}
-                  className="h-10 w-10 rounded-full p-0"
-                  aria-label="Toggle camera"
-                >
-                  {camOn ? <Video className="h-4 w-4" /> : <VideoOff className="h-4 w-4" />}
-                </Button>
-                <Button
-                  type="button"
-                  onClick={leaveCall}
-                  size="sm"
-                  className="h-10 rounded-full bg-rose-600 px-4 text-white hover:bg-rose-700"
-                >
-                  <PhoneOff className="h-4 w-4" />
-                  {dict.watchParty.leaveCall}
-                </Button>
-              </>
-            )}
-          </div>
+            <div className="relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden rounded-2xl border border-border bg-espresso/80">
+              <video
+                ref={localCamRef}
+                autoPlay
+                muted
+                playsInline
+                className={cn(
+                  "h-full w-full -scale-x-100 object-cover",
+                  !camOn && "opacity-0"
+                )}
+              />
+              {!inCall && (
+                <p className="absolute text-[11px] text-ivory/70">You</p>
+              )}
+              {inCall && !camOn && (
+                <p className="absolute text-[11px] text-ivory/70">
+                  {dict.watchParty.camOff}
+                </p>
+              )}
+            </div>
 
-          <p className="flex items-start gap-1.5 rounded-xl bg-paper-cream/75 px-3 py-2 text-[10.5px] leading-relaxed text-muted-foreground">
-            <Headphones className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-gold" />
-            <span>{dict.watchParty.headphonesTip}</span>
-          </p>
-        </aside>
+            {callControls}
+
+            <p className="flex items-start gap-1.5 rounded-xl bg-paper-cream/75 px-3 py-2 text-[10.5px] leading-relaxed text-muted-foreground">
+              <Headphones className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-gold" />
+              <span>{dict.watchParty.headphonesTip}</span>
+            </p>
+          </aside>
+        )}
       </div>
     </div>
   );
