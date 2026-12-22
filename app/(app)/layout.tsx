@@ -35,6 +35,7 @@ export default async function ProtectedLayout({
   }
 
   const lang = await getServerLanguage();
+  const currentPerson = resolvePersonFromEmail(user.email);
 
   let initialSongs: SignedSong[] = [];
   let entryCount = 0;
@@ -49,6 +50,7 @@ export default async function ProtectedLayout({
       { data: photosRows },
       { data: rxRows },
       { data: cmRows },
+      { data: treatRows },
     ] = await Promise.all([
       supabase
         .from("songs")
@@ -72,6 +74,11 @@ export default async function ProtectedLayout({
         .select("id, body, author_key, created_at")
         .order("created_at", { ascending: false })
         .limit(8),
+      supabase
+        .from("treat_orders")
+        .select("id, from_person, to_person, item_title, status, is_mystery, order_date, created_at")
+        .order("order_date", { ascending: false })
+        .limit(40),
     ]);
 
     if (songRows && songRows.length > 0) {
@@ -159,6 +166,39 @@ export default async function ProtectedLayout({
         });
       }
     }
+    if (treatRows) {
+      for (const t of treatRows) {
+        const revealed =
+          t.status === "delivered" ||
+          t.status === "loved" ||
+          !t.is_mystery ||
+          t.from_person === currentPerson;
+        const safeLabel = revealed
+          ? t.item_title
+          : lang === "id"
+          ? "Kejutan rahasia 🎁"
+          : "Mystery surprise 🎁";
+        calendarMemories.push({
+          id: t.id,
+          type: "treat",
+          date: t.order_date,
+          title: safeLabel,
+          author_key: t.from_person,
+          created_at: t.created_at,
+        });
+        activityPool.push({
+          id: `treat-${t.id}`,
+          kind: "treat",
+          author_key: t.from_person,
+          summary:
+            lang === "id"
+              ? `mencatat "${safeLabel.slice(0, 26)}"`
+              : `sent "${safeLabel.slice(0, 26)}"`,
+          created_at: t.created_at,
+          href: "/treats",
+        });
+      }
+    }
   } catch {
     // Graceful empty defaults if query fails
   }
@@ -167,7 +207,6 @@ export default async function ProtectedLayout({
   const recentActivity = activityPool.slice(0, 6);
 
   const avatars = await getSignedAvatars();
-  const currentPerson = resolvePersonFromEmail(user.email);
 
   return (
     <AvatarProvider avatars={avatars} currentPerson={currentPerson}>

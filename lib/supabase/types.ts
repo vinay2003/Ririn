@@ -493,6 +493,104 @@ export interface Database {
         };
         Relationships: [];
       };
+      treat_orders: {
+        Row: {
+          id: string;
+          from_person: "vinay" | "ririn";
+          to_person: "vinay" | "ririn";
+          country_code: string;
+          platform: string;
+          item_title: string;
+          note: string;
+          status: "planned" | "ordered" | "on_the_way" | "delivered" | "loved";
+          is_mystery: boolean;
+          order_date: string;
+          dream_item_id: string | null;
+          photo_path: string | null;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          from_person: "vinay" | "ririn";
+          to_person: "vinay" | "ririn";
+          country_code?: string;
+          platform?: string;
+          item_title: string;
+          note?: string;
+          status?: "planned" | "ordered" | "on_the_way" | "delivered" | "loved";
+          is_mystery?: boolean;
+          order_date?: string;
+          dream_item_id?: string | null;
+          photo_path?: string | null;
+          created_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          from_person?: "vinay" | "ririn";
+          to_person?: "vinay" | "ririn";
+          country_code?: string;
+          platform?: string;
+          item_title?: string;
+          note?: string;
+          status?: "planned" | "ordered" | "on_the_way" | "delivered" | "loved";
+          is_mystery?: boolean;
+          order_date?: string;
+          dream_item_id?: string | null;
+          photo_path?: string | null;
+          created_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "treat_orders_dream_item_id_fkey";
+            columns: ["dream_item_id"];
+            isOneToOne: false;
+            referencedRelation: "dream_items";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      partner_preferences: {
+        Row: {
+          person_key: "vinay" | "ririn";
+          country_code: string;
+          fav_food_drinks: string;
+          diet_spice_note: string;
+          wishlist_gifts: string;
+          sizes_colors: string;
+          delivery_note: string;
+          updated_by: string | null;
+          updated_at: string;
+        };
+        Insert: {
+          person_key: "vinay" | "ririn";
+          country_code?: string;
+          fav_food_drinks?: string;
+          diet_spice_note?: string;
+          wishlist_gifts?: string;
+          sizes_colors?: string;
+          delivery_note?: string;
+          updated_by?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          person_key?: "vinay" | "ririn";
+          country_code?: string;
+          fav_food_drinks?: string;
+          diet_spice_note?: string;
+          wishlist_gifts?: string;
+          sizes_colors?: string;
+          delivery_note?: string;
+          updated_by?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: Record<string, never>;

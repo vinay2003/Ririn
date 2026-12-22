@@ -9,6 +9,7 @@ import {
   Camera,
   Check,
   Gamepad2,
+  Gift,
   Image as ImageIcon,
   LogOut,
   MapPin,
@@ -100,6 +101,12 @@ export function AppShell({
       label: dict.nav.japan,
       icon: Plane,
       badge: "🇯🇵",
+    },
+    {
+      href: "/treats",
+      label: dict.nav.treats,
+      icon: Gift,
+      badge: "🎁",
     },
     {
       href: "/location",

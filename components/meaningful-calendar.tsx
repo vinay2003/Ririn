@@ -6,6 +6,7 @@ import {
   BookHeart,
   ChevronLeft,
   ChevronRight,
+  Gift,
   Heart,
   Image as ImageIcon,
   MessageCircle,
@@ -118,6 +119,7 @@ export function MeaningfulCalendar({
   const selectedItems = selectedIso ? byDate.get(selectedIso) ?? [] : [];
   const selectedEntries = selectedItems.filter((i) => i.type === "entry");
   const selectedPhotos = selectedItems.filter((i) => i.type === "photo");
+  const selectedTreats = selectedItems.filter((i) => i.type === "treat");
   const selectedSpecial = selectedIso ? getSpecialDayKind(selectedIso) : null;
 
   return (
@@ -160,6 +162,7 @@ export function MeaningfulCalendar({
             const items = byDate.get(iso) ?? [];
             const hasEntry = items.some((i) => i.type === "entry");
             const hasPhoto = items.some((i) => i.type === "photo");
+            const hasTreat = items.some((i) => i.type === "treat");
             const special = getSpecialDayKind(iso);
 
             return (
@@ -177,13 +180,13 @@ export function MeaningfulCalendar({
                     ? "bg-amber-gold/25 font-bold text-foreground ring-1 ring-amber-gold"
                     : special === "monthly"
                     ? "font-semibold text-foreground ring-1 ring-amber-gold/55 hover:bg-amber-gold/15"
-                    : hasEntry || hasPhoto
+                    : hasEntry || hasPhoto || hasTreat
                     ? "bg-card font-semibold text-foreground hover:bg-amber-gold/20"
                     : "text-foreground/75 hover:bg-card"
                 )}
               >
                 <span className="leading-none">{d}</span>
-                {(hasEntry || hasPhoto || special) && (
+                {(hasEntry || hasPhoto || hasTreat || special) && (
                   <span
                     aria-hidden="true"
                     className="mt-0.5 flex items-center gap-[2px]"
@@ -202,6 +205,9 @@ export function MeaningfulCalendar({
                     {hasPhoto && (
                       <span className="h-1 w-1 rounded-full bg-rose-400" />
                     )}
+                    {hasTreat && (
+                      <span className="h-1 w-1 rounded-full bg-emerald-500" />
+                    )}
                   </span>
                 )}
               </button>
@@ -210,7 +216,7 @@ export function MeaningfulCalendar({
         </div>
 
         {/* Tiny Legend */}
-        <div className="flex items-center justify-center gap-3 border-t border-border/60 pt-1.5 text-[9.5px] text-muted-foreground">
+        <div className="flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 border-t border-border/60 pt-1.5 text-[9.5px] text-muted-foreground">
           <span className="inline-flex items-center gap-1">
             <span className="h-1.5 w-1.5 rounded-full bg-[#c88f2e]" />
             {dict.calendar.legendNote}
@@ -218,6 +224,10 @@ export function MeaningfulCalendar({
           <span className="inline-flex items-center gap-1">
             <span className="h-1.5 w-1.5 rounded-full bg-rose-400" />
             {dict.calendar.legendPhoto}
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+            {dict.calendar.legendTreat}
           </span>
           <span className="inline-flex items-center gap-1">
             <span className="h-1.5 w-1.5 rounded-full ring-1 ring-amber-gold bg-amber-gold/40" />
@@ -252,6 +262,8 @@ export function MeaningfulCalendar({
                       ? ImageIcon
                       : act.kind === "entry"
                       ? BookHeart
+                      : act.kind === "treat"
+                      ? Gift
                       : act.kind === "reaction"
                       ? Heart
                       : MessageCircle;
@@ -375,8 +387,32 @@ export function MeaningfulCalendar({
               </div>
             )}
 
+            {selectedTreats.length > 0 && (
+              <div className="space-y-1.5">
+                <p className="text-[10.5px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  {dict.calendar.treatsOnDay} ({selectedTreats.length})
+                </p>
+                {selectedTreats.map((item) => (
+                  <Link
+                    key={item.id}
+                    href="/treats"
+                    onClick={() => {
+                      setSelectedIso(null);
+                      onNavigate?.();
+                    }}
+                    className="block rounded-xl border border-emerald-500/30 bg-emerald-500/8 p-2.5 transition-colors hover:border-emerald-500/60"
+                  >
+                    <p className="text-xs font-semibold text-foreground">
+                      🎁 {item.title}
+                    </p>
+                  </Link>
+                ))}
+              </div>
+            )}
+
             {selectedEntries.length === 0 &&
               selectedPhotos.length === 0 &&
+              selectedTreats.length === 0 &&
               !selectedSpecial && (
                 <div className="rounded-2xl border border-dashed border-border bg-paper-cream/40 px-4 py-6 text-center">
                   <p className="font-serif text-base font-semibold text-foreground">

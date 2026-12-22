@@ -60,7 +60,7 @@ export const PHOTO_REACTION_EMOJIS = ["💛", "🥰", "🥹", "😍", "😭", "�
 
 export interface CalendarMemoryItem {
   id: string;
-  type: "entry" | "photo";
+  type: "entry" | "photo" | "treat";
   date: string; // YYYY-MM-DD
   title: string;
   mood?: string;
@@ -70,11 +70,11 @@ export interface CalendarMemoryItem {
 
 export interface ActivityFeedItem {
   id: string;
-  kind: "entry" | "photo" | "reaction" | "comment";
+  kind: "entry" | "photo" | "reaction" | "comment" | "treat";
   author_key: "vinay" | "ririn";
   summary: string;
   created_at: string;
-  href: "/diary" | "/gallery";
+  href: "/diary" | "/gallery" | "/treats";
 }
 
 export interface EntryReaction {
@@ -174,6 +174,47 @@ export interface DreamItemRow {
 
 export interface SignedDreamItem extends DreamItemRow {
   signedPhotoUrl: string;
+}
+
+export type TreatOrderStatus =
+  | "planned"
+  | "ordered"
+  | "on_the_way"
+  | "delivered"
+  | "loved";
+
+export interface TreatOrderRow {
+  id: string;
+  from_person: "vinay" | "ririn";
+  to_person: "vinay" | "ririn";
+  country_code: string;
+  platform: string;
+  item_title: string;
+  note: string;
+  status: TreatOrderStatus;
+  is_mystery: boolean;
+  order_date: string;
+  dream_item_id: string | null;
+  photo_path: string | null;
+  created_by?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface SignedTreatOrder extends TreatOrderRow {
+  signedPhotoUrl: string;
+  isMaskedForViewer: boolean;
+}
+
+export interface PartnerPreferencesRow {
+  person_key: "vinay" | "ririn";
+  country_code: string;
+  fav_food_drinks: string;
+  diet_spice_note: string;
+  wishlist_gifts: string;
+  sizes_colors: string;
+  delivery_note: string;
+  updated_at: string;
 }
 
 export interface ComfortNoteRow {
