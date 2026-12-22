@@ -28,6 +28,35 @@ export function isSupportedImageFile(file: File): boolean {
   return ext in ALLOWED_EXT_TO_MIME;
 }
 
+/**
+ * Verifies leading magic bytes for common safe raster formats (JPEG, PNG, WebP, HEIC/HEIF)
+ * to block spoofed HTML/SVG/executable files renamed with image extensions.
+ */
+async function hasValidImageMagicBytes(file: File): Promise<boolean> {
+  try {
+    const buf = new Uint8Array(await file.slice(0, 16).arrayBuffer());
+    if (buf.length < 4) return false;
+    // JPEG: FF D8 FF
+    if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return true;
+    // PNG: 89 50 4E 47
+    if (buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) return true;
+    // WebP: RIFF....WEBP
+    if (
+      buf.length >= 12 &&
+      buf[0] === 0x52 && buf[1] === 0x49 && buf[2] === 0x46 && buf[3] === 0x46 &&
+      buf[8] === 0x57 && buf[9] === 0x45 && buf[10] === 0x42 && buf[11] === 0x50
+    ) return true;
+    // HEIC/HEIF (ISO BMFF): ....ftyp
+    if (
+      buf.length >= 8 &&
+      buf[4] === 0x66 && buf[5] === 0x74 && buf[6] === 0x79 && buf[7] === 0x70
+    ) return true;
+    return false;
+  } catch {
+    return false;
+  }
+}
+
 function getFallbackFormat(file: File): { ext: string; mime: string } {
   const extFromName = file.name.split(".").pop()?.toLowerCase() ?? "";
   if (extFromName in ALLOWED_EXT_TO_MIME) {
@@ -115,9 +144,13 @@ export async function compressImageFile(file: File): Promise<CompressedImage> {
       previewUrl,
     };
   } catch {
-    // Graceful fallback: upload original file directly if within bucket size limit
+    // Graceful fallback: upload original file directly only if magic bytes match & within limit
     if (file.size > MAX_FALLBACK_BYTES) {
       throw new Error("FILE_TOO_LARGE");
+    }
+    const magicOk = await hasValidImageMagicBytes(file);
+    if (!magicOk) {
+      throw new Error("NOT_AN_IMAGE");
     }
     const fmt = getFallbackFormat(file);
     return {

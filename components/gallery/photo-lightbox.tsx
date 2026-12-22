@@ -279,13 +279,13 @@ export function PhotoLightbox({
       aria-modal="true"
       aria-label={activePhoto.caption || dict.gallery.noCaption}
       style={overlayStyle}
-      className="fixed inset-0 z-[70] flex flex-col overflow-hidden bg-espresso/95 text-ivory backdrop-blur-sm lg:flex-row"
+      className="fixed inset-0 z-[70] flex flex-col overflow-hidden bg-[#16110f]/95 text-[#faf6f0] backdrop-blur-sm lg:flex-row"
     >
       {/* Left / Top: Photo viewer (compacts smoothly on mobile when keyboard opens!) */}
       <div
         className={cn(
           "relative flex min-h-0 flex-col transition-all duration-200 lg:h-full lg:flex-1",
-          isKeyboardOpen ? "h-[88px] shrink-0 bg-espresso" : "flex-1 min-h-[150px]"
+          isKeyboardOpen ? "h-[88px] shrink-0 bg-[#16110f]" : "flex-1 min-h-[150px]"
         )}
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}

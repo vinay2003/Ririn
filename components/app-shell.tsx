@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useTransition } from "react";
+import React, { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -22,6 +22,7 @@ import {
   Plane,
   Play,
   Plus,
+  Search,
   Settings,
   Sun,
   X,
@@ -32,6 +33,7 @@ import { ThemeCreatorModal } from "@/components/theme-creator-modal";
 import { useMusicPlayer } from "@/components/music-player-context";
 import { useAvatars } from "@/components/avatar-context";
 import { SettingsModal } from "@/components/settings-modal";
+import { GlobalSearchDialog } from "@/components/global-search-dialog";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { MeaningfulCalendar } from "@/components/meaningful-calendar";
 import {
@@ -69,9 +71,22 @@ export function AppShell({
   const avatars = useAvatars();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const [themeCreatorOpen, setThemeCreatorOpen] = useState(false);
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [isLoggingOut, startLogout] = useTransition();
+
+  // Cmd+K / Ctrl+K global memory search shortcut
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setSearchOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   const dailyNav = [
     { href: "/", label: dict.nav.home, icon: BookOpen, badge: "10" },
@@ -138,6 +153,24 @@ export function AppShell({
             </p>
           </div>
         </Link>
+
+        {/* Quick Memory Search (Ctrl+K / Cmd+K) */}
+        <button
+          type="button"
+          onClick={() => {
+            onNavigate?.();
+            setSearchOpen(true);
+          }}
+          className="flex w-full items-center justify-between gap-2 rounded-xl border border-border/80 bg-paper/70 px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:border-amber-gold/60 hover:text-foreground cursor-pointer"
+        >
+          <span className="inline-flex items-center gap-2 truncate">
+            <Search className="h-3.5 w-3.5 text-amber-gold" />
+            <span>{lang === "id" ? "Cari kenangan..." : "Search memories..."}</span>
+          </span>
+          <kbd className="hidden rounded border border-border bg-card px-1.5 py-0.5 text-[9px] font-semibold lg:inline">
+            ⌘K
+          </kbd>
+        </button>
 
         {/* Grouped Journal Navigation */}
         <nav aria-label="Journal navigation" className="space-y-3">
@@ -397,7 +430,7 @@ export function AppShell({
             type="button"
             aria-label={dict.common.close}
             onClick={() => setDrawerOpen(false)}
-            className="fixed inset-0 bg-espresso/45 backdrop-blur-[2px]"
+            className="fixed inset-0 bg-black/60 backdrop-blur-[2px]"
           />
           <aside className="relative z-10 flex h-[100dvh] w-[276px] max-w-[85vw] flex-col border-r border-border bg-sidebar shadow-2xl pt-safe pb-safe overflow-y-auto pane-scroll">
             <button
@@ -437,6 +470,14 @@ export function AppShell({
           </Link>
 
           <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setSearchOpen(true)}
+              aria-label="Search memories"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-border/80 bg-paper/85 text-foreground/80 cursor-pointer"
+            >
+              <Search className="h-4 w-4 text-amber-gold" />
+            </button>
             <MagicHeaderPulseButton />
             <button
               type="button"
@@ -518,6 +559,7 @@ export function AppShell({
         </nav>
       </div>
 
+      <GlobalSearchDialog open={searchOpen} onOpenChange={setSearchOpen} />
       <SettingsModal
         open={settingsOpen}
         onOpenChange={setSettingsOpen}

@@ -160,7 +160,7 @@ export function SpinWheel({
           disabled={disabled || spinning}
           aria-label="Spin Truth or Dare wheel"
           className={cn(
-            "absolute left-1/2 top-1/2 z-10 flex h-14 w-14 -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full border-4 border-[#fffaf2] bg-espresso text-[10px] font-bold uppercase tracking-wider text-[#ffe3a3] shadow-lg transition-transform cursor-pointer",
+            "absolute left-1/2 top-1/2 z-10 flex h-14 w-14 -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full border-4 border-[#fffaf2] bg-[#2c2420] text-[10px] font-bold uppercase tracking-wider text-[#ffe3a3] shadow-lg transition-transform cursor-pointer",
             !spinning && !disabled && "hover:scale-105 active:scale-95",
             (disabled || spinning) && "opacity-90"
           )}

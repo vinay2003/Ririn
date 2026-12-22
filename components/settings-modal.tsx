@@ -1,11 +1,12 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { Eye, EyeOff, Loader2, ShieldCheck, Video } from "lucide-react";
+import { BookHeart, Eye, EyeOff, Loader2, ShieldCheck, Video } from "lucide-react";
 import { toast } from "sonner";
 import { useLanguage } from "@/lib/i18n/context";
 import { changePasswordAction } from "@/lib/actions/auth";
 import { AvCheckPanel } from "@/components/av-check-panel";
+import { BackupBookPanel } from "@/components/backup-book-panel";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -38,8 +39,8 @@ export function SettingsModal({
   onOpenChange: (open: boolean) => void;
   currentPerson: "vinay" | "ririn";
 }) {
-  const { dict } = useLanguage();
-  const [settingsTab, setSettingsTab] = useState<"av" | "security">("av");
+  const { lang, dict } = useLanguage();
+  const [settingsTab, setSettingsTab] = useState<"av" | "backup" | "security">("av");
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -130,38 +131,53 @@ export function SettingsModal({
           </span>
         </div>
 
-        {/* Settings Tabs: Video & Voice Check vs Security */}
-        <div className="grid grid-cols-2 gap-1.5 rounded-full border border-border bg-paper-cream p-1">
+        {/* Settings Tabs: Video & Voice Check | Backup & Book | Security */}
+        <div className="grid grid-cols-3 gap-1 rounded-full border border-border bg-paper-cream p-1">
           <button
             type="button"
             onClick={() => setSettingsTab("av")}
             className={cn(
-              "inline-flex min-h-[34px] items-center justify-center gap-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer",
+              "inline-flex min-h-[34px] items-center justify-center gap-1 rounded-full px-1 text-[11px] font-semibold transition-colors cursor-pointer",
               settingsTab === "av"
-                ? "bg-espresso text-ivory shadow-sm"
+                ? "bg-[#2c2420] text-[#faf6f0] shadow-sm"
                 : "text-muted-foreground hover:text-foreground"
             )}
           >
-            <Video className="h-3.5 w-3.5" />
-            {dict.settings.tabAv}
+            <Video className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">{dict.settings.tabAv}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setSettingsTab("backup")}
+            className={cn(
+              "inline-flex min-h-[34px] items-center justify-center gap-1 rounded-full px-1 text-[11px] font-semibold transition-colors cursor-pointer",
+              settingsTab === "backup"
+                ? "bg-[#2c2420] text-[#faf6f0] shadow-sm"
+                : "text-muted-foreground hover:text-foreground"
+            )}
+          >
+            <BookHeart className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">{lang === "id" ? "Buku/Backup" : "Backup"}</span>
           </button>
           <button
             type="button"
             onClick={() => setSettingsTab("security")}
             className={cn(
-              "inline-flex min-h-[34px] items-center justify-center gap-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer",
+              "inline-flex min-h-[34px] items-center justify-center gap-1 rounded-full px-1 text-[11px] font-semibold transition-colors cursor-pointer",
               settingsTab === "security"
-                ? "bg-espresso text-ivory shadow-sm"
+                ? "bg-[#2c2420] text-[#faf6f0] shadow-sm"
                 : "text-muted-foreground hover:text-foreground"
             )}
           >
-            <ShieldCheck className="h-3.5 w-3.5" />
-            {dict.settings.tabSecurity}
+            <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">{dict.settings.tabSecurity}</span>
           </button>
         </div>
 
         {settingsTab === "av" && open ? (
           <AvCheckPanel />
+        ) : settingsTab === "backup" && open ? (
+          <BackupBookPanel />
         ) : (
         <form onSubmit={handleSubmit} className="space-y-3.5">
           <div className="flex items-center justify-between">
