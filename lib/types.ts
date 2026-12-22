@@ -294,6 +294,35 @@ export interface MoodCheckinRow {
   updated_at: string;
 }
 
+export type SleepState = "awake" | "sleepy" | "asleep";
+
+export interface SleepStatusRow {
+  person_key: "vinay" | "ririn";
+  state: SleepState;
+  updated_at: string;
+}
+
+export interface LovePulseRow {
+  id: string;
+  from_person: "vinay" | "ririn";
+  to_person: "vinay" | "ririn";
+  message: string;
+  created_at: string;
+}
+
+export interface TimeCapsuleRow {
+  id: string;
+  title: string;
+  body: string;
+  unlock_date: string;
+  seal_emoji: string;
+  from_person: "vinay" | "ririn";
+  to_person: "vinay" | "ririn";
+  opened_at: string | null;
+  created_at: string;
+  isLockedForViewer?: boolean;
+}
+
 export interface ComfortNoteRow {
   id: string;
   mood_key: ComfortKey;

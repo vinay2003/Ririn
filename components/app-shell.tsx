@@ -33,6 +33,11 @@ import { useAvatars } from "@/components/avatar-context";
 import { SettingsModal } from "@/components/settings-modal";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { MeaningfulCalendar } from "@/components/meaningful-calendar";
+import {
+  MagicHeaderPulseButton,
+  MagicPulseProvider,
+  MagicSidebarWidget,
+} from "@/components/magic-pulse-provider";
 import type { ActivityFeedItem, CalendarMemoryItem } from "@/lib/types";
 import { logoutAction } from "@/lib/actions/auth";
 import { YellowHeartSvg } from "@/components/illustrations";
@@ -217,6 +222,9 @@ export function AppShell({
           })}
         </nav>
 
+        {/* Thinking-of-You Pulse & Virtual Goodnight Lamp */}
+        <MagicSidebarWidget />
+
         {/* Meaningful Interactive Calendar & Activity Feed */}
         <MeaningfulCalendar
           memories={calendarMemories}
@@ -392,7 +400,8 @@ export function AppShell({
   );
 
   return (
-    <div className="desk-surface flex h-[100dvh] w-full overflow-hidden">
+    <MagicPulseProvider currentPerson={currentPerson}>
+      <div className="desk-surface flex h-[100dvh] w-full overflow-hidden">
       {/* Desktop persistent left sidebar — fixed inside 100dvh, zero window scroll */}
       <aside className="hidden lg:flex lg:h-[100dvh] lg:w-[248px] lg:shrink-0 lg:flex-col lg:border-r lg:border-border lg:bg-sidebar lg:overflow-y-auto pane-scroll">
         {SidebarContent()}
@@ -445,6 +454,7 @@ export function AppShell({
           </Link>
 
           <div className="flex items-center gap-1.5">
+            <MagicHeaderPulseButton />
             <button
               type="button"
               onClick={toggleMode}
@@ -535,5 +545,6 @@ export function AppShell({
         onOpenChange={setThemeCreatorOpen}
       />
     </div>
+    </MagicPulseProvider>
   );
 }

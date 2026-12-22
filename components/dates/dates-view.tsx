@@ -9,6 +9,7 @@ import {
   Film,
   Gift,
   Heart,
+  Lock,
   Mic,
   Plus,
   Shuffle,
@@ -36,6 +37,7 @@ import type {
   CoupleCountdownRow,
   MoodCheckinRow,
   SignedVoiceNote,
+  TimeCapsuleRow,
   VoiceMood,
   WatchlistItemRow,
   WatchMediaType,
@@ -49,9 +51,10 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
+import { TimeCapsulesPanel } from "@/components/dates/time-capsules-panel";
 import { cn, formatFriendlyDate } from "@/lib/utils";
 
-type DatesTab = "voice" | "watch" | "moments";
+type DatesTab = "voice" | "watch" | "moments" | "capsules";
 
 const VOICE_MOOD_EMOJIS: Record<VoiceMood, string> = {
   morning: "☀️",
@@ -104,7 +107,13 @@ function formatDuration(sec: number | null): string {
   return `${m}:${String(s).padStart(2, "0")}`;
 }
 
-export function DatesView({ initialData }: { initialData: DatesPagePayload }) {
+export function DatesView({
+  initialData,
+  initialCapsules,
+}: {
+  initialData: DatesPagePayload;
+  initialCapsules: TimeCapsuleRow[];
+}) {
   const { lang, dict } = useLanguage();
   const currentPerson = initialData.currentPerson;
   const partnerKey: "vinay" | "ririn" =
@@ -495,6 +504,11 @@ export function DatesView({ initialData }: { initialData: DatesPagePayload }) {
                 key: "moments",
                 label: dict.dates.tabMoments,
                 icon: Heart,
+              },
+              {
+                key: "capsules",
+                label: `${dict.magic.tabCapsules} (${initialCapsules.length})`,
+                icon: Lock,
               },
             ] as const
           ).map(({ key, label, icon: Icon }) => (
@@ -966,6 +980,14 @@ export function DatesView({ initialData }: { initialData: DatesPagePayload }) {
               </div>
             </div>
           </div>
+        )}
+
+        {/* ── TAB 4: TIME CAPSULE LETTERS ─────────────────────────────────── */}
+        {tab === "capsules" && (
+          <TimeCapsulesPanel
+            initialCapsules={initialCapsules}
+            currentPerson={currentPerson}
+          />
         )}
       </div>
 

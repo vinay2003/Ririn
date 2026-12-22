@@ -751,6 +751,93 @@ export interface Database {
         };
         Relationships: [];
       };
+      love_pulses: {
+        Row: {
+          id: string;
+          from_person: "vinay" | "ririn";
+          to_person: "vinay" | "ririn";
+          message: string;
+          created_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          from_person: "vinay" | "ririn";
+          to_person: "vinay" | "ririn";
+          message?: string;
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          from_person?: "vinay" | "ririn";
+          to_person?: "vinay" | "ririn";
+          message?: string;
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      sleep_status: {
+        Row: {
+          person_key: "vinay" | "ririn";
+          state: "awake" | "sleepy" | "asleep";
+          updated_by: string | null;
+          updated_at: string;
+        };
+        Insert: {
+          person_key: "vinay" | "ririn";
+          state?: "awake" | "sleepy" | "asleep";
+          updated_by?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          person_key?: "vinay" | "ririn";
+          state?: "awake" | "sleepy" | "asleep";
+          updated_by?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      time_capsules: {
+        Row: {
+          id: string;
+          title: string;
+          body: string;
+          unlock_date: string;
+          seal_emoji: string;
+          from_person: "vinay" | "ririn";
+          to_person: "vinay" | "ririn";
+          opened_at: string | null;
+          created_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          title: string;
+          body: string;
+          unlock_date: string;
+          seal_emoji?: string;
+          from_person: "vinay" | "ririn";
+          to_person: "vinay" | "ririn";
+          opened_at?: string | null;
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          title?: string;
+          body?: string;
+          unlock_date?: string;
+          seal_emoji?: string;
+          from_person?: "vinay" | "ririn";
+          to_person?: "vinay" | "ririn";
+          opened_at?: string | null;
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       partner_preferences: {
         Row: {
           person_key: "vinay" | "ririn";

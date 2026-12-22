@@ -1,8 +1,12 @@
 import { listDatesDataAction } from "@/lib/actions/dates";
+import { listTimeCapsulesAction } from "@/lib/actions/magic";
 import { DatesView } from "@/components/dates/dates-view";
 
 export default async function DatesPage() {
-  const res = await listDatesDataAction();
+  const [res, capRes] = await Promise.all([
+    listDatesDataAction(),
+    listTimeCapsulesAction(),
+  ]);
   const payload = res.data ?? {
     currentPerson: "vinay" as const,
     voiceNotes: [],
@@ -14,5 +18,5 @@ export default async function DatesPage() {
     },
   };
 
-  return <DatesView initialData={payload} />;
+  return <DatesView initialData={payload} initialCapsules={capRes.data ?? []} />;
 }
