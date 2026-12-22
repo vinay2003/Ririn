@@ -478,37 +478,39 @@ export function DatesView({
         onChange={handleAudioFilePicked}
       />
 
-      <div className="mx-auto max-w-5xl space-y-4">
+      <div className={cn("mx-auto space-y-4 transition-all", tab === "party" ? "w-full max-w-none" : "max-w-5xl")}>
         {/* Hero */}
-        <motion.section
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.35 }}
-          className="rounded-3xl border border-amber-gold/40 bg-gradient-to-br from-paper-cream via-card to-paper p-5 shadow-paper sm:p-6"
-        >
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-amber-gold">
-                <CalendarHeart className="h-3.5 w-3.5" />
-                {dict.dates.eyebrow}
-              </p>
-              <h1 className="mt-1 font-serif text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-                {dict.dates.title}
-              </h1>
-              <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-                {dict.dates.subtitle}
-              </p>
+        {tab !== "party" && (
+          <motion.section
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.35 }}
+            className="rounded-3xl border border-amber-gold/40 bg-gradient-to-br from-paper-cream via-card to-paper p-5 shadow-paper sm:p-6"
+          >
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-amber-gold">
+                  <CalendarHeart className="h-3.5 w-3.5" />
+                  {dict.dates.eyebrow}
+                </p>
+                <h1 className="mt-1 font-serif text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+                  {dict.dates.title}
+                </h1>
+                <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted-foreground">
+                  {dict.dates.subtitle}
+                </p>
+              </div>
+              <Button
+                type="button"
+                onClick={() => setTab("party")}
+                className="w-full shrink-0 rounded-full bg-espresso text-ivory hover:bg-espresso/90 sm:w-auto"
+              >
+                <Popcorn className="h-4 w-4" />
+                {dict.watchParty.watchTogetherBtn}
+              </Button>
             </div>
-            <Button
-              type="button"
-              onClick={() => setTab("party")}
-              className="w-full shrink-0 rounded-full bg-espresso text-ivory hover:bg-espresso/90 sm:w-auto"
-            >
-              <Popcorn className="h-4 w-4" />
-              {dict.watchParty.watchTogetherBtn}
-            </Button>
-          </div>
-        </motion.section>
+          </motion.section>
+        )}
 
         {/* Tabs */}
         <div className="flex flex-wrap gap-2">

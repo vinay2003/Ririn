@@ -11,8 +11,10 @@ import {
   Clapperboard,
   Headphones,
   LayoutPanelLeft,
+  Maximize2,
   Mic,
   MicOff,
+  Minimize2,
   Pause,
   Phone,
   PhoneOff,
@@ -120,7 +122,10 @@ export function WatchPartyPanel({
 
   const [mode, setMode] = useState<PartyMode>("youtube");
   const [partnerOnline, setPartnerOnline] = useState(false);
-  const [pipOverlay, setPipOverlay] = useState(true);
+  const [pipOverlay, setPipOverlay] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [hidePipCams, setHidePipCams] = useState(false);
+  const theatreRef = useRef<HTMLDivElement>(null);
 
   // YouTube state (empty until user loads a link — avoids dead/unavailable default videos!)
   const [ytInput, setYtInput] = useState(initialTitleHint);
@@ -604,6 +609,61 @@ export function WatchPartyPanel({
     };
   }, [localUrl]);
 
+  // Listen for native fullscreen exit (Esc)
+  useEffect(() => {
+    const onFsChange = () => {
+      const fsEl =
+        document.fullscreenElement ||
+        (document as Document & { webkitFullscreenElement?: Element | null })
+          .webkitFullscreenElement;
+      if (!fsEl && isFullscreen) {
+        // Keep CSS cinema fullscreen active only if user didn't leave native FS
+        setIsFullscreen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setIsFullscreen(false);
+    };
+    document.addEventListener("fullscreenchange", onFsChange);
+    document.addEventListener("webkitfullscreenchange", onFsChange);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("fullscreenchange", onFsChange);
+      document.removeEventListener("webkitfullscreenchange", onFsChange);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [isFullscreen]);
+
+  const toggleFullscreen = useCallback(async () => {
+    const next = !isFullscreen;
+    setIsFullscreen(next);
+    const el = theatreRef.current as
+      | (HTMLDivElement & { webkitRequestFullscreen?: () => Promise<void> })
+      | null;
+    try {
+      if (next && el) {
+        if (el.requestFullscreen) await el.requestFullscreen();
+        else if (el.webkitRequestFullscreen) await el.webkitRequestFullscreen();
+      } else if (!next && document.fullscreenElement) {
+        await document.exitFullscreen();
+      }
+    } catch {
+      // iOS Safari / blocked fullscreen API cleanly falls back to CSS `fixed inset-0` cinema mode!
+    }
+  }, [isFullscreen]);
+
+  // Ensure camera streams re-attach whenever fullscreen toggles
+  useEffect(() => {
+    if (localCamRef.current && localStreamRef.current) {
+      localCamRef.current.srcObject = localStreamRef.current;
+      void localCamRef.current.play().catch(() => {});
+    }
+    if (remoteCamRef.current && remoteStreamRef.current) {
+      remoteCamRef.current.srcObject = remoteStreamRef.current;
+      void remoteCamRef.current.play().catch(() => {});
+    }
+  }, [isFullscreen, hidePipCams]);
+
   const handleLoadYt = (e: React.FormEvent) => {
     e.preventDefault();
     const id = extractYouTubeId(ytInput);
@@ -694,9 +754,24 @@ export function WatchPartyPanel({
   );
 
   return (
-    <div className="space-y-3.5">
-      {/* Top Bar: Sync Modes + Layout Toggle + Presence */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-border bg-card/95 px-3.5 py-2.5">
+    <div
+      ref={theatreRef}
+      className={cn(
+        "space-y-3",
+        isFullscreen
+          ? "fixed inset-0 z-[90] flex flex-col bg-[#120e0c] p-2 sm:p-3"
+          : "w-full"
+      )}
+    >
+      {/* Top Bar: Sync Modes + Layout Toggle + Fullscreen + Presence */}
+      <div
+        className={cn(
+          "flex flex-wrap items-center justify-between gap-2 rounded-2xl border px-3.5 py-2",
+          isFullscreen
+            ? "shrink-0 border-white/15 bg-black/55 text-white backdrop-blur-md"
+            : "border-border bg-card/95"
+        )}
+      >
         <div className="flex flex-wrap items-center gap-1.5">
           {(
             [
@@ -713,9 +788,13 @@ export function WatchPartyPanel({
                 broadcast("mode", { mode: key });
               }}
               className={cn(
-                "inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-colors cursor-pointer",
+                "inline-flex min-h-[34px] items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-colors cursor-pointer",
                 mode === key
-                  ? "border-espresso bg-espresso text-ivory"
+                  ? isFullscreen
+                    ? "border-amber-gold bg-amber-gold text-[#1d1613]"
+                    : "border-espresso bg-espresso text-ivory"
+                  : isFullscreen
+                  ? "border-white/20 bg-white/10 text-white/80 hover:bg-white/20"
                   : "border-border bg-paper-cream text-muted-foreground hover:text-foreground"
               )}
             >
@@ -726,21 +805,47 @@ export function WatchPartyPanel({
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
+          {!isFullscreen && (
+            <button
+              type="button"
+              onClick={() => setPipOverlay((p) => !p)}
+              className="inline-flex min-h-[32px] items-center gap-1 rounded-full border border-border bg-paper-cream px-2.5 text-[11px] font-semibold text-foreground/85 cursor-pointer"
+            >
+              {pipOverlay ? (
+                <LayoutPanelLeft className="h-3.5 w-3.5 text-amber-gold" />
+              ) : (
+                <PictureInPicture2 className="h-3.5 w-3.5 text-amber-gold" />
+              )}
+              {pipOverlay
+                ? lang === "id"
+                  ? "Samping"
+                  : "Side-by-Side"
+                : "Top Strip"}
+            </button>
+          )}
+
           <button
             type="button"
-            onClick={() => setPipOverlay((p) => !p)}
-            className="inline-flex min-h-[32px] items-center gap-1 rounded-full border border-border bg-paper-cream px-2.5 text-[11px] font-semibold text-foreground/85 cursor-pointer"
-          >
-            {pipOverlay ? (
-              <LayoutPanelLeft className="h-3.5 w-3.5 text-amber-gold" />
-            ) : (
-              <PictureInPicture2 className="h-3.5 w-3.5 text-amber-gold" />
+            onClick={() => void toggleFullscreen()}
+            className={cn(
+              "inline-flex min-h-[32px] items-center gap-1 rounded-full border px-2.5 text-[11px] font-semibold transition-colors cursor-pointer",
+              isFullscreen
+                ? "border-amber-gold/70 bg-amber-gold/20 text-amber-300"
+                : "border-amber-gold/45 bg-amber-gold/15 text-foreground hover:bg-amber-gold/25"
             )}
-            {pipOverlay
+          >
+            {isFullscreen ? (
+              <Minimize2 className="h-3.5 w-3.5" />
+            ) : (
+              <Maximize2 className="h-3.5 w-3.5 text-amber-gold" />
+            )}
+            {isFullscreen
               ? lang === "id"
-                ? "Samping"
-                : "Side-by-Side"
-              : "PiP"}
+                ? "Keluar"
+                : "Exit Full"
+              : lang === "id"
+              ? "Layar Penuh"
+              : "Fullscreen"}
           </button>
 
           <span
@@ -748,6 +853,8 @@ export function WatchPartyPanel({
               "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold",
               partnerOnline
                 ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                : isFullscreen
+                ? "bg-white/10 text-white/75"
                 : "bg-muted text-muted-foreground"
             )}
           >
@@ -763,12 +870,14 @@ export function WatchPartyPanel({
       <div
         className={cn(
           "grid gap-3",
-          !pipOverlay && "lg:grid-cols-[minmax(0,1fr)_270px]"
+          isFullscreen
+            ? "min-h-0 flex-1 grid-cols-1"
+            : !pipOverlay && "lg:grid-cols-[minmax(0,1fr)_300px]"
         )}
       >
-        <div className="space-y-3">
+        <div className={cn("flex flex-col gap-3", isFullscreen && "min-h-0 flex-1")}>
           {/* Source Input Bar */}
-          {mode === "youtube" && (
+          {mode === "youtube" && !isFullscreen && (
             <form onSubmit={handleLoadYt} className="flex flex-col gap-2 sm:flex-row">
               <input
                 type="text"
@@ -786,7 +895,7 @@ export function WatchPartyPanel({
             </form>
           )}
 
-          {mode === "local" && (
+          {mode === "local" && !isFullscreen && (
             <div className="space-y-1.5 rounded-2xl border border-border bg-card/85 p-3">
               <input
                 ref={localInputRef}
@@ -817,11 +926,11 @@ export function WatchPartyPanel({
             </div>
           )}
 
-          {/* Always-visible Video Call Strip RIGHT ABOVE MOVIE in PiP mode (see both simultaneously on phones!) */}
-          {pipOverlay && (
+          {/* Always-visible Video Call Strip RIGHT ABOVE MOVIE in Top Strip mode */}
+          {pipOverlay && !isFullscreen && (
             <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-amber-gold/35 bg-card/95 p-2.5">
               <div className="flex items-center gap-2">
-                <div className="relative h-16 w-22 overflow-hidden rounded-xl border border-amber-gold/50 bg-espresso/90 sm:h-20 sm:w-28 flex items-center justify-center">
+                <div className="relative flex h-16 w-24 items-center justify-center overflow-hidden rounded-xl border border-amber-gold/50 bg-[#1c1614] sm:h-20 sm:w-28">
                   <video
                     ref={remoteCamRef}
                     autoPlay
@@ -829,12 +938,12 @@ export function WatchPartyPanel({
                     className="h-full w-full object-cover"
                   />
                   {callStatus !== "connected" && (
-                    <span className="absolute px-1 text-center text-[9.5px] font-medium text-ivory/80">
+                    <span className="absolute px-1 text-center text-[10px] font-medium text-[#faf6f0]/80">
                       {partnerName}
                     </span>
                   )}
                 </div>
-                <div className="relative h-16 w-22 overflow-hidden rounded-xl border border-border bg-espresso/80 sm:h-20 sm:w-28 flex items-center justify-center">
+                <div className="relative flex h-16 w-24 items-center justify-center overflow-hidden rounded-xl border border-white/15 bg-[#231b17] sm:h-20 sm:w-28">
                   <video
                     ref={localCamRef}
                     autoPlay
@@ -846,7 +955,7 @@ export function WatchPartyPanel({
                     )}
                   />
                   {(!inCall || !camOn) && (
-                    <span className="absolute text-[9.5px] font-medium text-ivory/75">
+                    <span className="absolute text-[10px] font-medium text-[#faf6f0]/75">
                       {inCall ? dict.watchParty.camOff : "You"}
                     </span>
                   )}
@@ -866,24 +975,29 @@ export function WatchPartyPanel({
             </div>
           )}
 
-          {/* Synchronized Movie Viewport */}
-          <div className="relative overflow-hidden rounded-3xl border border-amber-gold/35 bg-[#191310] shadow-paper">
+          {/* Synchronized Movie Viewport (with floating PiP cameras in Fullscreen!) */}
+          <div
+            className={cn(
+              "relative overflow-hidden rounded-3xl border border-amber-gold/35 bg-[#120e0c] shadow-paper",
+              isFullscreen ? "min-h-0 flex-1" : "aspect-video w-full"
+            )}
+          >
             {mode === "youtube" && (
-              <div className="aspect-video w-full">
+              <div className="h-full w-full">
                 {ytVideoId ? (
                   <div ref={ytContainerRef} className="h-full w-full" />
                 ) : (
-                  <div className="flex h-full w-full flex-col items-center justify-center gap-2 px-6 text-center text-ivory">
+                  <div className="flex h-full w-full flex-col items-center justify-center gap-2 px-6 text-center text-[#faf6f0]">
                     <span className="text-4xl">🍿</span>
-                    <p className="font-serif text-lg font-semibold">
+                    <p className="font-serif text-lg font-semibold sm:text-xl">
                       {lang === "id"
                         ? "Tempel link YouTube di atas untuk mulai nonton bareng"
                         : "Paste any YouTube link above to start watching together"}
                     </p>
-                    <p className="max-w-sm text-xs text-ivory/70">
+                    <p className="max-w-sm text-xs text-[#faf6f0]/70">
                       {lang === "id"
-                        ? "Nyalakan Video Call di atas biar bisa ngobrol & lihat ekspresi satu sama lain!"
-                        : "Tap Join Call right above so you can talk & see each other live while watching!"}
+                        ? "Nyalakan Video Call & tekan Layar Penuh biar berasa bioskop berdua!"
+                        : "Join Call & tap Fullscreen for a true private cinema date together!"}
                     </p>
                   </div>
                 )}
@@ -891,7 +1005,7 @@ export function WatchPartyPanel({
             )}
 
             {mode === "local" && (
-              <div className="flex aspect-video w-full items-center justify-center bg-black">
+              <div className="flex h-full w-full items-center justify-center bg-black">
                 {localUrl ? (
                   <video
                     ref={localVideoRef}
@@ -933,8 +1047,8 @@ export function WatchPartyPanel({
             )}
 
             {mode === "timer" && (
-              <div className="flex aspect-video w-full flex-col items-center justify-center gap-4 bg-gradient-to-br from-[#2b221d] via-[#1f1814] to-[#2b221d] px-6 text-center text-ivory">
-                <p className="max-w-md text-xs text-ivory/80">
+              <div className="flex h-full w-full flex-col items-center justify-center gap-4 bg-gradient-to-br from-[#2b221d] via-[#1a1411] to-[#2b221d] px-6 text-center text-[#faf6f0]">
+                <p className="max-w-md text-xs text-[#faf6f0]/80">
                   {dict.watchParty.timerHint}
                 </p>
                 <div className="font-mono text-5xl font-bold tracking-wider text-amber-gold sm:text-6xl">
@@ -948,7 +1062,7 @@ export function WatchPartyPanel({
                         startSyncedCountdown();
                         broadcast("timer-cmd", { cmd: "start" });
                       }}
-                      className="rounded-full bg-amber-gold text-espresso hover:bg-amber-gold/90"
+                      className="rounded-full bg-amber-gold text-[#1d1613] hover:bg-amber-gold/90"
                     >
                       <Play className="h-4 w-4" />
                       {dict.watchParty.timerStart}
@@ -960,7 +1074,7 @@ export function WatchPartyPanel({
                         setTimerRunning(false);
                         broadcast("timer-cmd", { cmd: "pause", sec: timerSec });
                       }}
-                      className="rounded-full bg-ivory text-espresso hover:bg-ivory/90"
+                      className="rounded-full bg-[#faf6f0] text-[#1d1613] hover:bg-white"
                     >
                       <Pause className="h-4 w-4" />
                       {dict.watchParty.timerPause}
@@ -975,12 +1089,59 @@ export function WatchPartyPanel({
                       setTimerSec(0);
                       broadcast("timer-cmd", { cmd: "reset" });
                     }}
-                    className="rounded-full border-ivory/35 bg-transparent text-ivory hover:bg-ivory/10"
+                    className="rounded-full border-white/35 bg-transparent text-[#faf6f0] hover:bg-white/10"
                   >
                     <RotateCcw className="h-4 w-4" />
                     {dict.watchParty.timerReset}
                   </Button>
                 </div>
+              </div>
+            )}
+
+            {/* Floating Live Video Call PiP Overlay INSIDE Fullscreen Cinema */}
+            {isFullscreen && (
+              <div className="absolute right-3 top-3 z-20 flex flex-col items-end gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setHidePipCams((h) => !h)}
+                  className="rounded-full border border-white/20 bg-black/60 px-2.5 py-1 text-[10px] font-semibold text-white/90 backdrop-blur-md cursor-pointer"
+                >
+                  {hidePipCams ? "Show Cams 📹" : "Hide Cams"}
+                </button>
+                {!hidePipCams && (
+                  <div className="flex flex-col gap-1.5 sm:flex-row">
+                    <div className="relative flex h-24 w-32 items-center justify-center overflow-hidden rounded-2xl border border-amber-gold/60 bg-[#1c1614]/90 shadow-xl backdrop-blur-md sm:h-28 sm:w-36">
+                      <video
+                        ref={remoteCamRef}
+                        autoPlay
+                        playsInline
+                        className="h-full w-full object-cover"
+                      />
+                      {callStatus !== "connected" && (
+                        <span className="absolute text-[10px] font-medium text-[#faf6f0]/80">
+                          {partnerName}
+                        </span>
+                      )}
+                    </div>
+                    <div className="relative flex h-20 w-28 items-center justify-center overflow-hidden rounded-2xl border border-white/25 bg-[#231b17]/90 shadow-xl backdrop-blur-md sm:h-28 sm:w-32">
+                      <video
+                        ref={localCamRef}
+                        autoPlay
+                        muted
+                        playsInline
+                        className={cn(
+                          "h-full w-full -scale-x-100 object-cover",
+                          !camOn && "opacity-0"
+                        )}
+                      />
+                      {(!inCall || !camOn) && (
+                        <span className="absolute text-[10px] font-medium text-[#faf6f0]/75">
+                          {inCall ? dict.watchParty.camOff : "You"}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                )}
               </div>
             )}
 
@@ -1004,20 +1165,34 @@ export function WatchPartyPanel({
             </div>
           </div>
 
-          {/* Reactions + Sync Now */}
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-border bg-card/90 px-3 py-2.5">
+          {/* Reactions + Call Controls (in Fullscreen) + Sync Now */}
+          <div
+            className={cn(
+              "flex flex-wrap items-center justify-between gap-2 rounded-2xl border px-3 py-2",
+              isFullscreen
+                ? "shrink-0 border-white/15 bg-black/60 text-white backdrop-blur-md"
+                : "border-border bg-card/90"
+            )}
+          >
             <div className="flex flex-wrap gap-1.5">
               {REACTION_EMOJIS.map((em) => (
                 <button
                   key={em}
                   type="button"
                   onClick={() => sendReaction(em)}
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-border bg-paper-cream text-lg transition-transform hover:scale-110 active:scale-95 cursor-pointer"
+                  className={cn(
+                    "inline-flex h-9 w-9 items-center justify-center rounded-full border text-lg transition-transform hover:scale-110 active:scale-95 cursor-pointer",
+                    isFullscreen
+                      ? "border-white/20 bg-white/10"
+                      : "border-border bg-paper-cream"
+                  )}
                 >
                   {em}
                 </button>
               ))}
             </div>
+
+            {isFullscreen && callControls}
 
             {mode !== "timer" && (
               <Button
@@ -1035,8 +1210,8 @@ export function WatchPartyPanel({
           </div>
         </div>
 
-        {/* Side-by-Side Mode: Tall Video Call Panel */}
-        {!pipOverlay && (
+        {/* Side-by-Side Mode: Dark Cinema Video Call Panel */}
+        {!pipOverlay && !isFullscreen && (
           <aside className="flex flex-col gap-3 rounded-3xl border border-border bg-card/95 p-4 shadow-sm">
             <div className="flex items-center justify-between gap-2">
               <p className="font-serif text-base font-bold text-foreground">
@@ -1051,7 +1226,7 @@ export function WatchPartyPanel({
               </span>
             </div>
 
-            <div className="relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden rounded-2xl border border-border bg-espresso/90">
+            <div className="relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden rounded-2xl border border-amber-gold/35 bg-[#1c1614]">
               <video
                 ref={remoteCamRef}
                 autoPlay
@@ -1059,7 +1234,7 @@ export function WatchPartyPanel({
                 className="h-full w-full object-cover"
               />
               {callStatus !== "connected" && (
-                <p className="absolute px-3 text-center text-[11px] text-ivory/75">
+                <p className="absolute px-3 text-center text-xs font-medium text-[#faf6f0]/80">
                   {inCall
                     ? dict.watchParty.waitingPartner.replace("{name}", partnerName)
                     : partnerName}
@@ -1067,7 +1242,7 @@ export function WatchPartyPanel({
               )}
             </div>
 
-            <div className="relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden rounded-2xl border border-border bg-espresso/80">
+            <div className="relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden rounded-2xl border border-white/10 bg-[#231b17]">
               <video
                 ref={localCamRef}
                 autoPlay
@@ -1079,10 +1254,10 @@ export function WatchPartyPanel({
                 )}
               />
               {!inCall && (
-                <p className="absolute text-[11px] text-ivory/70">You</p>
+                <p className="absolute text-xs font-medium text-[#faf6f0]/75">You</p>
               )}
               {inCall && !camOn && (
-                <p className="absolute text-[11px] text-ivory/70">
+                <p className="absolute text-xs font-medium text-[#faf6f0]/75">
                   {dict.watchParty.camOff}
                 </p>
               )}
