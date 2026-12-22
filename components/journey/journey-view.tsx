@@ -410,7 +410,7 @@ export function JourneyView({ initialData }: { initialData: JourneyPagePayload }
         onChange={handlePhotoChange}
       />
 
-      <div className="mx-auto max-w-5xl space-y-4">
+      <div className="mx-auto max-w-7xl space-y-4">
         {/* Hero */}
         <motion.section
           initial={{ opacity: 0, y: 12 }}

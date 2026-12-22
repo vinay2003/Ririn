@@ -70,69 +70,23 @@ export function AppShell({
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [themeCreatorOpen, setThemeCreatorOpen] = useState(false);
+  const [calendarOpen, setCalendarOpen] = useState(false);
   const [isLoggingOut, startLogout] = useTransition();
 
-  const navItems = [
-    {
-      href: "/",
-      label: dict.nav.home,
-      icon: BookOpen,
-      badge: "10",
-    },
-    {
-      href: "/diary",
-      label: dict.nav.diary,
-      icon: BookHeart,
-      badge: String(entryCount),
-    },
-    {
-      href: "/gallery",
-      label: dict.nav.gallery,
-      icon: ImageIcon,
-      badge: String(photoCount),
-    },
-    {
-      href: "/booth",
-      label: dict.nav.booth,
-      icon: Camera,
-      badge: "CAM",
-    },
-    {
-      href: "/play",
-      label: dict.nav.play,
-      icon: Gamepad2,
-      badge: "18+",
-    },
-    {
-      href: "/japan",
-      label: dict.nav.japan,
-      icon: Plane,
-      badge: "🇯🇵",
-    },
-    {
-      href: "/treats",
-      label: dict.nav.treats,
-      icon: Gift,
-      badge: "🎁",
-    },
-    {
-      href: "/dates",
-      label: dict.nav.dates,
-      icon: CalendarHeart,
-      badge: "🎙️",
-    },
-    {
-      href: "/journey",
-      label: dict.nav.journey,
-      icon: BookOpenText,
-      badge: "🔔",
-    },
-    {
-      href: "/location",
-      label: dict.nav.location,
-      icon: MapPin,
-      badge: "GPS",
-    },
+  const dailyNav = [
+    { href: "/", label: dict.nav.home, icon: BookOpen, badge: "10" },
+    { href: "/diary", label: dict.nav.diary, icon: BookHeart, badge: String(entryCount) },
+    { href: "/gallery", label: dict.nav.gallery, icon: ImageIcon, badge: String(photoCount) },
+    { href: "/treats", label: dict.nav.treats, icon: Gift, badge: "🎁" },
+    { href: "/dates", label: dict.nav.dates, icon: CalendarHeart, badge: "🎙️" },
+  ];
+
+  const worldNav = [
+    { href: "/booth", label: dict.nav.booth, icon: Camera, badge: "CAM" },
+    { href: "/play", label: dict.nav.play, icon: Gamepad2, badge: "18+" },
+    { href: "/japan", label: dict.nav.japan, icon: Plane, badge: "🇯🇵" },
+    { href: "/journey", label: dict.nav.journey, icon: BookOpenText, badge: "🔔" },
+    { href: "/location", label: dict.nav.location, icon: MapPin, badge: "GPS" },
   ];
 
   const handleLogout = () => {
@@ -147,8 +101,8 @@ export function AppShell({
       : dict.songs.pianoTitle;
 
   const SidebarContent = (onNavigate?: () => void) => (
-    <div className="flex h-full flex-col justify-between gap-5 p-4">
-      <div className="space-y-5">
+    <div className="flex h-full flex-col justify-between gap-3 p-3.5">
+      <div className="space-y-3.5">
         {/* Journal identity */}
         <Link
           href="/"
@@ -185,59 +139,81 @@ export function AppShell({
           </div>
         </Link>
 
-        {/* Journal Navigation */}
-        <nav aria-label="Journal navigation" className="space-y-1">
-          {navItems.map((item) => {
-            const active =
-              item.href === "/"
-                ? pathname === "/"
-                : pathname.startsWith(item.href);
-            const Icon = item.icon;
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                onClick={onNavigate}
-                className={cn(
-                  "flex min-h-[42px] items-center justify-between gap-2 rounded-xl px-3 text-sm font-medium transition-colors",
-                  active
-                    ? "bg-paper text-foreground shadow-[0_1px_4px_rgba(43,34,29,0.08)] border border-border/80"
-                    : "text-muted-foreground hover:bg-paper/55 hover:text-foreground"
-                )}
-              >
-                <span className="inline-flex items-center gap-2.5 truncate">
-                  <Icon
+        {/* Grouped Journal Navigation */}
+        <nav aria-label="Journal navigation" className="space-y-3">
+          {[
+            { label: lang === "id" ? "Harian" : "Daily", items: dailyNav },
+            { label: lang === "id" ? "Dunia Kita" : "Our World", items: worldNav },
+          ].map((group) => (
+            <div key={group.label} className="space-y-0.5">
+              <p className="px-3 pb-0.5 text-[9.5px] font-semibold uppercase tracking-[0.16em] text-muted-foreground/75">
+                {group.label}
+              </p>
+              {group.items.map((item) => {
+                const active =
+                  item.href === "/"
+                    ? pathname === "/"
+                    : pathname.startsWith(item.href);
+                const Icon = item.icon;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={onNavigate}
                     className={cn(
-                      "h-4 w-4 shrink-0",
-                      active ? "text-amber-gold" : "text-muted-foreground"
+                      "flex min-h-[38px] items-center justify-between gap-2 rounded-xl px-3 text-[13px] font-medium transition-colors",
+                      active
+                        ? "border border-border/80 bg-paper text-foreground shadow-[0_1px_4px_rgba(43,34,29,0.08)]"
+                        : "text-muted-foreground hover:bg-paper/55 hover:text-foreground"
                     )}
-                  />
-                  <span className="truncate">{item.label}</span>
-                </span>
-                <span
-                  className={cn(
-                    "rounded-full px-2 py-0.5 text-[10px] font-semibold tabular-nums",
-                    active
-                      ? "bg-amber-gold/15 text-amber-gold"
-                      : "bg-secondary/80 text-muted-foreground"
-                  )}
-                >
-                  {item.badge}
-                </span>
-              </Link>
-            );
-          })}
+                  >
+                    <span className="inline-flex items-center gap-2.5 truncate">
+                      <Icon
+                        className={cn(
+                          "h-4 w-4 shrink-0",
+                          active ? "text-amber-gold" : "text-muted-foreground"
+                        )}
+                      />
+                      <span className="truncate">{item.label}</span>
+                    </span>
+                    <span
+                      className={cn(
+                        "rounded-full px-1.5 py-0.5 text-[9.5px] font-semibold tabular-nums",
+                        active
+                          ? "bg-amber-gold/15 text-amber-gold"
+                          : "bg-secondary/80 text-muted-foreground"
+                      )}
+                    >
+                      {item.badge}
+                    </span>
+                  </Link>
+                );
+              })}
+            </div>
+          ))}
         </nav>
 
         {/* Thinking-of-You Pulse & Virtual Goodnight Lamp */}
         <MagicSidebarWidget />
 
-        {/* Meaningful Interactive Calendar & Activity Feed */}
-        <MeaningfulCalendar
-          memories={calendarMemories}
-          recentActivity={recentActivity}
-          onNavigate={onNavigate}
-        />
+        {/* Collapsible Meaningful Calendar & Activity Feed */}
+        <div className="space-y-1.5">
+          <button
+            type="button"
+            onClick={() => setCalendarOpen((o) => !o)}
+            className="flex w-full items-center justify-between rounded-xl border border-border/80 bg-paper/65 px-3 py-1.5 text-[11px] font-semibold text-foreground/85 transition-colors hover:bg-paper cursor-pointer"
+          >
+            <span>{lang === "id" ? "📅 Kalender & Aktivitas" : "📅 Calendar & Activity"}</span>
+            <span className="text-muted-foreground">{calendarOpen ? "−" : "+"}</span>
+          </button>
+          {calendarOpen && (
+            <MeaningfulCalendar
+              memories={calendarMemories}
+              recentActivity={recentActivity}
+              onNavigate={onNavigate}
+            />
+          )}
+        </div>
 
         {/* Quick Music Widget */}
         <div className="rounded-2xl border border-border/90 bg-paper/75 p-3">

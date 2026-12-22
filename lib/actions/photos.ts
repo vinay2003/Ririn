@@ -213,6 +213,18 @@ export async function deletePhotoAction(
   } = await supabase.auth.getUser();
   if (!user) return { error: "Unauthorized" };
 
+  // Clear any auto-synced photo_path references on treats/journey before deleting storage
+  await Promise.all([
+    supabase
+      .from("treat_orders")
+      .update({ photo_path: null, gallery_photo_id: null })
+      .eq("gallery_photo_id", validId.data),
+    supabase
+      .from("life_moments")
+      .update({ photo_path: null, gallery_photo_id: null })
+      .eq("gallery_photo_id", validId.data),
+  ]);
+
   const { error: storageError } = await supabase.storage
     .from("memories")
     .remove([storagePath]);
@@ -230,6 +242,8 @@ export async function deletePhotoAction(
   revalidatePath("/");
   revalidatePath("/diary");
   revalidatePath("/gallery");
+  revalidatePath("/treats");
+  revalidatePath("/journey");
   return { ok: true };
 }
 

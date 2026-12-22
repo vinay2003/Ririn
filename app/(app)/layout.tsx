@@ -46,8 +46,8 @@ export default async function ProtectedLayout({
   try {
     const [
       { data: songRows },
-      { data: entries },
-      { data: photosRows },
+      { data: entries, count: entriesTotal },
+      { data: photosRows, count: photosTotal },
       { data: rxRows },
       { data: cmRows },
       { data: treatRows },
@@ -57,15 +57,18 @@ export default async function ProtectedLayout({
       supabase
         .from("songs")
         .select("*")
-        .order("created_at", { ascending: false }),
+        .order("created_at", { ascending: false })
+        .limit(80),
       supabase
         .from("diary_entries")
-        .select("id, title, mood, entry_date, author_key, created_at")
-        .order("entry_date", { ascending: false }),
+        .select("id, title, mood, entry_date, author_key, created_at", { count: "exact" })
+        .order("entry_date", { ascending: false })
+        .limit(100),
       supabase
         .from("photos")
-        .select("id, caption, taken_on, author_key, created_at")
-        .order("created_at", { ascending: false }),
+        .select("id, caption, taken_on, author_key, created_at", { count: "exact" })
+        .order("created_at", { ascending: false })
+        .limit(120),
       supabase
         .from("photo_reactions")
         .select("id, emoji, author_key, created_at")
@@ -98,7 +101,7 @@ export default async function ProtectedLayout({
       initialSongs = await signSongRows(songRows);
     }
     if (entries) {
-      entryCount = entries.length;
+      entryCount = entriesTotal ?? entries.length;
       for (const e of entries) {
         calendarMemories.push({
           id: e.id,
@@ -125,7 +128,7 @@ export default async function ProtectedLayout({
       }
     }
     if (photosRows) {
-      photoCount = photosRows.length;
+      photoCount = photosTotal ?? photosRows.length;
       for (const p of photosRows) {
         const photoDate = p.taken_on ?? (p.created_at ?? "").slice(0, 10);
         calendarMemories.push({

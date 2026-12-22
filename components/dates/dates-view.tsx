@@ -478,7 +478,7 @@ export function DatesView({
         onChange={handleAudioFilePicked}
       />
 
-      <div className={cn("mx-auto space-y-4 transition-all", tab === "party" ? "w-full max-w-none" : "max-w-5xl")}>
+      <div className={cn("mx-auto space-y-4 transition-all", tab === "party" ? "w-full max-w-none" : "max-w-7xl")}>
         {/* Hero */}
         {tab !== "party" && (
           <motion.section

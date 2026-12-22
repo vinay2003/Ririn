@@ -62,11 +62,11 @@ export function MiniMusicBar() {
   const hasEmbed = Boolean(youtubeId || spotifyUrl);
 
   return (
-    <div className="fixed bottom-3 left-1/2 z-40 w-[calc(100%-1.5rem)] max-w-md -translate-x-1/2 pb-safe">
-      <div className="overflow-hidden rounded-3xl border border-amber-gold/40 bg-espresso/95 text-ivory shadow-[0_18px_48px_-12px_rgba(44,36,32,0.55)] backdrop-blur-md">
+    <div className="fixed bottom-[68px] left-1/2 z-40 w-[calc(100%-1.5rem)] max-w-md -translate-x-1/2 pb-safe lg:bottom-3">
+      <div className="overflow-hidden rounded-3xl border border-amber-gold/40 bg-[#1c1614]/95 text-[#faf6f0] shadow-[0_18px_48px_-12px_rgba(44,36,32,0.55)] backdrop-blur-md">
         {/* Embed frame for YouTube / Spotify */}
         {hasEmbed && embedExpanded && isPlaying && (
-          <div className="border-b border-ivory/10 bg-black">
+          <div className="border-b border-white/10 bg-black">
             {youtubeId && (
               <iframe
                 src={`https://www.youtube-nocookie.com/embed/${youtubeId}?autoplay=1&rel=0`}

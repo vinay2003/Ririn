@@ -178,7 +178,7 @@ export function GalleryView({ initialPhotos }: { initialPhotos: SignedPhoto[] })
   };
 
   return (
-    <div className="mx-auto flex h-full min-h-0 w-full max-w-5xl flex-col overflow-hidden px-3 py-3 sm:px-5 sm:py-4">
+    <div className="mx-auto flex h-full min-h-0 w-full max-w-7xl flex-col overflow-hidden px-2.5 py-2 sm:px-4 sm:py-3">
       {/* Scrapbook Dotted Journal Page — fits inside 100dvh, internal scroll only */}
       <div className="paper-dotted pane-scroll flex h-full min-h-0 flex-1 flex-col overflow-y-auto rounded-[1.5rem] border border-border p-4 paper-shadow sm:p-7">
         <div className="flex flex-col items-start justify-between gap-4 border-b border-border/80 pb-5 sm:flex-row sm:items-end">

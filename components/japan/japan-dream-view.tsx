@@ -285,7 +285,7 @@ export function JapanDreamView({
   const activeList = tab === "japan_place" ? places : visibleDishes;
 
   return (
-    <div className="mx-auto flex h-full min-h-0 w-full max-w-5xl flex-col overflow-hidden px-3 py-3 sm:px-5 sm:py-4">
+    <div className="mx-auto flex h-full min-h-0 w-full max-w-7xl flex-col overflow-hidden px-2.5 py-2 sm:px-4 sm:py-3">
       <div className="pane-scroll h-full min-h-0 flex-1 space-y-5 overflow-y-auto rounded-[1.5rem] border border-border bg-paper p-4 paper-shadow sm:p-7">
         {/* Soft Sakura + Mount Fuji Hero */}
         <div className="relative overflow-hidden rounded-3xl border border-[#e7c3ce] bg-gradient-to-br from-[#fdf2f5] via-[#fffafc] to-[#f8efe6] p-5 shadow-xs dark:border-[#4d3841] dark:from-[#2c1e24] dark:via-[#271d22] dark:to-[#241c19] sm:p-7">

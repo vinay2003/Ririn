@@ -77,7 +77,7 @@ export function LanguageSwitcher({
       className={cn(
         "grid grid-cols-2 gap-1 rounded-xl border p-1",
         darkSurface
-          ? "border-amber-gold/30 bg-espresso/65 backdrop-blur-md"
+          ? "border-amber-gold/30 bg-[#1c1614]/80 backdrop-blur-md"
           : "border-border bg-paper/80"
       )}
     >
@@ -89,10 +89,10 @@ export function LanguageSwitcher({
           "flex min-h-[38px] items-center justify-center gap-1.5 rounded-lg px-2 py-1 text-left transition-colors cursor-pointer",
           lang === "id"
             ? darkSurface
-              ? "bg-amber-gold text-espresso shadow-sm"
+              ? "bg-amber-gold text-[#1b1410] shadow-sm"
               : "bg-espresso text-ivory shadow-sm"
             : darkSurface
-            ? "text-ivory/75 hover:text-ivory"
+            ? "text-[#faf6f0]/75 hover:text-[#faf6f0]"
             : "text-muted-foreground hover:bg-card hover:text-foreground"
         )}
       >
