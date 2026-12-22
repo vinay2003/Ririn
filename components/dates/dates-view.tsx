@@ -12,6 +12,7 @@ import {
   Lock,
   Mic,
   Plus,
+  Popcorn,
   Shuffle,
   Square,
   Trash2,
@@ -52,9 +53,10 @@ import {
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { TimeCapsulesPanel } from "@/components/dates/time-capsules-panel";
+import { WatchPartyPanel } from "@/components/dates/watch-party-panel";
 import { cn, formatFriendlyDate } from "@/lib/utils";
 
-type DatesTab = "voice" | "watch" | "moments" | "capsules";
+type DatesTab = "voice" | "watch" | "party" | "moments" | "capsules";
 
 const VOICE_MOOD_EMOJIS: Record<VoiceMood, string> = {
   morning: "☀️",
@@ -501,6 +503,11 @@ export function DatesView({
                 icon: Film,
               },
               {
+                key: "party",
+                label: dict.watchParty.tabLabel,
+                icon: Popcorn,
+              },
+              {
                 key: "moments",
                 label: dict.dates.tabMoments,
                 icon: Heart,
@@ -791,19 +798,30 @@ export function DatesView({
                         </div>
                       </div>
 
-                      <div className="flex items-center justify-between gap-2">
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          disabled={isPending}
-                          onClick={() =>
-                            handleUpdateWatch(item.id, { status: nextStatus })
-                          }
-                          className="rounded-full text-[11px]"
-                        >
-                          → {dict.dates.watchStatuses[nextStatus]}
-                        </Button>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <Button
+                            type="button"
+                            size="sm"
+                            onClick={() => setTab("party")}
+                            className="rounded-full bg-espresso text-[11px] text-ivory hover:bg-espresso/90"
+                          >
+                            <Popcorn className="h-3 w-3" />
+                            {dict.watchParty.watchTogetherBtn}
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            disabled={isPending}
+                            onClick={() =>
+                              handleUpdateWatch(item.id, { status: nextStatus })
+                            }
+                            className="rounded-full text-[11px]"
+                          >
+                            → {dict.dates.watchStatuses[nextStatus]}
+                          </Button>
+                        </div>
                         <Button
                           type="button"
                           variant="ghost"
@@ -980,6 +998,11 @@ export function DatesView({
               </div>
             </div>
           </div>
+        )}
+
+        {/* ── TAB: WATCH PARTY + LIVE VIDEO CALL ──────────────────────────── */}
+        {tab === "party" && (
+          <WatchPartyPanel currentPerson={currentPerson} />
         )}
 
         {/* ── TAB 4: TIME CAPSULE LETTERS ─────────────────────────────────── */}
