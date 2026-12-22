@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { isSafeHttpUrl, isSafeStoragePath, logSecurityEvent } from "@/lib/security";
 import type { SignedSong, SongRow } from "@/lib/types";
 
 const SIGNED_AUDIO_EXPIRES = 60 * 60 * 24; // 24 hours
@@ -102,16 +103,18 @@ export async function createSongAction(
 
   if (
     parsed.data.source_type === "upload" &&
-    !parsed.data.storage_path
+    (!parsed.data.storage_path || !isSafeStoragePath(parsed.data.storage_path, "tracks/"))
   ) {
-    return { error: "Missing audio file path" };
+    logSecurityEvent("storage.invalid_path", { table: "songs" });
+    return { error: "Invalid audio file path" };
   }
 
   if (
     parsed.data.source_type !== "upload" &&
-    !parsed.data.external_url
+    (!parsed.data.external_url || !isSafeHttpUrl(parsed.data.external_url))
   ) {
-    return { error: "Missing song link" };
+    logSecurityEvent("url.invalid_scheme", { table: "songs" });
+    return { error: "Please provide a valid http/https song link" };
   }
 
   const { data, error } = await supabase
@@ -139,8 +142,9 @@ export async function createSongAction(
 
 export async function deleteSongAction(
   id: string,
-  storagePath?: string | null
+  _storagePath?: string | null
 ): Promise<{ ok?: boolean; error?: string }> {
+  void _storagePath;
   const validId = z.string().uuid().safeParse(id);
   if (!validId.success) return { error: "Invalid song ID" };
 
@@ -150,10 +154,17 @@ export async function deleteSongAction(
   } = await supabase.auth.getUser();
   if (!user) return { error: "Unauthorized" };
 
-  if (storagePath) {
+  // Fetch trusted storage_path from Postgres instead of trusting client input
+  const { data: existing } = await supabase
+    .from("songs")
+    .select("storage_path")
+    .eq("id", validId.data)
+    .single();
+
+  if (existing?.storage_path && isSafeStoragePath(existing.storage_path)) {
     const { error: removeError } = await supabase.storage
       .from("songs")
-      .remove([storagePath]);
+      .remove([existing.storage_path]);
     if (removeError) {
       console.warn("Song storage remove warning:", removeError.message);
     }

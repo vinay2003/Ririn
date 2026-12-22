@@ -11,6 +11,7 @@ import {
   clearLoginAttempts,
   recordFailedLogin,
 } from "@/lib/rate-limit";
+import { logSecurityEvent } from "@/lib/security";
 import type { Language } from "@/lib/types";
 
 // Username -> internal Supabase Auth email mapping (never shown to users)
@@ -84,13 +85,15 @@ export async function loginAction(
   const waitSec = Math.max(cookieWaitSec, memCheck.retryAfterSec);
 
   if (waitSec > 0) {
+    logSecurityEvent("auth.rate_limited", { retryAfterSec: waitSec });
     return {
       error: dict.login.errorRateLimited.replace("{seconds}", String(waitSec)),
     };
   }
 
-  const handleFailure = () => {
+  const handleFailure = (reason: string) => {
     const { retryAfterSec } = recordFailedLogin(rateKey);
+    logSecurityEvent("auth.login_failed", { reason, retryAfterSec });
     if (retryAfterSec > 0) {
       cookieStore.set(RATE_COOKIE_NAME, String(Date.now() + retryAfterSec * 1000), {
         path: "/",
@@ -111,7 +114,7 @@ export async function loginAction(
 
   const internalEmail = USERNAME_TO_EMAIL[normalizedUser];
   if (!internalEmail) {
-    return handleFailure();
+    return handleFailure("unknown_username");
   }
 
   const supabase = await createClient();
@@ -121,14 +124,14 @@ export async function loginAction(
   });
 
   if (error) {
-    console.error("[auth] signInWithPassword failed:", error.code, error.message);
     const msg = (error.message ?? "").toLowerCase();
     if (msg.includes("invalid api key") || msg.includes("fetch failed")) {
       return { error: dict.login.errorConfig };
     }
-    return handleFailure();
+    return handleFailure(error.code ?? "invalid_credentials");
   }
 
+  logSecurityEvent("auth.login_ok", { email: internalEmail });
   clearLoginAttempts(rateKey);
   cookieStore.delete(RATE_COOKIE_NAME);
   redirect("/");
@@ -159,12 +162,27 @@ export async function changePasswordAction(input: {
     return { error: "Unauthorized" };
   }
 
+  // Rate-limit password change re-verification attempts per user
+  const pwRateKey = `pwchange:${user.id}`;
+  const pwRate = checkLoginRateLimit(pwRateKey);
+  if (pwRate.retryAfterSec > 0) {
+    logSecurityEvent("auth.rate_limited", { scope: "password_change", retryAfterSec: pwRate.retryAfterSec });
+    return {
+      error: dict.login.errorRateLimited.replace(
+        "{seconds}",
+        String(pwRate.retryAfterSec)
+      ),
+    };
+  }
+
   // Re-verify current password before allowing update
   const { error: verifyErr } = await supabase.auth.signInWithPassword({
     email: user.email,
     password: parsed.data.currentPassword,
   });
   if (verifyErr) {
+    recordFailedLogin(pwRateKey);
+    logSecurityEvent("auth.password_change_failed", { email: user.email });
     return { error: dict.settings.currentPasswordWrong };
   }
 
@@ -175,12 +193,20 @@ export async function changePasswordAction(input: {
     return { error: updateErr.message };
   }
 
+  clearLoginAttempts(pwRateKey);
+  logSecurityEvent("auth.password_changed", { email: user.email });
   return { ok: true };
 }
 
 export async function logoutAction(): Promise<void> {
   if (isSupabaseConfigured()) {
     const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (user?.email) {
+      logSecurityEvent("auth.logout", { email: user.email });
+    }
     await supabase.auth.signOut();
   }
   redirect("/login");

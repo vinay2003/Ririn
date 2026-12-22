@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { resolvePersonFromEmail } from "@/lib/author";
+import { isSafeStoragePath, logSecurityEvent } from "@/lib/security";
 import { inferCountryFromCoords, type CountryCode } from "@/lib/delivery-apps";
 import type {
   DreamItemRow,
@@ -448,7 +449,8 @@ export async function attachTreatPhotoAction(
   storagePath: string
 ): Promise<{ signedPhotoUrl?: string; galleryPhotoId?: string | null; error?: string }> {
   const validId = z.string().uuid().safeParse(id);
-  if (!validId.success || !storagePath.startsWith("treats/")) {
+  if (!validId.success || !isSafeStoragePath(storagePath, "treats/")) {
+    logSecurityEvent("storage.invalid_path", { table: "treat_orders" });
     return { error: "Invalid input" };
   }
 

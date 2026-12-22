@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { resolvePersonFromEmail } from "@/lib/author";
+import { isSafeStoragePath, logSecurityEvent } from "@/lib/security";
 import {
   PHOTO_REACTION_EMOJIS,
   type PhotoComment,
@@ -65,7 +66,12 @@ export async function createPhotoUploadUrlsAction(
 }
 
 const photoRecordSchema = z.object({
-  storage_path: z.string().trim().min(1).max(500),
+  storage_path: z
+    .string()
+    .trim()
+    .min(1)
+    .max(500)
+    .refine((p) => isSafeStoragePath(p), "Invalid storage path"),
   caption: z.string().trim().max(500).default(""),
   taken_on: z
     .string()
@@ -200,10 +206,11 @@ export async function updatePhotoAction(
 
 export async function deletePhotoAction(
   id: string,
-  storagePath: string
+  _storagePath?: string
 ): Promise<{ ok?: boolean; error?: string }> {
+  void _storagePath;
   const validId = z.string().uuid().safeParse(id);
-  if (!validId.success || !storagePath) {
+  if (!validId.success) {
     return { error: "Invalid photo reference" };
   }
 
@@ -212,6 +219,17 @@ export async function deletePhotoAction(
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { error: "Unauthorized" };
+
+  // Fetch trusted storage_path from Postgres instead of trusting client input
+  const { data: existing } = await supabase
+    .from("photos")
+    .select("storage_path")
+    .eq("id", validId.data)
+    .single();
+
+  if (!existing) {
+    return { error: "Photo not found" };
+  }
 
   // Clear any auto-synced photo_path references on treats/journey before deleting storage
   await Promise.all([
@@ -225,13 +243,16 @@ export async function deletePhotoAction(
       .eq("gallery_photo_id", validId.data),
   ]);
 
-  const { error: storageError } = await supabase.storage
-    .from("memories")
-    .remove([storagePath]);
+  if (existing.storage_path && isSafeStoragePath(existing.storage_path)) {
+    const { error: storageError } = await supabase.storage
+      .from("memories")
+      .remove([existing.storage_path]);
 
-  if (storageError) {
-    // Still continue only if object was already missing; otherwise surface error
-    console.warn("Storage remove warning:", storageError.message);
+    if (storageError) {
+      console.warn("Storage remove warning:", storageError.message);
+    }
+  } else if (existing.storage_path) {
+    logSecurityEvent("storage.invalid_path", { table: "photos" });
   }
 
   const { error } = await supabase.from("photos").delete().eq("id", validId.data);

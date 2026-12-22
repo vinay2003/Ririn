@@ -793,7 +793,7 @@ export function WatchPartyPanel({
         }
         ytPlayerRef.current = null;
       }
-      container.innerHTML = "";
+      container.replaceChildren();
       const target = document.createElement("div");
       target.style.width = "100%";
       target.style.height = "100%";

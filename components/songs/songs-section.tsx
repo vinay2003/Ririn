@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { useLanguage } from "@/lib/i18n/context";
+import { isSafeHttpUrl } from "@/lib/security";
 import { useMusicPlayer } from "@/components/music-player-context";
 import { createClient } from "@/lib/supabase/client";
 import {
@@ -356,11 +357,11 @@ export function SongsSection() {
                 </div>
 
                 <div className="flex shrink-0 items-center gap-1">
-                  {song.external_url && (
+                  {song.external_url && isSafeHttpUrl(song.external_url) && (
                     <a
                       href={song.external_url}
                       target="_blank"
-                      rel="noreferrer"
+                      rel="noopener noreferrer"
                       aria-label="Open link"
                       className="inline-flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-card hover:text-foreground"
                     >

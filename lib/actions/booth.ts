@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { resolvePersonFromEmail } from "@/lib/author";
+import { isSafeStoragePath } from "@/lib/security";
 import { getDefaultOwnersForSharedLayout } from "@/lib/booth-utils";
 import type {
   BoothSessionRow,
@@ -217,7 +218,12 @@ export async function createBoothSessionAction(
 const saveSlotSchema = z.object({
   sessionId: z.string().uuid(),
   slotIndex: z.number().int().min(0).max(3),
-  storagePath: z.string().trim().min(1).max(400),
+  storagePath: z
+    .string()
+    .trim()
+    .min(1)
+    .max(400)
+    .refine((p) => isSafeStoragePath(p, "booth-drafts/"), "Invalid storage path"),
 });
 
 export async function saveBoothSlotAction(

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { resolvePersonFromEmail } from "@/lib/author";
+import { isSafeStoragePath, logSecurityEvent } from "@/lib/security";
 import type { DreamItemRow, SignedDreamItem } from "@/lib/types";
 
 const SIGNED_TTL = 60 * 60 * 24;
@@ -210,7 +211,10 @@ export async function attachDreamPhotoAction(
   storagePath: string
 ): Promise<{ signedPhotoUrl?: string; error?: string }> {
   const validId = z.string().uuid().safeParse(id);
-  if (!validId.success || !storagePath) return { error: "Invalid input" };
+  if (!validId.success || !isSafeStoragePath(storagePath, "food-japan/")) {
+    logSecurityEvent("storage.invalid_path", { table: "dream_items" });
+    return { error: "Invalid input" };
+  }
 
   const supabase = await createClient();
   const {

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { resolvePersonFromEmail } from "@/lib/author";
+import { isSafeStoragePath } from "@/lib/security";
 import type {
   CheckinMood,
   CoupleCountdownRow,
@@ -140,7 +141,10 @@ export async function createVoiceUploadUrlAction(
 const createVoiceSchema = z.object({
   title: z.string().trim().min(1).max(120),
   mood: z.enum(["morning", "goodnight", "calm", "miss_you", "warm"]).default("warm"),
-  storage_path: z.string().startsWith("voice-notes/").max(300),
+  storage_path: z
+    .string()
+    .max(300)
+    .refine((p) => isSafeStoragePath(p, "voice-notes/"), "Invalid audio path"),
   duration_sec: z.number().int().min(0).max(600).nullable().optional(),
 });
 

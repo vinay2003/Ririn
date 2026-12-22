@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { resolvePersonFromEmail } from "@/lib/author";
+import { isSafeStoragePath, logSecurityEvent } from "@/lib/security";
 import type {
   CoupleReminderRow,
   LifeChapter,
@@ -195,7 +196,8 @@ export async function attachMomentPhotoAction(
   storagePath: string
 ): Promise<{ signedPhotoUrl?: string; galleryPhotoId?: string | null; error?: string }> {
   const validId = z.string().uuid().safeParse(id);
-  if (!validId.success || !storagePath.startsWith("journey/")) {
+  if (!validId.success || !isSafeStoragePath(storagePath, "journey/")) {
+    logSecurityEvent("storage.invalid_path", { table: "life_moments" });
     return { error: "Invalid input" };
   }
 
