@@ -11,6 +11,7 @@ import {
   Clapperboard,
   Headphones,
   Maximize2,
+  MessageCircle,
   Mic,
   MicOff,
   Minimize2,
@@ -24,6 +25,7 @@ import {
   Play,
   RefreshCw,
   RotateCcw,
+  Send,
   Timer,
   Tv,
   Upload,
@@ -153,6 +155,26 @@ export function WatchPartyPanel({
     Array<{ id: number; emoji: string; left: number }>
   >([]);
 
+  // Live In-Call Text Chat (Google Meet style)
+  const [chatOpen, setChatOpen] = useState(false);
+  const [chatInput, setChatInput] = useState("");
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [partnerTyping, setPartnerTyping] = useState(false);
+  const [messages, setMessages] = useState<
+    Array<{ id: string; from: "vinay" | "ririn"; text: string; time: string }>
+  >([]);
+  const chatOpenRef = useRef(false);
+  const chatEndRef = useRef<HTMLDivElement>(null);
+  const typingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastTypingEmitRef = useRef(0);
+
+  useEffect(() => {
+    chatOpenRef.current = chatOpen;
+    if (chatOpen) {
+      chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    }
+  }, [chatOpen, messages.length]);
+
   // WebRTC call + Screen Share state
   const [inCall, setInCall] = useState(false);
   const [callStatus, setCallStatus] = useState<
@@ -230,6 +252,22 @@ export function WatchPartyPanel({
     [currentPerson]
   );
 
+  const negotiateOffer = useCallback(
+    async (pc?: RTCPeerConnection | null) => {
+      const target = pc ?? pcRef.current;
+      if (!target) return;
+      if (localScreenStreamRef.current) {
+        broadcast("screen-meta", {
+          streamId: localScreenStreamRef.current.id,
+        });
+      }
+      const offer = await target.createOffer();
+      await target.setLocalDescription(offer);
+      broadcast("webrtc-offer", { sdp: offer });
+    },
+    [broadcast]
+  );
+
   const stopScreenShare = useCallback(() => {
     if (localScreenStreamRef.current) {
       localScreenStreamRef.current.getTracks().forEach((t) => t.stop());
@@ -249,7 +287,10 @@ export function WatchPartyPanel({
     setIsSharingScreen(false);
     broadcast("screen-stop", {});
     attachAllMedia();
-  }, [attachAllMedia, broadcast]);
+    if (pc && inCallRef.current) {
+      void negotiateOffer(pc);
+    }
+  }, [attachAllMedia, broadcast, negotiateOffer]);
 
   const cleanupCall = useCallback(() => {
     if (localScreenStreamRef.current) {
@@ -353,22 +394,6 @@ export function WatchPartyPanel({
       }
     }
   }, []);
-
-  const negotiateOffer = useCallback(
-    async (pc?: RTCPeerConnection | null) => {
-      const target = pc ?? pcRef.current;
-      if (!target) return;
-      if (localScreenStreamRef.current) {
-        broadcast("screen-meta", {
-          streamId: localScreenStreamRef.current.id,
-        });
-      }
-      const offer = await target.createOffer();
-      await target.setLocalDescription(offer);
-      broadcast("webrtc-offer", { sdp: offer });
-    },
-    [broadcast]
-  );
 
   const sendOffer = useCallback(async () => {
     if (!inCallRef.current) return;
@@ -540,6 +565,37 @@ export function WatchPartyPanel({
       .on("broadcast", { event: "reaction" }, ({ payload }) => {
         if (typeof payload?.emoji === "string") spawnReaction(payload.emoji);
       })
+      .on("broadcast", { event: "chat" }, ({ payload }) => {
+        const text = typeof payload?.text === "string" ? payload.text.trim() : "";
+        if (!text) return;
+        const from: "vinay" | "ririn" =
+          payload?.by === "ririn" ? "ririn" : "vinay";
+        const time =
+          typeof payload?.time === "string"
+            ? payload.time
+            : new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+        setMessages((prev) => [
+          ...prev.slice(-149),
+          {
+            id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            from,
+            text,
+            time,
+          },
+        ]);
+        setPartnerTyping(false);
+        if (!chatOpenRef.current) {
+          setUnreadCount((c) => c + 1);
+          toast(`${from === "ririn" ? "Ririn" : "Vinay"}: ${text.slice(0, 60)}`);
+        }
+      })
+      .on("broadcast", { event: "typing" }, () => {
+        setPartnerTyping(true);
+        if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
+        typingTimeoutRef.current = setTimeout(() => {
+          setPartnerTyping(false);
+        }, 2400);
+      })
       .on("broadcast", { event: "mode" }, ({ payload }) => {
         if (
           payload?.mode === "screen" ||
@@ -620,6 +676,11 @@ export function WatchPartyPanel({
       .on("broadcast", { event: "call-ready" }, () => {
         if (currentPerson === "vinay" && inCallRef.current) {
           void sendOffer();
+        } else if (localScreenStreamRef.current && inCallRef.current) {
+          // If Ririn is already sharing screen when Vinay joins, announce streamId
+          broadcast("screen-meta", {
+            streamId: localScreenStreamRef.current.id,
+          });
         }
       })
       .on("broadcast", { event: "webrtc-offer" }, async ({ payload }) => {
@@ -859,6 +920,43 @@ export function WatchPartyPanel({
     broadcast("reaction", { emoji });
   };
 
+  const sendChatMessage = (rawText?: string) => {
+    const text = (rawText ?? chatInput).trim();
+    if (!text) return;
+    const time = new Date().toLocaleTimeString([], {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+    setMessages((prev) => [
+      ...prev.slice(-149),
+      {
+        id: `${Date.now()}-me`,
+        from: currentPerson,
+        text,
+        time,
+      },
+    ]);
+    broadcast("chat", { text, time });
+    if (rawText === undefined) setChatInput("");
+  };
+
+  const handleChatTyping = (val: string) => {
+    setChatInput(val);
+    const now = Date.now();
+    if (val.trim() && now - lastTypingEmitRef.current > 1500) {
+      lastTypingEmitRef.current = now;
+      broadcast("typing", {});
+    }
+  };
+
+  const toggleChat = () => {
+    setChatOpen((open) => {
+      const next = !open;
+      if (next) setUnreadCount(0);
+      return next;
+    });
+  };
+
   const hasActiveScreen = isSharingScreen || Boolean(remoteScreenOwner);
   const myName = currentPerson === "ririn" ? "Ririn" : "Vinay";
 
@@ -1013,17 +1111,21 @@ export function WatchPartyPanel({
         </div>
       )}
 
-      {/* ── Google Meet Main Stage + Right Vertical Participant Strip ─────── */}
+      {/* ── Google Meet Main Stage + Right Vertical Strip (Cams + Chat) ───── */}
       <div
         className={cn(
           "grid min-h-0 flex-1 gap-3",
-          showSideStrip
-            ? "grid-cols-1 lg:grid-cols-[minmax(0,1fr)_280px]"
+          showSideStrip || chatOpen
+            ? "grid-cols-1 lg:grid-cols-[minmax(0,1fr)_300px]"
             : "grid-cols-1"
         )}
       >
-        {/* Main Presentation / Movie Stage */}
-        <div className="relative flex min-h-[280px] flex-1 items-center justify-center overflow-hidden rounded-3xl border border-white/10 bg-[#110d0b] shadow-paper sm:min-h-[420px]">
+        {/* Main Presentation / Movie Stage (double-click toggles Fullscreen!) */}
+        <div
+          onDoubleClick={() => void toggleFullscreen()}
+          title={dict.watchParty.doubleClickFs}
+          className="relative flex min-h-[280px] flex-1 items-center justify-center overflow-hidden rounded-3xl border border-white/10 bg-[#110d0b] shadow-paper sm:min-h-[420px]"
+        >
           {/* SCREEN SHARE MODE (Google Meet style!) */}
           {mode === "screen" && (
             <div className="relative flex h-full w-full items-center justify-center bg-[#110d0b]">
@@ -1195,66 +1297,209 @@ export function WatchPartyPanel({
           </div>
         </div>
 
-        {/* Google Meet Right Vertical Participant Strip (2-col compact row on mobile!) */}
-        {showSideStrip && (
-          <aside className="grid grid-cols-2 gap-2.5 lg:flex lg:flex-col">
-            {/* Partner Tile */}
-            <div className="relative flex aspect-video lg:aspect-[4/3] lg:flex-1 items-center justify-center overflow-hidden rounded-2xl border border-amber-gold/40 bg-[#1e1714] shadow-md">
-              <video
-                ref={remoteCamRef}
-                autoPlay
-                playsInline
-                className="h-full w-full object-cover"
-              />
-              {callStatus !== "connected" && (
-                <div className="absolute flex flex-col items-center gap-1">
-                  <span className="flex h-12 w-12 items-center justify-center rounded-full bg-amber-gold/20 font-serif text-lg font-bold text-amber-gold">
-                    {partnerName[0]}
-                  </span>
-                  <span className="text-[11px] font-medium text-[#faf6f0]/75">
-                    {inCall
-                      ? dict.watchParty.callConnecting
-                      : partnerName}
-                  </span>
-                </div>
-              )}
-              <span className="absolute bottom-2 left-2 rounded-full bg-black/60 px-2.5 py-0.5 text-[10.5px] font-semibold text-white backdrop-blur-sm">
-                {partnerName}
-              </span>
-            </div>
-
-            {/* Local Self Tile */}
-            <div className="relative flex aspect-video lg:aspect-[4/3] lg:flex-1 items-center justify-center overflow-hidden rounded-2xl border border-white/15 bg-[#241c18] shadow-md">
-              <video
-                ref={localCamRef}
-                autoPlay
-                muted
-                playsInline
+        {/* Google Meet Right Column: Participant Cams + Live In-Call Chat */}
+        {(showSideStrip || chatOpen) && (
+          <aside className="flex min-h-0 flex-col gap-2.5">
+            {showSideStrip && (
+              <div
                 className={cn(
-                  "h-full w-full -scale-x-100 object-cover",
-                  (!inCall || !camOn) && "opacity-0"
+                  "grid gap-2",
+                  chatOpen
+                    ? "grid-cols-2 shrink-0"
+                    : "grid-cols-2 lg:flex lg:flex-1 lg:flex-col"
                 )}
-              />
-              {(!inCall || !camOn) && (
-                <div className="absolute flex flex-col items-center gap-1">
-                  <span className="flex h-12 w-12 items-center justify-center rounded-full bg-white/12 font-serif text-lg font-bold text-[#faf6f0]">
-                    {myName[0]}
-                  </span>
-                  <span className="text-[11px] font-medium text-[#faf6f0]/70">
-                    {inCall ? dict.watchParty.camOff : dict.watchParty.youBadge}
+              >
+                {/* Partner Tile */}
+                <div
+                  className={cn(
+                    "relative flex items-center justify-center overflow-hidden rounded-2xl border border-amber-gold/40 bg-[#1e1714] shadow-md",
+                    chatOpen
+                      ? "aspect-video"
+                      : "aspect-video lg:aspect-[4/3] lg:flex-1"
+                  )}
+                >
+                  <video
+                    ref={remoteCamRef}
+                    autoPlay
+                    playsInline
+                    className="h-full w-full object-cover"
+                  />
+                  {callStatus !== "connected" && (
+                    <div className="absolute flex flex-col items-center gap-1">
+                      <span
+                        className={cn(
+                          "flex items-center justify-center rounded-full bg-amber-gold/20 font-serif font-bold text-amber-gold",
+                          chatOpen ? "h-8 w-8 text-sm" : "h-12 w-12 text-lg"
+                        )}
+                      >
+                        {partnerName[0]}
+                      </span>
+                      {!chatOpen && (
+                        <span className="text-[11px] font-medium text-[#faf6f0]/75">
+                          {inCall ? dict.watchParty.callConnecting : partnerName}
+                        </span>
+                      )}
+                    </div>
+                  )}
+                  <span className="absolute bottom-1.5 left-1.5 rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-semibold text-white backdrop-blur-sm">
+                    {partnerName}
                   </span>
                 </div>
-              )}
-              <span className="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-full bg-black/60 px-2.5 py-0.5 text-[10.5px] font-semibold text-white backdrop-blur-sm">
-                {dict.watchParty.youBadge}
-                {inCall && !micOn && <MicOff className="h-2.5 w-2.5 text-rose-400" />}
-              </span>
-            </div>
 
-            <p className="col-span-2 hidden items-start gap-1.5 rounded-xl border border-border/40 bg-[#1c1614]/80 px-3 py-2 text-[10.5px] leading-relaxed text-[#faf6f0]/75 lg:flex">
-              <Headphones className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-gold" />
-              <span>{dict.watchParty.headphonesTip}</span>
-            </p>
+                {/* Local Self Tile */}
+                <div
+                  className={cn(
+                    "relative flex items-center justify-center overflow-hidden rounded-2xl border border-white/15 bg-[#241c18] shadow-md",
+                    chatOpen
+                      ? "aspect-video"
+                      : "aspect-video lg:aspect-[4/3] lg:flex-1"
+                  )}
+                >
+                  <video
+                    ref={localCamRef}
+                    autoPlay
+                    muted
+                    playsInline
+                    className={cn(
+                      "h-full w-full -scale-x-100 object-cover",
+                      (!inCall || !camOn) && "opacity-0"
+                    )}
+                  />
+                  {(!inCall || !camOn) && (
+                    <div className="absolute flex flex-col items-center gap-1">
+                      <span
+                        className={cn(
+                          "flex items-center justify-center rounded-full bg-white/12 font-serif font-bold text-[#faf6f0]",
+                          chatOpen ? "h-8 w-8 text-sm" : "h-12 w-12 text-lg"
+                        )}
+                      >
+                        {myName[0]}
+                      </span>
+                      {!chatOpen && (
+                        <span className="text-[11px] font-medium text-[#faf6f0]/70">
+                          {inCall ? dict.watchParty.camOff : dict.watchParty.youBadge}
+                        </span>
+                      )}
+                    </div>
+                  )}
+                  <span className="absolute bottom-1.5 left-1.5 inline-flex items-center gap-1 rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-semibold text-white backdrop-blur-sm">
+                    {dict.watchParty.youBadge}
+                    {inCall && !micOn && (
+                      <MicOff className="h-2.5 w-2.5 text-rose-400" />
+                    )}
+                  </span>
+                </div>
+              </div>
+            )}
+
+            {/* Google Meet Live In-Call Chat Drawer */}
+            {chatOpen && (
+              <div className="flex min-h-[260px] flex-1 flex-col overflow-hidden rounded-2xl border border-white/15 bg-[#1b1512] text-[#faf6f0] shadow-lg">
+                <div className="flex shrink-0 items-center justify-between border-b border-white/10 px-3.5 py-2.5">
+                  <p className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-gold">
+                    <MessageCircle className="h-3.5 w-3.5" />
+                    {dict.watchParty.chatTitle}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={toggleChat}
+                    className="text-[11px] text-white/60 hover:text-white cursor-pointer"
+                  >
+                    ✕
+                  </button>
+                </div>
+
+                {/* Messages List */}
+                <div className="flex-1 space-y-2 overflow-y-auto px-3 py-2.5">
+                  {messages.length === 0 ? (
+                    <p className="py-6 text-center text-[11px] leading-relaxed text-white/50">
+                      {dict.watchParty.chatEmpty.replace("{name}", partnerName)}
+                    </p>
+                  ) : (
+                    messages.map((msg) => {
+                      const isMe = msg.from === currentPerson;
+                      return (
+                        <div
+                          key={msg.id}
+                          className={cn(
+                            "flex flex-col gap-0.5",
+                            isMe ? "items-end" : "items-start"
+                          )}
+                        >
+                          <div
+                            className={cn(
+                              "max-w-[85%] rounded-2xl px-3 py-1.5 text-xs leading-relaxed break-words",
+                              isMe
+                                ? "bg-amber-gold text-[#1b1410] rounded-br-sm"
+                                : "bg-white/12 text-[#faf6f0] rounded-bl-sm"
+                            )}
+                          >
+                            {msg.text}
+                          </div>
+                          <span className="px-1 text-[9.5px] text-white/45">
+                            {isMe ? dict.watchParty.youBadge : partnerName} · {msg.time}
+                          </span>
+                        </div>
+                      );
+                    })
+                  )}
+                  {partnerTyping && (
+                    <p className="text-[10.5px] italic text-amber-300/80">
+                      {dict.watchParty.chatTyping.replace("{name}", partnerName)}
+                    </p>
+                  )}
+                  <div ref={chatEndRef} />
+                </div>
+
+                {/* Quick Chips */}
+                <div className="flex shrink-0 gap-1 overflow-x-auto px-2.5 pb-1.5">
+                  {dict.watchParty.quickReplies.map((qr) => (
+                    <button
+                      key={qr}
+                      type="button"
+                      onClick={() => sendChatMessage(qr)}
+                      className="shrink-0 rounded-full border border-white/15 bg-white/8 px-2.5 py-1 text-[10px] text-white/85 hover:bg-amber-gold/25 hover:text-white cursor-pointer"
+                    >
+                      {qr}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Input Row (16px on mobile to prevent iOS Safari zoom!) */}
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    sendChatMessage();
+                  }}
+                  className="flex shrink-0 items-center gap-1.5 border-t border-white/10 p-2"
+                >
+                  <input
+                    type="text"
+                    value={chatInput}
+                    onChange={(e) => handleChatTyping(e.target.value)}
+                    placeholder={dict.watchParty.chatPlaceholder.replace(
+                      "{name}",
+                      partnerName
+                    )}
+                    className="min-h-[38px] flex-1 rounded-xl border border-white/15 bg-white/8 px-3 text-base text-white placeholder:text-white/45 focus:border-amber-gold focus:outline-none sm:text-xs"
+                  />
+                  <button
+                    type="submit"
+                    aria-label={dict.watchParty.chatSend}
+                    className="inline-flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-xl bg-amber-gold text-[#1b1410] hover:bg-amber-gold/90 cursor-pointer"
+                  >
+                    <Send className="h-4 w-4" />
+                  </button>
+                </form>
+              </div>
+            )}
+
+            {!chatOpen && showSideStrip && (
+              <p className="hidden items-start gap-1.5 rounded-xl border border-border/40 bg-[#1c1614]/80 px-3 py-2 text-[10.5px] leading-relaxed text-[#faf6f0]/75 lg:flex">
+                <Headphones className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-gold" />
+                <span>{dict.watchParty.headphonesTip}</span>
+              </p>
+            )}
           </aside>
         )}
       </div>
@@ -1340,6 +1585,27 @@ export function WatchPartyPanel({
                 ? dict.watchParty.stopShareBtn
                 : dict.watchParty.shareScreenBtn}
             </span>
+          </button>
+
+          {/* Live In-Call Chat Toggle with Unread Badge */}
+          <button
+            type="button"
+            onClick={toggleChat}
+            aria-label={dict.watchParty.chatToggle}
+            className={cn(
+              "relative inline-flex h-10 items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold transition-colors cursor-pointer",
+              chatOpen
+                ? "bg-amber-gold text-[#1b1410]"
+                : "bg-white/15 text-white hover:bg-white/25"
+            )}
+          >
+            <MessageCircle className="h-4 w-4" />
+            <span className="hidden sm:inline">{dict.watchParty.chatToggle}</span>
+            {unreadCount > 0 && !chatOpen && (
+              <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-500 px-1 text-[9.5px] font-bold text-white">
+                {unreadCount}
+              </span>
+            )}
           </button>
 
           {/* True Fullscreen Cinema Toggle */}
