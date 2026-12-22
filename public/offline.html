@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="robots" content="noindex,nofollow" />
+    <title>Untuk Ririn — Offline</title>
+    <style>
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        background: #f3ece2;
+        color: #2c2420;
+        font-family: system-ui, -apple-system, sans-serif;
+      }
+      .card {
+        max-width: 380px;
+        width: 100%;
+        text-align: center;
+        background: #fcf9f4;
+        border: 1px solid #e2d5c4;
+        border-radius: 24px;
+        padding: 32px 24px;
+        box-shadow: 0 12px 30px rgba(44, 36, 32, 0.08);
+      }
+      .heart { font-size: 40px; margin-bottom: 12px; }
+      h1 { font-size: 22px; margin: 0 0 8px; }
+      p { font-size: 14px; line-height: 1.6; opacity: 0.78; margin: 0 0 20px; }
+      button {
+        border: none;
+        border-radius: 999px;
+        background: #2c2420;
+        color: #faf6f0;
+        font-size: 14px;
+        font-weight: 600;
+        padding: 12px 24px;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <div class="heart">💛</div>
+      <h1>Lagi offline sebentar, sayang</h1>
+      <p>No internet right now — take a soft breath, and tap below once you're back online. Our memories are safe.</p>
+      <button onclick="location.reload()">Coba Lagi / Retry</button>
+    </div>
+  </body>
+</html>

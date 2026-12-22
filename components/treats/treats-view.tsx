@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useRef, useState, useTransition } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { motion } from "framer-motion";
 import {
   Camera,
@@ -13,14 +13,19 @@ import {
   Heart,
   Lock,
   MapPin,
+  MessageCircleHeart,
   Package,
+  Pencil,
   Plus,
+  RotateCcw,
   Send,
   ShoppingBag,
   Sparkles,
+  Ticket,
   Trash2,
   Truck,
   Utensils,
+  Wifi,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useLanguage } from "@/lib/i18n/context";
@@ -35,15 +40,23 @@ import {
 } from "@/lib/delivery-apps";
 import {
   attachTreatPhotoAction,
+  createLoveCouponAction,
   createTreatOrderAction,
   createTreatPhotoUploadUrlAction,
+  deleteLoveCouponAction,
   deleteTreatOrderAction,
+  listTreatsDataAction,
   savePartnerPreferencesAction,
+  saveTreatReplyAction,
   toggleTreatMysteryAction,
+  updateLoveCouponStatusAction,
+  updateTreatOrderAction,
   updateTreatOrderStatusAction,
   type TreatsPagePayload,
 } from "@/lib/actions/treats";
 import type {
+  LoveCouponRow,
+  LoveCouponStatus,
   PartnerPreferencesRow,
   SignedTreatOrder,
   TreatOrderStatus,
@@ -60,8 +73,11 @@ import { Textarea } from "@/components/ui/textarea";
 import { useAvatars } from "@/components/avatar-context";
 import { cn, formatFriendlyDate } from "@/lib/utils";
 
-type TreatsTab = "launcher" | "orders" | "wishlist";
+type TreatsTab = "launcher" | "orders" | "coupons" | "wishlist";
 type OrderFilter = "all" | "active" | "done" | "to_ririn" | "to_vinay";
+
+const REPLY_EMOJIS = ["💛", "🥹", "😍", "🙏", "🤤"] as const;
+const COUPON_EMOJIS = ["🎟️", "🍜", "🧋", "🎬", "🌙", "💆", "☕", "💐", "🍰"] as const;
 
 const NEXT_STATUS: Partial<Record<TreatOrderStatus, TreatOrderStatus>> = {
   planned: "ordered",
@@ -98,6 +114,7 @@ export function TreatsView({
 
   const [tab, setTab] = useState<TreatsTab>("launcher");
   const [orders, setOrders] = useState<SignedTreatOrder[]>(initialData.orders);
+  const [coupons, setCoupons] = useState<LoveCouponRow[]>(initialData.coupons);
   const [prefs, setPrefs] = useState<
     Record<"vinay" | "ririn", PartnerPreferencesRow>
   >(initialData.preferences);
@@ -108,12 +125,18 @@ export function TreatsView({
   const [giftQuery, setGiftQuery] = useState("");
   const [orderFilter, setOrderFilter] = useState<OrderFilter>("all");
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [confirmDeleteCouponId, setConfirmDeleteCouponId] = useState<string | null>(null);
   const [uploadingId, setUploadingId] = useState<string | null>(null);
+  const [liveReady, setLiveReady] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const pendingPhotoOrderId = useRef<string | null>(null);
+  const channelRef = useRef<ReturnType<
+    ReturnType<typeof createBrowserClient>["channel"]
+  > | null>(null);
 
-  // Add order dialog state
+  // Add / Edit order dialog state
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [editingOrderId, setEditingOrderId] = useState<string | null>(null);
   const [fromPerson, setFromPerson] = useState<"vinay" | "ririn">(
     currentPerson
   );
@@ -122,6 +145,7 @@ export function TreatsView({
   );
   const [platform, setPlatform] = useState("");
   const [itemTitle, setItemTitle] = useState("");
+  const [amountLabel, setAmountLabel] = useState("");
   const [note, setNote] = useState("");
   const [orderDate, setOrderDate] = useState(() =>
     new Date().toISOString().slice(0, 10)
@@ -129,6 +153,18 @@ export function TreatsView({
   const [status, setStatus] = useState<TreatOrderStatus>("ordered");
   const [isMystery, setIsMystery] = useState(false);
   const [dreamItemId, setDreamItemId] = useState<string | null>(null);
+
+  // Reply / thank-you dialog state
+  const [replyOrderId, setReplyOrderId] = useState<string | null>(null);
+  const [replyEmoji, setReplyEmoji] = useState("💛");
+  const [replyNote, setReplyNote] = useState("");
+
+  // Coupon create dialog state
+  const [couponDialogOpen, setCouponDialogOpen] = useState(false);
+  const [couponTitle, setCouponTitle] = useState("");
+  const [couponDesc, setCouponDesc] = useState("");
+  const [couponEmoji, setCouponEmoji] = useState("🎟️");
+
   const [isPending, startTransition] = useTransition();
 
   // Preferences draft state
@@ -136,6 +172,45 @@ export function TreatsView({
     "vinay" | "ririn"
   >(currentPerson);
   const [prefDrafts, setPrefDrafts] = useState(initialData.preferences);
+
+  const refreshLive = useCallback(async (showToast = false) => {
+    const res = await listTreatsDataAction();
+    if (!res.data) return;
+    setOrders(res.data.orders);
+    setCoupons(res.data.coupons);
+    setPrefs(res.data.preferences);
+    if (showToast) toast.success(dict.treats.liveUpdated);
+  }, [dict.treats.liveUpdated]);
+
+  // Real-time broadcast sync between both phones
+  useEffect(() => {
+    const supabase = createBrowserClient();
+    const channel = supabase.channel("untuk-ririn-treats-room", {
+      config: { broadcast: { self: false } },
+    });
+
+    channel
+      .on("broadcast", { event: "sync" }, () => {
+        void refreshLive(true);
+      })
+      .subscribe((subStatus) => {
+        setLiveReady(subStatus === "SUBSCRIBED");
+      });
+
+    channelRef.current = channel;
+    return () => {
+      channelRef.current = null;
+      void supabase.removeChannel(channel);
+    };
+  }, [refreshLive]);
+
+  const emitSync = useCallback(() => {
+    void channelRef.current?.send({
+      type: "broadcast",
+      event: "sync",
+      payload: { by: currentPerson, at: Date.now() },
+    });
+  }, [currentPerson]);
 
   const countryConfig = useMemo(
     () => getCountryDeliveryConfig(selectedCountry),
@@ -154,7 +229,6 @@ export function TreatsView({
   const recipientDeliveryNote =
     prefs[recipientForCountry]?.delivery_note?.trim() ?? "";
 
-  // Latest order determines gentle turn badge
   const latestOrder = orders[0] ?? null;
   const activeCount = orders.filter(
     (o) =>
@@ -165,6 +239,7 @@ export function TreatsView({
   const deliveredCount = orders.filter(
     (o) => o.status === "delivered" || o.status === "loved"
   ).length;
+  const availableCoupons = coupons.filter((c) => c.status === "available").length;
 
   const turnBannerText = useMemo(() => {
     if (!latestOrder) return dict.treats.turnEmpty;
@@ -203,17 +278,39 @@ export function TreatsView({
     dreamId?: string | null;
     note?: string;
   }) => {
+    setEditingOrderId(null);
     setFromPerson(currentPerson);
-    const targetCountry = opts?.country ?? selectedCountry;
-    setCountryCode(targetCountry);
+    setCountryCode(opts?.country ?? selectedCountry);
     setPlatform(opts?.platform ?? "");
     setItemTitle(opts?.item ?? giftQuery.trim());
+    setAmountLabel("");
     setNote(opts?.note ?? "");
     setStatus("ordered");
     setIsMystery(false);
     setDreamItemId(opts?.dreamId ?? null);
     setOrderDate(new Date().toISOString().slice(0, 10));
     setDialogOpen(true);
+  };
+
+  const openEditDialog = (order: SignedTreatOrder) => {
+    setEditingOrderId(order.id);
+    setFromPerson(order.from_person);
+    setCountryCode((order.country_code?.toUpperCase() as CountryCode) || "ID");
+    setPlatform(order.platform ?? "");
+    setItemTitle(order.item_title);
+    setAmountLabel(order.amount_label ?? "");
+    setNote(order.note ?? "");
+    setOrderDate(order.order_date);
+    setStatus(order.status);
+    setIsMystery(order.is_mystery);
+    setDreamItemId(order.dream_item_id);
+    setDialogOpen(true);
+  };
+
+  const openReplyDialog = (order: SignedTreatOrder) => {
+    setReplyOrderId(order.id);
+    setReplyEmoji(order.reply_emoji || "💛");
+    setReplyNote(order.reply_note || "");
   };
 
   const handleCopy = async (text: string) => {
@@ -226,25 +323,43 @@ export function TreatsView({
     }
   };
 
-  const handleCreateOrder = (e: React.FormEvent) => {
+  const handleSubmitOrder = (e: React.FormEvent) => {
     e.preventDefault();
     if (!itemTitle.trim()) return;
     const toPerson: "vinay" | "ririn" =
       fromPerson === "vinay" ? "ririn" : "vinay";
 
     startTransition(async () => {
-      const res = await createTreatOrderAction({
+      const payload = {
         from_person: fromPerson,
         to_person: toPerson,
         country_code: countryCode,
         platform,
         item_title: itemTitle.trim(),
+        amount_label: amountLabel.trim(),
         note: note.trim(),
         status,
         is_mystery: isMystery,
         order_date: orderDate,
         dream_item_id: dreamItemId,
-      });
+      };
+
+      if (editingOrderId) {
+        const res = await updateTreatOrderAction(editingOrderId, payload);
+        if (res.error || !res.data) {
+          toast.error(res.error ?? dict.common.errorGeneric);
+          return;
+        }
+        setOrders((prev) =>
+          prev.map((o) => (o.id === editingOrderId ? res.data! : o))
+        );
+        setDialogOpen(false);
+        emitSync();
+        toast.success(dict.treats.updatedOrder);
+        return;
+      }
+
+      const res = await createTreatOrderAction(payload);
       if (res.error || !res.data) {
         toast.error(res.error ?? dict.common.errorGeneric);
         return;
@@ -253,6 +368,7 @@ export function TreatsView({
       setDialogOpen(false);
       setGiftQuery("");
       setTab("orders");
+      emitSync();
       toast.success(dict.treats.savedOrder);
     });
   };
@@ -267,7 +383,26 @@ export function TreatsView({
       setOrders((prev) =>
         prev.map((o) => (o.id === order.id ? res.data! : o))
       );
+      emitSync();
       toast.success(`${dict.treats.status[next]} 💛`);
+    });
+  };
+
+  const handleSaveReply = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!replyOrderId) return;
+    startTransition(async () => {
+      const res = await saveTreatReplyAction(replyOrderId, replyEmoji, replyNote);
+      if (res.error || !res.data) {
+        toast.error(res.error ?? dict.common.errorGeneric);
+        return;
+      }
+      setOrders((prev) =>
+        prev.map((o) => (o.id === replyOrderId ? res.data! : o))
+      );
+      setReplyOrderId(null);
+      emitSync();
+      toast.success(dict.treats.replySaved);
     });
   };
 
@@ -281,6 +416,7 @@ export function TreatsView({
       setOrders((prev) =>
         prev.map((o) => (o.id === order.id ? res.data! : o))
       );
+      emitSync();
     });
   };
 
@@ -300,6 +436,7 @@ export function TreatsView({
         return;
       }
       setOrders((prev) => prev.filter((o) => o.id !== id));
+      emitSync();
       toast.success(dict.treats.deleteOrderToast);
     });
   };
@@ -339,11 +476,13 @@ export function TreatsView({
             ? {
                 ...o,
                 photo_path: tokenRes.path!,
+                gallery_photo_id: attachRes.galleryPhotoId ?? o.gallery_photo_id,
                 signedPhotoUrl: attachRes.signedPhotoUrl ?? "",
               }
             : o
         )
       );
+      emitSync();
       toast.success(dict.uploader.uploadDone);
     } catch {
       toast.error(dict.common.errorGeneric);
@@ -371,6 +510,11 @@ export function TreatsView({
       }
       setPrefs((prev) => ({ ...prev, [person]: res.data! }));
       setPrefDrafts((prev) => ({ ...prev, [person]: res.data! }));
+      // Keep Launcher country in sync immediately!
+      if (person === partnerKey && res.data.country_code) {
+        setSelectedCountry(res.data.country_code.toUpperCase() as CountryCode);
+      }
+      emitSync();
       toast.success(dict.treats.savedPrefs);
     });
   };
@@ -384,6 +528,63 @@ export function TreatsView({
       ...prev,
       [person]: { ...prev[person], [field]: value },
     }));
+  };
+
+  // Coupons actions
+  const handleCreateCoupon = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!couponTitle.trim()) return;
+    startTransition(async () => {
+      const res = await createLoveCouponAction({
+        title: couponTitle.trim(),
+        description: couponDesc.trim(),
+        emoji: couponEmoji,
+        from_person: currentPerson,
+      });
+      if (res.error || !res.data) {
+        toast.error(res.error ?? dict.common.errorGeneric);
+        return;
+      }
+      setCoupons((prev) => [res.data!, ...prev]);
+      setCouponTitle("");
+      setCouponDesc("");
+      setCouponDialogOpen(false);
+      emitSync();
+      toast.success(dict.common.savedToast);
+    });
+  };
+
+  const handleCouponStatus = (id: string, next: LoveCouponStatus) => {
+    startTransition(async () => {
+      const res = await updateLoveCouponStatusAction(id, next);
+      if (res.error || !res.data) {
+        toast.error(res.error ?? dict.common.errorGeneric);
+        return;
+      }
+      setCoupons((prev) => prev.map((c) => (c.id === id ? res.data! : c)));
+      emitSync();
+      if (next === "redeemed") toast.success(dict.treats.couponRedeemedToast);
+    });
+  };
+
+  const handleDeleteCoupon = (id: string) => {
+    if (confirmDeleteCouponId !== id) {
+      setConfirmDeleteCouponId(id);
+      setTimeout(() => {
+        setConfirmDeleteCouponId((cur) => (cur === id ? null : cur));
+      }, 3000);
+      return;
+    }
+    setConfirmDeleteCouponId(null);
+    startTransition(async () => {
+      const res = await deleteLoveCouponAction(id);
+      if (res.error) {
+        toast.error(res.error);
+        return;
+      }
+      setCoupons((prev) => prev.filter((c) => c.id !== id));
+      emitSync();
+    });
   };
 
   const paymentBadge = (payment: "intl_card_ok" | "mixed" | "local_preferred") => {
@@ -412,7 +613,7 @@ export function TreatsView({
   };
 
   return (
-    <div className="h-full min-h-0 overflow-y-auto px-3 py-4 pb-24 sm:px-6 sm:py-5">
+    <div className="h-full min-h-0 overflow-y-auto px-3 py-4 pb-28 sm:px-6 sm:py-5 lg:pb-20">
       <input
         ref={fileInputRef}
         type="file"
@@ -431,10 +632,18 @@ export function TreatsView({
         >
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="space-y-1.5">
-              <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-amber-gold">
-                <Gift className="h-3.5 w-3.5" />
-                {dict.treats.eyebrow}
-              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-amber-gold">
+                  <Gift className="h-3.5 w-3.5" />
+                  {dict.treats.eyebrow}
+                </p>
+                {liveReady && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
+                    <Wifi className="h-2.5 w-2.5" />
+                    Live
+                  </span>
+                )}
+              </div>
               <h1 className="font-serif text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
                 {dict.treats.title}
               </h1>
@@ -451,13 +660,12 @@ export function TreatsView({
             </Button>
           </div>
 
-          {/* Gentle Turn Banner + Quick Stats */}
           <div className="mt-4 flex flex-col gap-2.5 rounded-2xl border border-amber-gold/30 bg-paper-cream/75 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
             <p className="flex items-center gap-2 text-xs font-medium text-foreground sm:text-sm">
               <span className="text-base">🎁</span>
               <span>{turnBannerText}</span>
             </p>
-            <div className="flex shrink-0 items-center gap-3 text-[11px] font-semibold text-muted-foreground">
+            <div className="flex shrink-0 flex-wrap items-center gap-3 text-[11px] font-semibold text-muted-foreground">
               <span>{orders.length} total</span>
               <span className="text-amber-gold">• {activeCount} active</span>
               <span className="text-emerald-600 dark:text-emerald-400">
@@ -477,6 +685,11 @@ export function TreatsView({
                 label: `${dict.treats.tabOrders} (${orders.length})`,
                 icon: Package,
               },
+              {
+                key: "coupons",
+                label: `${dict.treats.tabCoupons} (${availableCoupons})`,
+                icon: Ticket,
+              },
               { key: "wishlist", label: dict.treats.tabWishlist, icon: Heart },
             ] as const
           ).map(({ key, label, icon: Icon }) => {
@@ -487,7 +700,7 @@ export function TreatsView({
                 type="button"
                 onClick={() => setTab(key)}
                 className={cn(
-                  "inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-semibold transition-all cursor-pointer",
+                  "inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-semibold transition-all cursor-pointer",
                   active
                     ? "border-espresso bg-espresso text-ivory shadow-sm"
                     : "border-border bg-card/85 text-foreground/80 hover:border-amber-gold/60 hover:bg-card"
@@ -504,7 +717,6 @@ export function TreatsView({
         {tab === "launcher" && (
           <div className="space-y-4">
             <div className="rounded-3xl border border-border bg-card/90 p-4 shadow-sm sm:p-5 space-y-4">
-              {/* Country Selector */}
               <div className="space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
@@ -544,7 +756,6 @@ export function TreatsView({
                 </div>
               </div>
 
-              {/* Search Query + Quick Ideas + Copy Helpers */}
               <div className="space-y-2.5 rounded-2xl border border-border/80 bg-paper-cream/60 p-3.5">
                 <div className="flex flex-col gap-2 sm:flex-row">
                   <input
@@ -570,9 +781,7 @@ export function TreatsView({
                       type="button"
                       variant="soft"
                       size="sm"
-                      onClick={() =>
-                        handleCopy(recipientDeliveryNote)
-                      }
+                      onClick={() => handleCopy(recipientDeliveryNote)}
                       disabled={!recipientDeliveryNote}
                       className="min-h-[42px] rounded-xl"
                       title={
@@ -603,7 +812,6 @@ export function TreatsView({
                 </div>
               </div>
 
-              {/* Delivery Apps Grid */}
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {countryConfig.apps.map((app) => {
                   const badge = paymentBadge(app.payment);
@@ -687,7 +895,6 @@ export function TreatsView({
               </p>
             </div>
 
-            {/* Linked Unclaimed Food Vouchers from /japan */}
             {initialData.foodVouchers.length > 0 && (
               <div className="rounded-3xl border border-border bg-card/90 p-4 shadow-sm sm:p-5 space-y-3">
                 <p className="flex items-center gap-2 font-serif text-base font-bold text-foreground">
@@ -739,7 +946,7 @@ export function TreatsView({
               {(
                 [
                   { key: "all", label: dict.game.filterAll },
-                  { key: "active", label: `${dict.treats.status.on_the_way}` },
+                  { key: "active", label: dict.treats.status.on_the_way },
                   { key: "done", label: dict.treats.status.delivered },
                   { key: "to_ririn", label: "→ Ririn" },
                   { key: "to_vinay", label: "→ Vinay" },
@@ -794,7 +1001,6 @@ export function TreatsView({
                       key={order.id}
                       className="rounded-3xl border border-border bg-card/95 p-4 shadow-sm space-y-3"
                     >
-                      {/* Header row */}
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex items-center gap-2 min-w-0">
                           <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-amber-gold/50 bg-paper-cream overflow-hidden text-xs font-bold">
@@ -824,6 +1030,9 @@ export function TreatsView({
                               {!order.isMaskedForViewer && order.platform
                                 ? ` · ${order.platform}`
                                 : ""}
+                              {!order.isMaskedForViewer && order.amount_label
+                                ? ` · ${order.amount_label}`
+                                : ""}
                             </p>
                           </div>
                         </div>
@@ -834,7 +1043,6 @@ export function TreatsView({
                         </span>
                       </div>
 
-                      {/* Body — Masked mystery box or revealed surprise */}
                       {order.isMaskedForViewer ? (
                         <div className="rounded-2xl border border-dashed border-amber-gold/55 bg-gradient-to-br from-amber-gold/12 to-paper-cream p-4 text-center">
                           <Lock className="mx-auto h-5 w-5 text-amber-gold" />
@@ -864,37 +1072,49 @@ export function TreatsView({
                             </p>
                           )}
                           {order.signedPhotoUrl && (
-                            <div className="overflow-hidden rounded-2xl border border-border">
-                              {/* eslint-disable-next-line @next/next/no-img-element */}
-                              <img
-                                src={order.signedPhotoUrl}
-                                alt={order.item_title}
-                                className="max-h-56 w-full object-cover"
-                              />
+                            <div className="space-y-1">
+                              <div className="overflow-hidden rounded-2xl border border-border">
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                <img
+                                  src={order.signedPhotoUrl}
+                                  alt={order.item_title}
+                                  className="max-h-56 w-full object-cover"
+                                />
+                              </div>
+                              {order.gallery_photo_id && (
+                                <p className="text-[10px] font-medium text-emerald-700 dark:text-emerald-300">
+                                  ✓ {dict.treats.gallerySynced}
+                                </p>
+                              )}
+                            </div>
+                          )}
+                          {(order.reply_note || order.reply_emoji) && (
+                            <div className="flex items-start gap-2 rounded-2xl border border-emerald-500/25 bg-emerald-500/8 px-3 py-2">
+                              <span className="text-base leading-none">
+                                {order.reply_emoji || "💛"}
+                              </span>
+                              <p className="text-xs leading-relaxed text-foreground/90">
+                                <strong className="font-semibold">{toName}:</strong>{" "}
+                                {order.reply_note || "Loved it!"}
+                              </p>
                             </div>
                           )}
                         </div>
                       )}
 
-                      {/* Status progress dots */}
                       <div className="grid grid-cols-5 gap-1">
                         {TREAT_STATUS_ORDER.map((st, idx) => (
                           <div
                             key={st}
-                            className="space-y-1 text-center"
                             title={dict.treats.status[st]}
-                          >
-                            <div
-                              className={cn(
-                                "h-1.5 rounded-full transition-colors",
-                                idx <= stepIdx ? "bg-amber-gold" : "bg-border"
-                              )}
-                            />
-                          </div>
+                            className={cn(
+                              "h-1.5 rounded-full transition-colors",
+                              idx <= stepIdx ? "bg-amber-gold" : "bg-border"
+                            )}
+                          />
                         ))}
                       </div>
 
-                      {/* Controls */}
                       <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
                         {nextStatus && (
                           <Button
@@ -909,6 +1129,21 @@ export function TreatsView({
                           </Button>
                         )}
 
+                        {!order.isMaskedForViewer &&
+                          (order.status === "delivered" ||
+                            order.status === "loved") && (
+                            <Button
+                              type="button"
+                              variant="soft"
+                              size="sm"
+                              onClick={() => openReplyDialog(order)}
+                              className="rounded-full text-[11px]"
+                            >
+                              <MessageCircleHeart className="h-3 w-3" />
+                              {dict.treats.replyBtn}
+                            </Button>
+                          )}
+
                         {!order.isMaskedForViewer && (
                           <Button
                             type="button"
@@ -922,6 +1157,19 @@ export function TreatsView({
                             {uploadingId === order.id
                               ? dict.uploader.uploading
                               : dict.treats.uploadProof}
+                          </Button>
+                        )}
+
+                        {!order.isMaskedForViewer && (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => openEditDialog(order)}
+                            className="rounded-full text-[11px]"
+                            aria-label={dict.treats.editOrder}
+                          >
+                            <Pencil className="h-3 w-3" />
                           </Button>
                         )}
 
@@ -972,10 +1220,147 @@ export function TreatsView({
           </div>
         )}
 
-        {/* ── TAB 3: WISHLIST, PREFERENCES & DELIVERY NOTE ────────────────── */}
+        {/* ── TAB 3: LOVE COUPONS WALLET ──────────────────────────────────── */}
+        {tab === "coupons" && (
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs text-muted-foreground">
+                {availableCoupons} {dict.treats.couponAvailable.toLowerCase()}
+              </p>
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => setCouponDialogOpen(true)}
+                className="rounded-full bg-espresso text-ivory hover:bg-espresso/90"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                {dict.treats.couponCreateBtn}
+              </Button>
+            </div>
+
+            {coupons.length === 0 ? (
+              <div className="rounded-3xl border border-dashed border-border bg-card/70 px-6 py-12 text-center">
+                <p className="text-3xl">🎟️</p>
+                <p className="mt-2 text-sm text-muted-foreground">
+                  {dict.treats.couponEmpty}
+                </p>
+              </div>
+            ) : (
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {coupons.map((coupon) => {
+                  const fromName = coupon.from_person === "ririn" ? "Ririn" : "Vinay";
+                  const toName = coupon.to_person === "ririn" ? "Ririn" : "Vinay";
+                  return (
+                    <div
+                      key={coupon.id}
+                      className={cn(
+                        "flex flex-col justify-between gap-3 rounded-3xl border-2 border-dashed p-4 transition-all",
+                        coupon.status === "available"
+                          ? "border-amber-gold/55 bg-gradient-to-br from-paper-cream via-card to-amber-gold/8"
+                          : coupon.status === "redeemed"
+                          ? "border-emerald-500/45 bg-emerald-500/6"
+                          : "border-border bg-card/60 opacity-75"
+                      )}
+                    >
+                      <div className="space-y-1.5">
+                        <div className="flex items-start justify-between gap-2">
+                          <span className="text-2xl">{coupon.emoji}</span>
+                          <span
+                            className={cn(
+                              "rounded-full px-2.5 py-0.5 text-[10px] font-semibold",
+                              coupon.status === "available"
+                                ? "bg-amber-gold/20 text-amber-800 dark:text-amber-300"
+                                : coupon.status === "redeemed"
+                                ? "bg-emerald-500/20 text-emerald-700 dark:text-emerald-300"
+                                : "bg-muted text-muted-foreground"
+                            )}
+                          >
+                            {coupon.status === "available"
+                              ? dict.treats.couponAvailable
+                              : coupon.status === "redeemed"
+                              ? dict.treats.couponRedeemed
+                              : dict.treats.couponCompleted}
+                          </span>
+                        </div>
+                        <p className="font-serif text-base font-bold text-foreground">
+                          {coupon.title}
+                        </p>
+                        {coupon.description && (
+                          <p className="text-xs leading-relaxed text-muted-foreground">
+                            {coupon.description}
+                          </p>
+                        )}
+                        <p className="text-[10.5px] font-medium text-muted-foreground">
+                          {fromName} → {toName}
+                        </p>
+                      </div>
+
+                      <div className="flex items-center gap-1.5 pt-1">
+                        {coupon.status === "available" && (
+                          <Button
+                            type="button"
+                            size="sm"
+                            disabled={isPending}
+                            onClick={() => handleCouponStatus(coupon.id, "redeemed")}
+                            className="flex-1 rounded-full bg-espresso text-[11px] text-ivory hover:bg-espresso/90"
+                          >
+                            {dict.treats.couponRedeem}
+                          </Button>
+                        )}
+                        {coupon.status === "redeemed" && (
+                          <Button
+                            type="button"
+                            variant="soft"
+                            size="sm"
+                            disabled={isPending}
+                            onClick={() => handleCouponStatus(coupon.id, "completed")}
+                            className="flex-1 rounded-full text-[11px]"
+                          >
+                            <Check className="h-3 w-3" />
+                            {dict.treats.couponComplete}
+                          </Button>
+                        )}
+                        {coupon.status === "completed" && (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            disabled={isPending}
+                            onClick={() => handleCouponStatus(coupon.id, "available")}
+                            className="flex-1 rounded-full text-[11px]"
+                          >
+                            <RotateCcw className="h-3 w-3" />
+                            {dict.treats.couponReset}
+                          </Button>
+                        )}
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          disabled={isPending}
+                          onClick={() => handleDeleteCoupon(coupon.id)}
+                          className={cn(
+                            "rounded-full text-[11px]",
+                            confirmDeleteCouponId === coupon.id
+                              ? "bg-rose-500/15 text-rose-600"
+                              : "text-muted-foreground hover:text-rose-600"
+                          )}
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </Button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ── TAB 4: WISHLIST, PREFERENCES & DELIVERY NOTE ────────────────── */}
         {tab === "wishlist" && (
           <div className="space-y-4">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-xs text-muted-foreground">
                 {dict.treats.prefsSubtitle}
               </p>
@@ -1009,22 +1394,22 @@ export function TreatsView({
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h2 className="font-serif text-xl font-bold text-foreground">
-                      {person === "ririn" ? "💛 Ririn's Wishlist & Notes" : "🤍 Vinay's Wishlist & Notes"}
+                      {person === "ririn"
+                        ? "💛 Ririn's Wishlist & Notes"
+                        : "🤍 Vinay's Wishlist & Notes"}
                     </h2>
-                    <div className="flex items-center gap-2">
-                      {draft.delivery_note && (
-                        <Button
-                          type="button"
-                          variant="soft"
-                          size="sm"
-                          onClick={() => handleCopy(draft.delivery_note)}
-                          className="rounded-full text-xs"
-                        >
-                          <Copy className="h-3.5 w-3.5" />
-                          {dict.treats.copyDeliveryNote}
-                        </Button>
-                      )}
-                    </div>
+                    {draft.delivery_note && (
+                      <Button
+                        type="button"
+                        variant="soft"
+                        size="sm"
+                        onClick={() => handleCopy(draft.delivery_note)}
+                        className="rounded-full text-xs"
+                      >
+                        <Copy className="h-3.5 w-3.5" />
+                        {dict.treats.copyDeliveryNote}
+                      </Button>
+                    )}
                   </div>
 
                   <div className="grid gap-3.5 sm:grid-cols-2">
@@ -1129,17 +1514,17 @@ export function TreatsView({
         )}
       </div>
 
-      {/* Log Order Dialog */}
+      {/* Add / Edit Order Dialog */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="max-h-[90dvh] max-w-lg overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="font-serif text-xl">
-              {dict.treats.formTitle}
+              {editingOrderId ? dict.treats.editFormTitle : dict.treats.formTitle}
             </DialogTitle>
             <DialogDescription>{dict.treats.formDesc}</DialogDescription>
           </DialogHeader>
 
-          <form onSubmit={handleCreateOrder} className="space-y-3.5">
+          <form onSubmit={handleSubmitOrder} className="space-y-3.5">
             <div className="grid grid-cols-2 gap-3">
               <label className="space-y-1 text-xs font-semibold">
                 <span>{dict.treats.fieldFrom}</span>
@@ -1196,6 +1581,19 @@ export function TreatsView({
               </label>
 
               <label className="space-y-1 text-xs font-semibold">
+                <span>{dict.treats.fieldAmount}</span>
+                <input
+                  type="text"
+                  value={amountLabel}
+                  onChange={(e) => setAmountLabel(e.target.value)}
+                  placeholder={dict.treats.fieldAmountPh}
+                  className="min-h-[42px] w-full rounded-xl border border-border bg-paper-cream px-3 text-base font-normal focus:border-amber-gold focus:outline-none sm:text-sm"
+                />
+              </label>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <label className="space-y-1 text-xs font-semibold">
                 <span>{dict.treats.fieldDate}</span>
                 <input
                   type="date"
@@ -1204,22 +1602,22 @@ export function TreatsView({
                   className="min-h-[42px] w-full rounded-xl border border-border bg-paper-cream px-3 text-base font-normal sm:text-sm"
                 />
               </label>
-            </div>
 
-            <label className="block space-y-1 text-xs font-semibold">
-              <span>{dict.treats.fieldStatus}</span>
-              <select
-                value={status}
-                onChange={(e) => setStatus(e.target.value as TreatOrderStatus)}
-                className="min-h-[42px] w-full rounded-xl border border-border bg-paper-cream px-3 text-base font-normal sm:text-sm"
-              >
-                {TREAT_STATUS_ORDER.map((st) => (
-                  <option key={st} value={st}>
-                    {dict.treats.status[st]}
-                  </option>
-                ))}
-              </select>
-            </label>
+              <label className="space-y-1 text-xs font-semibold">
+                <span>{dict.treats.fieldStatus}</span>
+                <select
+                  value={status}
+                  onChange={(e) => setStatus(e.target.value as TreatOrderStatus)}
+                  className="min-h-[42px] w-full rounded-xl border border-border bg-paper-cream px-3 text-base font-normal sm:text-sm"
+                >
+                  {TREAT_STATUS_ORDER.map((st) => (
+                    <option key={st} value={st}>
+                      {dict.treats.status[st]}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
 
             <label className="block space-y-1 text-xs font-semibold">
               <span>{dict.treats.fieldNote}</span>
@@ -1263,7 +1661,132 @@ export function TreatsView({
                 disabled={isPending || !itemTitle.trim()}
                 className="rounded-full bg-espresso text-ivory hover:bg-espresso/90"
               >
-                {dict.treats.saveOrder}
+                {editingOrderId ? dict.common.save : dict.treats.saveOrder}
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Thank-You Reply Dialog */}
+      <Dialog
+        open={replyOrderId !== null}
+        onOpenChange={(open) => !open && setReplyOrderId(null)}
+      >
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="font-serif text-xl">
+              {dict.treats.replyBtn} 💛
+            </DialogTitle>
+          </DialogHeader>
+          <form onSubmit={handleSaveReply} className="space-y-3.5">
+            <div className="flex flex-wrap gap-2">
+              {REPLY_EMOJIS.map((em) => (
+                <button
+                  key={em}
+                  type="button"
+                  onClick={() => setReplyEmoji(em)}
+                  className={cn(
+                    "inline-flex h-11 w-11 items-center justify-center rounded-full border text-xl transition-all cursor-pointer",
+                    replyEmoji === em
+                      ? "border-amber-gold bg-amber-gold/25 scale-105"
+                      : "border-border bg-paper-cream"
+                  )}
+                >
+                  {em}
+                </button>
+              ))}
+            </div>
+            <Textarea
+              rows={3}
+              value={replyNote}
+              onChange={(e) => setReplyNote(e.target.value)}
+              placeholder={dict.treats.replyPlaceholder}
+              className="text-base sm:text-sm"
+            />
+            <div className="flex justify-end gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setReplyOrderId(null)}
+                className="rounded-full"
+              >
+                {dict.common.cancel}
+              </Button>
+              <Button
+                type="submit"
+                disabled={isPending}
+                className="rounded-full bg-espresso text-ivory hover:bg-espresso/90"
+              >
+                {dict.treats.replySave}
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Create Love Coupon Dialog */}
+      <Dialog open={couponDialogOpen} onOpenChange={setCouponDialogOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="font-serif text-xl">
+              {dict.treats.couponTitle}
+            </DialogTitle>
+          </DialogHeader>
+          <form onSubmit={handleCreateCoupon} className="space-y-3.5">
+            <div className="flex flex-wrap gap-1.5">
+              {COUPON_EMOJIS.map((em) => (
+                <button
+                  key={em}
+                  type="button"
+                  onClick={() => setCouponEmoji(em)}
+                  className={cn(
+                    "inline-flex h-9 w-9 items-center justify-center rounded-full border text-lg cursor-pointer",
+                    couponEmoji === em
+                      ? "border-amber-gold bg-amber-gold/25"
+                      : "border-border bg-paper-cream"
+                  )}
+                >
+                  {em}
+                </button>
+              ))}
+            </div>
+            <label className="block space-y-1 text-xs font-semibold">
+              <span>{dict.treats.couponFieldTitle}</span>
+              <input
+                type="text"
+                required
+                value={couponTitle}
+                onChange={(e) => setCouponTitle(e.target.value)}
+                placeholder={dict.treats.couponFieldTitlePh}
+                className="min-h-[42px] w-full rounded-xl border border-border bg-paper-cream px-3 text-base font-normal sm:text-sm"
+              />
+            </label>
+            <label className="block space-y-1 text-xs font-semibold">
+              <span>{dict.treats.couponFieldDesc}</span>
+              <Textarea
+                rows={2}
+                value={couponDesc}
+                onChange={(e) => setCouponDesc(e.target.value)}
+                placeholder={dict.treats.couponFieldDescPh}
+                className="text-base font-normal sm:text-sm"
+              />
+            </label>
+            <div className="flex justify-end gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setCouponDialogOpen(false)}
+                className="rounded-full"
+              >
+                {dict.common.cancel}
+              </Button>
+              <Button
+                type="submit"
+                disabled={isPending || !couponTitle.trim()}
+                className="rounded-full bg-espresso text-ivory hover:bg-espresso/90"
+              >
+                {dict.common.save}
               </Button>
             </div>
           </form>

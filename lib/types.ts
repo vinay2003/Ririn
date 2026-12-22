@@ -191,11 +191,16 @@ export interface TreatOrderRow {
   platform: string;
   item_title: string;
   note: string;
+  amount_label?: string;
   status: TreatOrderStatus;
   is_mystery: boolean;
   order_date: string;
   dream_item_id: string | null;
   photo_path: string | null;
+  gallery_photo_id?: string | null;
+  reply_note?: string;
+  reply_emoji?: string;
+  replied_at?: string | null;
   created_by?: string | null;
   created_at: string;
   updated_at: string;
@@ -214,6 +219,78 @@ export interface PartnerPreferencesRow {
   wishlist_gifts: string;
   sizes_colors: string;
   delivery_note: string;
+  updated_at: string;
+}
+
+export type LoveCouponStatus = "available" | "redeemed" | "completed";
+
+export interface LoveCouponRow {
+  id: string;
+  title: string;
+  description: string;
+  emoji: string;
+  from_person: "vinay" | "ririn";
+  to_person: "vinay" | "ririn";
+  status: LoveCouponStatus;
+  redeem_note: string;
+  redeemed_at: string | null;
+  created_at: string;
+}
+
+export type WatchMediaType = "movie" | "anime" | "kdrama" | "series";
+export type WatchStatus = "to_watch" | "watching" | "watched";
+
+export interface WatchlistItemRow {
+  id: string;
+  title: string;
+  media_type: WatchMediaType;
+  platform: string;
+  status: WatchStatus;
+  rating: number | null;
+  memory_note: string;
+  watched_on: string | null;
+  author_key: "vinay" | "ririn";
+  created_at: string;
+}
+
+export type VoiceMood = "morning" | "goodnight" | "calm" | "miss_you" | "warm";
+
+export interface VoiceNoteRow {
+  id: string;
+  title: string;
+  mood: VoiceMood;
+  storage_path: string;
+  duration_sec: number | null;
+  author_key: "vinay" | "ririn";
+  created_at: string;
+}
+
+export interface SignedVoiceNote extends VoiceNoteRow {
+  signedAudioUrl: string;
+}
+
+export interface CoupleCountdownRow {
+  id: string;
+  title: string;
+  target_date: string;
+  emoji: string;
+  is_yearly: boolean;
+  author_key: "vinay" | "ririn";
+  created_at: string;
+}
+
+export type CheckinMood =
+  | "calm"
+  | "happy"
+  | "tired"
+  | "overthinking"
+  | "missing"
+  | "craving";
+
+export interface MoodCheckinRow {
+  person_key: "vinay" | "ririn";
+  mood_key: CheckinMood;
+  note: string;
   updated_at: string;
 }
 

@@ -502,11 +502,16 @@ export interface Database {
           platform: string;
           item_title: string;
           note: string;
+          amount_label: string;
           status: "planned" | "ordered" | "on_the_way" | "delivered" | "loved";
           is_mystery: boolean;
           order_date: string;
           dream_item_id: string | null;
           photo_path: string | null;
+          gallery_photo_id: string | null;
+          reply_note: string;
+          reply_emoji: string;
+          replied_at: string | null;
           created_by: string | null;
           created_at: string;
           updated_at: string;
@@ -519,11 +524,16 @@ export interface Database {
           platform?: string;
           item_title: string;
           note?: string;
+          amount_label?: string;
           status?: "planned" | "ordered" | "on_the_way" | "delivered" | "loved";
           is_mystery?: boolean;
           order_date?: string;
           dream_item_id?: string | null;
           photo_path?: string | null;
+          gallery_photo_id?: string | null;
+          reply_note?: string;
+          reply_emoji?: string;
+          replied_at?: string | null;
           created_by?: string | null;
           created_at?: string;
           updated_at?: string;
@@ -536,11 +546,16 @@ export interface Database {
           platform?: string;
           item_title?: string;
           note?: string;
+          amount_label?: string;
           status?: "planned" | "ordered" | "on_the_way" | "delivered" | "loved";
           is_mystery?: boolean;
           order_date?: string;
           dream_item_id?: string | null;
           photo_path?: string | null;
+          gallery_photo_id?: string | null;
+          reply_note?: string;
+          reply_emoji?: string;
+          replied_at?: string | null;
           created_by?: string | null;
           created_at?: string;
           updated_at?: string;
@@ -553,7 +568,188 @@ export interface Database {
             referencedRelation: "dream_items";
             referencedColumns: ["id"];
           },
+          {
+            foreignKeyName: "treat_orders_gallery_photo_id_fkey";
+            columns: ["gallery_photo_id"];
+            isOneToOne: false;
+            referencedRelation: "photos";
+            referencedColumns: ["id"];
+          },
         ];
+      };
+      love_coupons: {
+        Row: {
+          id: string;
+          title: string;
+          description: string;
+          emoji: string;
+          from_person: "vinay" | "ririn";
+          to_person: "vinay" | "ririn";
+          status: "available" | "redeemed" | "completed";
+          redeem_note: string;
+          redeemed_at: string | null;
+          created_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          title: string;
+          description?: string;
+          emoji?: string;
+          from_person: "vinay" | "ririn";
+          to_person: "vinay" | "ririn";
+          status?: "available" | "redeemed" | "completed";
+          redeem_note?: string;
+          redeemed_at?: string | null;
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          title?: string;
+          description?: string;
+          emoji?: string;
+          from_person?: "vinay" | "ririn";
+          to_person?: "vinay" | "ririn";
+          status?: "available" | "redeemed" | "completed";
+          redeem_note?: string;
+          redeemed_at?: string | null;
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      watchlist_items: {
+        Row: {
+          id: string;
+          title: string;
+          media_type: "movie" | "anime" | "kdrama" | "series";
+          platform: string;
+          status: "to_watch" | "watching" | "watched";
+          rating: number | null;
+          memory_note: string;
+          watched_on: string | null;
+          author_key: "vinay" | "ririn";
+          created_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          title: string;
+          media_type?: "movie" | "anime" | "kdrama" | "series";
+          platform?: string;
+          status?: "to_watch" | "watching" | "watched";
+          rating?: number | null;
+          memory_note?: string;
+          watched_on?: string | null;
+          author_key: "vinay" | "ririn";
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          title?: string;
+          media_type?: "movie" | "anime" | "kdrama" | "series";
+          platform?: string;
+          status?: "to_watch" | "watching" | "watched";
+          rating?: number | null;
+          memory_note?: string;
+          watched_on?: string | null;
+          author_key?: "vinay" | "ririn";
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      voice_notes: {
+        Row: {
+          id: string;
+          title: string;
+          mood: "morning" | "goodnight" | "calm" | "miss_you" | "warm";
+          storage_path: string;
+          duration_sec: number | null;
+          author_key: "vinay" | "ririn";
+          created_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          title: string;
+          mood?: "morning" | "goodnight" | "calm" | "miss_you" | "warm";
+          storage_path: string;
+          duration_sec?: number | null;
+          author_key: "vinay" | "ririn";
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          title?: string;
+          mood?: "morning" | "goodnight" | "calm" | "miss_you" | "warm";
+          storage_path?: string;
+          duration_sec?: number | null;
+          author_key?: "vinay" | "ririn";
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      couple_countdowns: {
+        Row: {
+          id: string;
+          title: string;
+          target_date: string;
+          emoji: string;
+          is_yearly: boolean;
+          author_key: "vinay" | "ririn";
+          created_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          title: string;
+          target_date: string;
+          emoji?: string;
+          is_yearly?: boolean;
+          author_key: "vinay" | "ririn";
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          title?: string;
+          target_date?: string;
+          emoji?: string;
+          is_yearly?: boolean;
+          author_key?: "vinay" | "ririn";
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      mood_checkins: {
+        Row: {
+          person_key: "vinay" | "ririn";
+          mood_key: "calm" | "happy" | "tired" | "overthinking" | "missing" | "craving";
+          note: string;
+          updated_by: string | null;
+          updated_at: string;
+        };
+        Insert: {
+          person_key: "vinay" | "ririn";
+          mood_key?: "calm" | "happy" | "tired" | "overthinking" | "missing" | "craving";
+          note?: string;
+          updated_by?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          person_key?: "vinay" | "ririn";
+          mood_key?: "calm" | "happy" | "tired" | "overthinking" | "missing" | "craving";
+          note?: string;
+          updated_by?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
       };
       partner_preferences: {
         Row: {

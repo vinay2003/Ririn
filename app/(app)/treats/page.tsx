@@ -5,6 +5,7 @@ export default async function TreatsPage() {
   const res = await listTreatsDataAction();
   const payload = res.data ?? {
     orders: [],
+    coupons: [],
     preferences: {
       vinay: {
         person_key: "vinay" as const,

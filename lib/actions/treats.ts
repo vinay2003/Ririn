@@ -7,6 +7,8 @@ import { resolvePersonFromEmail } from "@/lib/author";
 import { inferCountryFromCoords, type CountryCode } from "@/lib/delivery-apps";
 import type {
   DreamItemRow,
+  LoveCouponRow,
+  LoveCouponStatus,
   PartnerPreferencesRow,
   SignedTreatOrder,
   TreatOrderRow,
@@ -33,6 +35,7 @@ function maskAndSignOrders(
         item_title: "",
         note: "",
         platform: "",
+        amount_label: "",
         signedPhotoUrl: "",
         isMaskedForViewer: true,
       };
@@ -80,6 +83,7 @@ async function signTreatOrders(
 
 export interface TreatsPagePayload {
   orders: SignedTreatOrder[];
+  coupons: LoveCouponRow[];
   preferences: Record<"vinay" | "ririn", PartnerPreferencesRow>;
   partnerCountryHint: CountryCode;
   partnerPlaceHint: string;
@@ -113,28 +117,37 @@ export async function listTreatsDataAction(): Promise<{
   const currentPerson = resolvePersonFromEmail(user.email);
   const partnerKey: "vinay" | "ririn" = currentPerson === "vinay" ? "ririn" : "vinay";
 
-  const [{ data: orderRows, error: ordErr }, { data: prefRows }, { data: locRows }, { data: voucherRows }] =
-    await Promise.all([
-      supabase
-        .from("treat_orders")
-        .select("*")
-        .order("order_date", { ascending: false })
-        .order("created_at", { ascending: false }),
-      supabase.from("partner_preferences").select("*"),
-      supabase
-        .from("shared_locations")
-        .select("person_key, lat, lng, place_label")
-        .eq("person_key", partnerKey)
-        .limit(1),
-      supabase
-        .from("dream_items")
-        .select("id, title, region, voucher_from, note")
-        .eq("category", "food_dish")
-        .eq("is_done", false)
-        .not("voucher_from", "is", null)
-        .order("created_at", { ascending: false })
-        .limit(12),
-    ]);
+  const [
+    { data: orderRows, error: ordErr },
+    { data: couponRows },
+    { data: prefRows },
+    { data: locRows },
+    { data: voucherRows },
+  ] = await Promise.all([
+    supabase
+      .from("treat_orders")
+      .select("*")
+      .order("order_date", { ascending: false })
+      .order("created_at", { ascending: false }),
+    supabase
+      .from("love_coupons")
+      .select("*")
+      .order("created_at", { ascending: false }),
+    supabase.from("partner_preferences").select("*"),
+    supabase
+      .from("shared_locations")
+      .select("person_key, lat, lng, place_label")
+      .eq("person_key", partnerKey)
+      .limit(1),
+    supabase
+      .from("dream_items")
+      .select("id, title, region, voucher_from, note")
+      .eq("category", "food_dish")
+      .eq("is_done", false)
+      .not("voucher_from", "is", null)
+      .order("created_at", { ascending: false })
+      .limit(12),
+  ]);
 
   if (ordErr) return { error: ordErr.message };
 
@@ -165,6 +178,7 @@ export async function listTreatsDataAction(): Promise<{
   return {
     data: {
       orders,
+      coupons: (couponRows ?? []) as LoveCouponRow[],
       preferences: prefsMap,
       partnerCountryHint,
       partnerPlaceHint,
@@ -184,6 +198,7 @@ const createTreatOrderSchema = z.object({
   platform: z.string().trim().max(60).default(""),
   item_title: z.string().trim().min(1, "Item name is required").max(140),
   note: z.string().trim().max(500).default(""),
+  amount_label: z.string().trim().max(40).default(""),
   status: z
     .enum(["planned", "ordered", "on_the_way", "delivered", "loved"])
     .default("ordered"),
@@ -224,6 +239,7 @@ export async function createTreatOrderAction(
       platform: parsed.data.platform,
       item_title: parsed.data.item_title,
       note: parsed.data.note,
+      amount_label: parsed.data.amount_label,
       status: parsed.data.status,
       is_mystery: parsed.data.is_mystery,
       order_date: parsed.data.order_date ?? todayIso,
@@ -236,6 +252,54 @@ export async function createTreatOrderAction(
   if (error || !data) {
     return { error: error?.message ?? "Could not save order" };
   }
+
+  revalidatePath("/treats");
+  revalidatePath("/", "layout");
+  const [signed] = await signTreatOrders([data as TreatOrderRow], currentPerson);
+  return { data: signed };
+}
+
+export async function updateTreatOrderAction(
+  id: string,
+  input: z.input<typeof createTreatOrderSchema>
+): Promise<{ data?: SignedTreatOrder; error?: string }> {
+  const validId = z.string().uuid().safeParse(id);
+  const parsed = createTreatOrderSchema.safeParse(input);
+  if (!validId.success || !parsed.success) {
+    return { error: "Invalid order data" };
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: "Unauthorized" };
+
+  const currentPerson = resolvePersonFromEmail(user.email);
+  const fromPerson = parsed.data.from_person ?? currentPerson;
+  const toPerson =
+    parsed.data.to_person ?? (fromPerson === "vinay" ? "ririn" : "vinay");
+
+  const { data, error } = await supabase
+    .from("treat_orders")
+    .update({
+      from_person: fromPerson,
+      to_person: toPerson,
+      country_code: parsed.data.country_code.toUpperCase(),
+      platform: parsed.data.platform,
+      item_title: parsed.data.item_title,
+      note: parsed.data.note,
+      amount_label: parsed.data.amount_label,
+      status: parsed.data.status,
+      is_mystery: parsed.data.is_mystery,
+      order_date: parsed.data.order_date ?? new Date().toISOString().slice(0, 10),
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", validId.data)
+    .select()
+    .single();
+
+  if (error || !data) return { error: error?.message ?? "Could not update order" };
 
   revalidatePath("/treats");
   revalidatePath("/", "layout");
@@ -274,6 +338,43 @@ export async function updateTreatOrderStatusAction(
     .single();
 
   if (error || !data) return { error: error?.message ?? "Could not update status" };
+
+  revalidatePath("/treats");
+  revalidatePath("/", "layout");
+  const [signed] = await signTreatOrders([data as TreatOrderRow], currentPerson);
+  return { data: signed };
+}
+
+export async function saveTreatReplyAction(
+  id: string,
+  replyEmoji: string,
+  replyNote: string
+): Promise<{ data?: SignedTreatOrder; error?: string }> {
+  const validId = z.string().uuid().safeParse(id);
+  if (!validId.success) return { error: "Invalid ID" };
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: "Unauthorized" };
+
+  const currentPerson = resolvePersonFromEmail(user.email);
+
+  const { data, error } = await supabase
+    .from("treat_orders")
+    .update({
+      reply_emoji: replyEmoji.trim().slice(0, 16),
+      reply_note: replyNote.trim().slice(0, 500),
+      replied_at: new Date().toISOString(),
+      status: "loved",
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", validId.data)
+    .select()
+    .single();
+
+  if (error || !data) return { error: error?.message ?? "Could not save reply" };
 
   revalidatePath("/treats");
   revalidatePath("/", "layout");
@@ -345,7 +446,7 @@ export async function createTreatPhotoUploadUrlAction(
 export async function attachTreatPhotoAction(
   id: string,
   storagePath: string
-): Promise<{ signedPhotoUrl?: string; error?: string }> {
+): Promise<{ signedPhotoUrl?: string; galleryPhotoId?: string | null; error?: string }> {
   const validId = z.string().uuid().safeParse(id);
   if (!validId.success || !storagePath.startsWith("treats/")) {
     return { error: "Invalid input" };
@@ -357,16 +458,45 @@ export async function attachTreatPhotoAction(
   } = await supabase.auth.getUser();
   if (!user) return { error: "Unauthorized" };
 
+  const authorKey = resolvePersonFromEmail(user.email);
+
   const { data: existing } = await supabase
     .from("treat_orders")
-    .select("photo_path")
+    .select("photo_path, gallery_photo_id, item_title, order_date")
     .eq("id", validId.data)
     .single();
+
+  // Auto-sync unboxing photo into `/gallery` (`public.photos`)!
+  let galleryPhotoId: string | null = existing?.gallery_photo_id ?? null;
+  const caption = existing?.item_title
+    ? `🎁 ${existing.item_title}`
+    : "🎁 Surprise treat";
+
+  if (galleryPhotoId) {
+    await supabase
+      .from("photos")
+      .update({ storage_path: storagePath, caption })
+      .eq("id", galleryPhotoId);
+  } else {
+    const { data: newPhoto } = await supabase
+      .from("photos")
+      .insert({
+        storage_path: storagePath,
+        caption,
+        taken_on: existing?.order_date ?? new Date().toISOString().slice(0, 10),
+        author_key: authorKey,
+        created_by: user.id,
+      })
+      .select("id")
+      .single();
+    galleryPhotoId = newPhoto?.id ?? null;
+  }
 
   const { error } = await supabase
     .from("treat_orders")
     .update({
       photo_path: storagePath,
+      gallery_photo_id: galleryPhotoId,
       updated_at: new Date().toISOString(),
     })
     .eq("id", validId.data);
@@ -382,7 +512,9 @@ export async function attachTreatPhotoAction(
     .createSignedUrl(storagePath, SIGNED_TTL);
 
   revalidatePath("/treats");
-  return { signedPhotoUrl: signed?.signedUrl ?? "" };
+  revalidatePath("/gallery");
+  revalidatePath("/", "layout");
+  return { signedPhotoUrl: signed?.signedUrl ?? "", galleryPhotoId };
 }
 
 export async function deleteTreatOrderAction(
@@ -399,11 +531,11 @@ export async function deleteTreatOrderAction(
 
   const { data: existing } = await supabase
     .from("treat_orders")
-    .select("photo_path")
+    .select("photo_path, gallery_photo_id")
     .eq("id", validId.data)
     .single();
 
-  if (existing?.photo_path) {
+  if (existing?.photo_path && !existing.gallery_photo_id) {
     await supabase.storage.from("memories").remove([existing.photo_path]);
   }
 
@@ -468,4 +600,109 @@ export async function savePartnerPreferencesAction(
 
   revalidatePath("/treats");
   return { data: data as PartnerPreferencesRow };
+}
+
+// ── LOVE COUPONS WALLET ─────────────────────────────────────────────────────
+
+const createCouponSchema = z.object({
+  title: z.string().trim().min(1).max(120),
+  description: z.string().trim().max(400).default(""),
+  emoji: z.string().trim().max(16).default("🎟️"),
+  from_person: z.enum(["vinay", "ririn"]).optional(),
+});
+
+export async function createLoveCouponAction(
+  input: z.input<typeof createCouponSchema>
+): Promise<{ data?: LoveCouponRow; error?: string }> {
+  const parsed = createCouponSchema.safeParse(input);
+  if (!parsed.success) return { error: "Invalid coupon" };
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: "Unauthorized" };
+
+  const fromPerson = parsed.data.from_person ?? resolvePersonFromEmail(user.email);
+  const toPerson: "vinay" | "ririn" = fromPerson === "vinay" ? "ririn" : "vinay";
+
+  const { data, error } = await supabase
+    .from("love_coupons")
+    .insert({
+      title: parsed.data.title,
+      description: parsed.data.description,
+      emoji: parsed.data.emoji || "🎟️",
+      from_person: fromPerson,
+      to_person: toPerson,
+      created_by: user.id,
+    })
+    .select()
+    .single();
+
+  if (error || !data) return { error: error?.message ?? "Could not create coupon" };
+  revalidatePath("/treats");
+  return { data: data as LoveCouponRow };
+}
+
+export async function updateLoveCouponStatusAction(
+  id: string,
+  status: LoveCouponStatus,
+  redeemNote = ""
+): Promise<{ data?: LoveCouponRow; error?: string }> {
+  const validId = z.string().uuid().safeParse(id);
+  const validStatus = z.enum(["available", "redeemed", "completed"]).safeParse(status);
+  if (!validId.success || !validStatus.success) return { error: "Invalid coupon update" };
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: "Unauthorized" };
+
+  const payload: {
+    status: LoveCouponStatus;
+    redeemed_at?: string | null;
+    redeem_note?: string;
+  } = { status: validStatus.data };
+  if (validStatus.data === "redeemed") {
+    payload.redeemed_at = new Date().toISOString();
+    payload.redeem_note = redeemNote.trim().slice(0, 300);
+  }
+  if (validStatus.data === "available") {
+    payload.redeemed_at = null;
+    payload.redeem_note = "";
+  }
+
+  const { data, error } = await supabase
+    .from("love_coupons")
+    .update(payload)
+    .eq("id", validId.data)
+    .select()
+    .single();
+
+  if (error || !data) return { error: error?.message ?? "Could not update coupon" };
+  revalidatePath("/treats");
+  return { data: data as LoveCouponRow };
+}
+
+export async function deleteLoveCouponAction(
+  id: string
+): Promise<{ ok?: boolean; error?: string }> {
+  const validId = z.string().uuid().safeParse(id);
+  if (!validId.success) return { error: "Invalid ID" };
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: "Unauthorized" };
+
+  const { error } = await supabase
+    .from("love_coupons")
+    .delete()
+    .eq("id", validId.data);
+
+  if (error) return { error: error.message };
+  revalidatePath("/treats");
+  return { ok: true };
 }

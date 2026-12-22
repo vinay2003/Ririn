@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import {
   BookHeart,
   BookOpen,
+  CalendarHeart,
   Camera,
   Check,
   Gamepad2,
@@ -107,6 +108,12 @@ export function AppShell({
       label: dict.nav.treats,
       icon: Gift,
       badge: "🎁",
+    },
+    {
+      href: "/dates",
+      label: dict.nav.dates,
+      icon: CalendarHeart,
+      badge: "🎙️",
     },
     {
       href: "/location",
@@ -472,6 +479,50 @@ export function AppShell({
         <main className="relative z-10 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
           {children}
         </main>
+
+        {/* Thumb-friendly Mobile Bottom Navigation Bar */}
+        <nav
+          aria-label="Mobile navigation"
+          className="shrink-0 z-30 grid grid-cols-5 border-t border-border/85 bg-sidebar/95 backdrop-blur-md pb-safe lg:hidden"
+        >
+          {(
+            [
+              { href: "/", label: dict.nav.home, icon: BookOpen },
+              { href: "/diary", label: dict.nav.diary, icon: BookHeart },
+              { href: "/treats", label: dict.nav.treats, icon: Gift },
+              { href: "/dates", label: dict.nav.dates, icon: CalendarHeart },
+            ] as const
+          ).map((item) => {
+            const Icon = item.icon;
+            const active =
+              item.href === "/"
+                ? pathname === "/"
+                : pathname.startsWith(item.href);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={cn(
+                  "flex min-h-[54px] flex-col items-center justify-center gap-0.5 px-1 text-[10px] font-semibold transition-colors",
+                  active
+                    ? "text-amber-gold"
+                    : "text-muted-foreground hover:text-foreground"
+                )}
+              >
+                <Icon className="h-[18px] w-[18px]" />
+                <span className="max-w-full truncate">{item.label}</span>
+              </Link>
+            );
+          })}
+          <button
+            type="button"
+            onClick={() => setDrawerOpen(true)}
+            className="flex min-h-[54px] flex-col items-center justify-center gap-0.5 px-1 text-[10px] font-semibold text-muted-foreground hover:text-foreground cursor-pointer"
+          >
+            <Menu className="h-[18px] w-[18px]" />
+            <span>{lang === "id" ? "Lainnya" : "More"}</span>
+          </button>
+        </nav>
       </div>
 
       <SettingsModal
