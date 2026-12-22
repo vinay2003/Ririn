@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import {
   BookHeart,
   BookOpen,
+  BookOpenText,
   CalendarHeart,
   Camera,
   Check,
@@ -119,6 +120,12 @@ export function AppShell({
       label: dict.nav.dates,
       icon: CalendarHeart,
       badge: "🎙️",
+    },
+    {
+      href: "/journey",
+      label: dict.nav.journey,
+      icon: BookOpenText,
+      badge: "🔔",
     },
     {
       href: "/location",

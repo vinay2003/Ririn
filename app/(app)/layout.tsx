@@ -51,6 +51,8 @@ export default async function ProtectedLayout({
       { data: rxRows },
       { data: cmRows },
       { data: treatRows },
+      { data: momentRows },
+      { data: remRows },
     ] = await Promise.all([
       supabase
         .from("songs")
@@ -79,6 +81,17 @@ export default async function ProtectedLayout({
         .select("id, from_person, to_person, item_title, status, is_mystery, order_date, created_at")
         .order("order_date", { ascending: false })
         .limit(40),
+      supabase
+        .from("life_moments")
+        .select("id, title, emoji, moment_date, author_key, created_at")
+        .order("moment_date", { ascending: false })
+        .limit(40),
+      supabase
+        .from("couple_reminders")
+        .select("id, title, emoji, remind_date, is_done, author_key, created_at")
+        .eq("is_done", false)
+        .order("remind_date", { ascending: true })
+        .limit(30),
     ]);
 
     if (songRows && songRows.length > 0) {
@@ -196,6 +209,30 @@ export default async function ProtectedLayout({
               : `sent "${safeLabel.slice(0, 26)}"`,
           created_at: t.created_at,
           href: "/treats",
+        });
+      }
+    }
+    if (momentRows) {
+      for (const m of momentRows) {
+        calendarMemories.push({
+          id: `m-${m.id}`,
+          type: "entry",
+          date: m.moment_date,
+          title: `${m.emoji} ${m.title}`,
+          author_key: m.author_key,
+          created_at: m.created_at,
+        });
+      }
+    }
+    if (remRows) {
+      for (const r of remRows) {
+        calendarMemories.push({
+          id: `r-${r.id}`,
+          type: "treat",
+          date: r.remind_date,
+          title: `${r.emoji} ${r.title}`,
+          author_key: r.author_key,
+          created_at: r.created_at,
         });
       }
     }

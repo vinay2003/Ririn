@@ -323,6 +323,51 @@ export interface TimeCapsuleRow {
   isLockedForViewer?: boolean;
 }
 
+export type LifeChapter =
+  | "beginning"
+  | "long_distance"
+  | "wedding"
+  | "first_home"
+  | "adventures"
+  | "forever";
+
+export interface LifeMomentRow {
+  id: string;
+  chapter: LifeChapter;
+  title: string;
+  story: string;
+  moment_date: string;
+  emoji: string;
+  photo_path: string | null;
+  gallery_photo_id: string | null;
+  is_milestone: boolean;
+  author_key: "vinay" | "ririn";
+  created_at: string;
+}
+
+export interface SignedLifeMoment extends LifeMomentRow {
+  signedPhotoUrl: string;
+}
+
+export type ReminderRepeat = "once" | "monthly" | "yearly";
+export type ReminderCategory = "love" | "anniversary" | "care" | "call" | "gift";
+
+export interface CoupleReminderRow {
+  id: string;
+  title: string;
+  note: string;
+  remind_date: string;
+  remind_time: string;
+  repeat_rule: ReminderRepeat;
+  category: ReminderCategory;
+  emoji: string;
+  for_person: "both" | "vinay" | "ririn";
+  is_done: boolean;
+  last_done_date: string | null;
+  author_key: "vinay" | "ririn";
+  created_at: string;
+}
+
 export interface ComfortNoteRow {
   id: string;
   mood_key: ComfortKey;

@@ -838,6 +838,110 @@ export interface Database {
         };
         Relationships: [];
       };
+      life_moments: {
+        Row: {
+          id: string;
+          chapter: "beginning" | "long_distance" | "wedding" | "first_home" | "adventures" | "forever";
+          title: string;
+          story: string;
+          moment_date: string;
+          emoji: string;
+          photo_path: string | null;
+          gallery_photo_id: string | null;
+          is_milestone: boolean;
+          author_key: "vinay" | "ririn";
+          created_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          chapter?: "beginning" | "long_distance" | "wedding" | "first_home" | "adventures" | "forever";
+          title: string;
+          story?: string;
+          moment_date?: string;
+          emoji?: string;
+          photo_path?: string | null;
+          gallery_photo_id?: string | null;
+          is_milestone?: boolean;
+          author_key: "vinay" | "ririn";
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          chapter?: "beginning" | "long_distance" | "wedding" | "first_home" | "adventures" | "forever";
+          title?: string;
+          story?: string;
+          moment_date?: string;
+          emoji?: string;
+          photo_path?: string | null;
+          gallery_photo_id?: string | null;
+          is_milestone?: boolean;
+          author_key?: "vinay" | "ririn";
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "life_moments_gallery_photo_id_fkey";
+            columns: ["gallery_photo_id"];
+            isOneToOne: false;
+            referencedRelation: "photos";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      couple_reminders: {
+        Row: {
+          id: string;
+          title: string;
+          note: string;
+          remind_date: string;
+          remind_time: string;
+          repeat_rule: "once" | "monthly" | "yearly";
+          category: "love" | "anniversary" | "care" | "call" | "gift";
+          emoji: string;
+          for_person: "both" | "vinay" | "ririn";
+          is_done: boolean;
+          last_done_date: string | null;
+          author_key: "vinay" | "ririn";
+          created_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          title: string;
+          note?: string;
+          remind_date?: string;
+          remind_time?: string;
+          repeat_rule?: "once" | "monthly" | "yearly";
+          category?: "love" | "anniversary" | "care" | "call" | "gift";
+          emoji?: string;
+          for_person?: "both" | "vinay" | "ririn";
+          is_done?: boolean;
+          last_done_date?: string | null;
+          author_key: "vinay" | "ririn";
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          title?: string;
+          note?: string;
+          remind_date?: string;
+          remind_time?: string;
+          repeat_rule?: "once" | "monthly" | "yearly";
+          category?: "love" | "anniversary" | "care" | "call" | "gift";
+          emoji?: string;
+          for_person?: "both" | "vinay" | "ririn";
+          is_done?: boolean;
+          last_done_date?: string | null;
+          author_key?: "vinay" | "ririn";
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       partner_preferences: {
         Row: {
           person_key: "vinay" | "ririn";
