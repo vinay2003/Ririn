@@ -35,6 +35,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { useLanguage } from "@/lib/i18n/context";
+import { loadAvPrefs } from "@/lib/av-prefs";
 import { createClient as createBrowserClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -155,8 +156,8 @@ export function WatchPartyPanel({
     Array<{ id: number; emoji: string; left: number }>
   >([]);
 
-  // Live In-Call Text Chat (Google Meet style)
-  const [chatOpen, setChatOpen] = useState(false);
+  // Live In-Call Text Chat (Google Meet style — visible right away, toggleable anytime!)
+  const [chatOpen, setChatOpen] = useState(true);
   const [chatInput, setChatInput] = useState("");
   const [unreadCount, setUnreadCount] = useState(0);
   const [partnerTyping, setPartnerTyping] = useState(false);
@@ -409,35 +410,59 @@ export function WatchPartyPanel({
       toast.error(dict.watchParty.callError);
       return false;
     }
+    const prefs = loadAvPrefs();
+    let stream: MediaStream;
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: {
-          width: { ideal: 480 },
-          height: { ideal: 360 },
-          facingMode: "user",
-        },
-        audio: {
-          echoCancellation: true,
-          noiseSuppression: true,
-          autoGainControl: true,
-        },
+      stream = await navigator.mediaDevices.getUserMedia({
+        video: prefs.camId
+          ? {
+              deviceId: { exact: prefs.camId },
+              width: { ideal: 480 },
+              height: { ideal: 360 },
+            }
+          : {
+              width: { ideal: 480 },
+              height: { ideal: 360 },
+              facingMode: "user",
+            },
+        audio: prefs.micId
+          ? {
+              deviceId: { exact: prefs.micId },
+              echoCancellation: true,
+              noiseSuppression: true,
+              autoGainControl: true,
+            }
+          : {
+              echoCancellation: true,
+              noiseSuppression: true,
+              autoGainControl: true,
+            },
       });
-      localStreamRef.current = stream;
-      setInCall(true);
-      inCallRef.current = true;
-      setMicOn(true);
-      setCamOn(true);
-      setCallStatus("connecting");
-      attachAllMedia();
-      broadcast("call-ready", {});
-      if (currentPerson === "vinay") {
-        void sendOffer();
-      }
-      return true;
     } catch {
-      toast.error(dict.watchParty.callError);
-      return false;
+      try {
+        // Fallback to default devices if saved ID is disconnected
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { width: { ideal: 480 }, height: { ideal: 360 }, facingMode: "user" },
+          audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+        });
+      } catch {
+        toast.error(dict.watchParty.callError);
+        return false;
+      }
     }
+
+    localStreamRef.current = stream;
+    setInCall(true);
+    inCallRef.current = true;
+    setMicOn(true);
+    setCamOn(true);
+    setCallStatus("connecting");
+    attachAllMedia();
+    broadcast("call-ready", {});
+    if (currentPerson === "vinay") {
+      void sendOffer();
+    }
+    return true;
   }, [attachAllMedia, broadcast, currentPerson, dict.watchParty.callError, sendOffer]);
 
   const startScreenShare = useCallback(async () => {

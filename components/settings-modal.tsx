@@ -1,10 +1,12 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { Eye, EyeOff, Loader2, ShieldCheck } from "lucide-react";
+import { Eye, EyeOff, Loader2, ShieldCheck, Video } from "lucide-react";
 import { toast } from "sonner";
 import { useLanguage } from "@/lib/i18n/context";
 import { changePasswordAction } from "@/lib/actions/auth";
+import { AvCheckPanel } from "@/components/av-check-panel";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -37,6 +39,7 @@ export function SettingsModal({
   currentPerson: "vinay" | "ririn";
 }) {
   const { dict } = useLanguage();
+  const [settingsTab, setSettingsTab] = useState<"av" | "security">("av");
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -111,7 +114,7 @@ export function SettingsModal({
         onOpenChange(next);
       }}
     >
-      <DialogContent className="max-w-md">
+      <DialogContent className="max-h-[90dvh] max-w-md overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{dict.settings.title}</DialogTitle>
           <DialogDescription>{dict.settings.subtitle}</DialogDescription>
@@ -127,6 +130,39 @@ export function SettingsModal({
           </span>
         </div>
 
+        {/* Settings Tabs: Video & Voice Check vs Security */}
+        <div className="grid grid-cols-2 gap-1.5 rounded-full border border-border bg-paper-cream p-1">
+          <button
+            type="button"
+            onClick={() => setSettingsTab("av")}
+            className={cn(
+              "inline-flex min-h-[34px] items-center justify-center gap-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer",
+              settingsTab === "av"
+                ? "bg-espresso text-ivory shadow-sm"
+                : "text-muted-foreground hover:text-foreground"
+            )}
+          >
+            <Video className="h-3.5 w-3.5" />
+            {dict.settings.tabAv}
+          </button>
+          <button
+            type="button"
+            onClick={() => setSettingsTab("security")}
+            className={cn(
+              "inline-flex min-h-[34px] items-center justify-center gap-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer",
+              settingsTab === "security"
+                ? "bg-espresso text-ivory shadow-sm"
+                : "text-muted-foreground hover:text-foreground"
+            )}
+          >
+            <ShieldCheck className="h-3.5 w-3.5" />
+            {dict.settings.tabSecurity}
+          </button>
+        </div>
+
+        {settingsTab === "av" && open ? (
+          <AvCheckPanel />
+        ) : (
         <form onSubmit={handleSubmit} className="space-y-3.5">
           <div className="flex items-center justify-between">
             <h3 className="font-serif text-base font-semibold text-foreground">
@@ -219,6 +255,7 @@ export function SettingsModal({
             </Button>
           </DialogFooter>
         </form>
+        )}
       </DialogContent>
     </Dialog>
   );
