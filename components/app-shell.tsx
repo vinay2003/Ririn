@@ -123,7 +123,7 @@ export function AppShell({
 
   const worldNav = [
     { href: "/booth", label: dict.nav.booth, icon: Camera, badge: "CAM" },
-    { href: "/play", label: dict.nav.play, icon: Gamepad2, badge: "18+" },
+    { href: "/play", label: dict.nav.play, icon: Gamepad2, badge: "24+" },
     { href: "/japan", label: dict.nav.japan, icon: Plane, badge: "🇯🇵" },
     { href: "/journey", label: dict.nav.journey, icon: BookOpenText, badge: "🔔" },
     { href: "/location", label: dict.nav.location, icon: MapPin, badge: "GPS" },

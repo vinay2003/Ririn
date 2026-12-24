@@ -22,11 +22,12 @@
 - [ ] Optional: Install `@playwright/test` in Phase 9 for dual-browser E2E tests.
 
 ## Phase 2: Gaming Hub UI/UX & 15-Screen Navigation
-- [ ] Upgrade `/play` into Gaming Hub Home (Daily Hero, Resume Room, Quick Play, Partner Online).
-- [ ] Build `/play/explore` (Search + Category / Mode / Duration filters).
-- [ ] Build `/play/categories/[slug]`.
-- [ ] Design 24 crisp lightweight SVG/gradient game cover cards.
-- [ ] Simplify Sidebar entry (`Play & Games 🎮`).
+- [x] Upgrade `/play` into Gaming Hub Home (Live Partner Presence, Real Match Stats, Category Shelves, Featured Wave 1, Progress Bar).
+- [x] Build `/play/explore` (Search + Category / Mode / Status / Sort filters).
+- [x] Build `/play/categories/[slug]`.
+- [x] Move live Truth or Dare Dish cleanly to `/play/truth-or-dare` with Hub back link.
+- [x] Design 26 crisp gradient cover cards + Game Preview & Rules Dialog (zero dead buttons!).
+- [x] Update Sidebar badge (`24+`).
 
 ## Phase 3: Reusable Game Engine & Database Core
 - [ ] Author & apply `0017_gaming_platform_core.sql` (13 additive gaming tables + Couple #1 backfill + RLS + FK indexes).

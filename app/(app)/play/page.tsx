@@ -1,36 +1,37 @@
 import { createClient } from "@/lib/supabase/server";
-import type { GameHistoryRow, GamePromptRow } from "@/lib/types";
-import { TruthOrDareView } from "@/components/game/truth-or-dare-view";
+import { GamingHubView } from "@/components/game/hub/gaming-hub-view";
 
-export default async function PlayPage() {
+export default async function PlayHubPage() {
   const supabase = await createClient();
-  let customPrompts: GamePromptRow[] = [];
-  let history: GameHistoryRow[] = [];
+  let totalCompleted = 0;
+  let vinayCompleted = 0;
+  let ririnCompleted = 0;
 
   try {
-    const [{ data: prompts }, { data: rounds }] = await Promise.all([
-      supabase
-        .from("game_prompts")
-        .select("id, kind, level, text_id, text_en, author_key, created_at")
-        .order("created_at", { ascending: false }),
+    const [{ count: vCount }, { count: rCount }] = await Promise.all([
       supabase
         .from("game_history")
-        .select("id, kind, level, prompt_text, player_key, outcome, note, created_at")
-        .order("created_at", { ascending: false })
-        .limit(30),
+        .select("id", { count: "exact", head: true })
+        .eq("outcome", "done")
+        .eq("player_key", "vinay"),
+      supabase
+        .from("game_history")
+        .select("id", { count: "exact", head: true })
+        .eq("outcome", "done")
+        .eq("player_key", "ririn"),
     ]);
-
-    customPrompts = (prompts ?? []) as GamePromptRow[];
-    history = (rounds ?? []) as GameHistoryRow[];
+    vinayCompleted = vCount ?? 0;
+    ririnCompleted = rCount ?? 0;
+    totalCompleted = vinayCompleted + ririnCompleted;
   } catch {
-    customPrompts = [];
-    history = [];
+    totalCompleted = 0;
+    vinayCompleted = 0;
+    ririnCompleted = 0;
   }
 
   return (
-    <TruthOrDareView
-      initialCustomPrompts={customPrompts}
-      initialHistory={history}
+    <GamingHubView
+      stats={{ totalCompleted, vinayCompleted, ririnCompleted }}
     />
   );
 }
