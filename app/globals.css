@@ -34,6 +34,16 @@
   --ruled-line: rgba(132, 110, 88, 0.11);
   --polaroid-bg: #fffdf9;
   --polaroid-border: #eadfce;
+  --ink-fixed: #2c2420;
+  --cream-fixed: #faf6f0;
+  --surface-elevated: rgba(252, 249, 244, 0.86);
+  --category-romantic: #c26d7a;
+  --category-fun: #c88f2e;
+  --category-competitive: #635699;
+  --category-date: #4d7d60;
+  --status-online: #10b981;
+  --status-waiting: #d97706;
+  --status-locked: #e11d48;
   --radius: 0.875rem;
 }
 
@@ -67,6 +77,16 @@
   --ruled-line: rgba(244, 235, 222, 0.08);
   --polaroid-bg: #352b25;
   --polaroid-border: #4b3d34;
+  --ink-fixed: #2c2420;
+  --cream-fixed: #faf6f0;
+  --surface-elevated: rgba(42, 34, 29, 0.84);
+  --category-romantic: #df8e9a;
+  --category-fun: #dfaa4e;
+  --category-competitive: #9d8fd9;
+  --category-date: #7eb894;
+  --status-online: #34d399;
+  --status-waiting: #fbbf24;
+  --status-locked: #fb7185;
 }
 
 /* Accent Theme Palettes */
@@ -192,6 +212,15 @@
   --color-blush: var(--accent);
   --color-espresso: var(--foreground);
   --color-amber-gold: var(--primary);
+  --color-ink-fixed: var(--ink-fixed);
+  --color-cream-fixed: var(--cream-fixed);
+  --color-cat-romantic: var(--category-romantic);
+  --color-cat-fun: var(--category-fun);
+  --color-cat-competitive: var(--category-competitive);
+  --color-cat-date: var(--category-date);
+  --color-status-online: var(--status-online);
+  --color-status-waiting: var(--status-waiting);
+  --color-status-locked: var(--status-locked);
   --font-sans: var(--font-plus-jakarta-sans), ui-sans-serif, system-ui, sans-serif;
   --font-serif: var(--font-playfair-display), ui-serif, Georgia, serif;
   --font-hand: var(--font-caveat), "Playfair Display", Georgia, cursive;

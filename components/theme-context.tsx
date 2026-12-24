@@ -7,6 +7,7 @@ import React, {
   useEffect,
   useState,
 } from "react";
+import { MotionConfig } from "framer-motion";
 
 export type ThemeMode = "light" | "dark";
 export type BuiltinThemeId = "amber" | "rose" | "sakura" | "sage" | "lavender";
@@ -272,7 +273,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
         deleteCustomTheme,
       }}
     >
-      {children}
+      <MotionConfig reducedMotion="user">{children}</MotionConfig>
     </ThemeContext.Provider>
   );
 }
