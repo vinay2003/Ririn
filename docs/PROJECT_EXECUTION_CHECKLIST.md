@@ -37,14 +37,14 @@
 - [ ] Run `0017_gaming_platform_core.sql` in Supabase SQL Editor (manual alongside `0016`).
 
 ## Phase 4: First 8 Games (Wave 1)
-- [ ] 1. Truth or Dare (migrated onto `GameFrame` + Consent/Strict mode toggle)
-- [ ] 2. Would You Rather?
-- [ ] 3. Spin the Love Wheel
-- [ ] 4. This or That
-- [ ] 5. Who Is More Likely To?
-- [ ] 6. Never Have I Ever
-- [ ] 7. Love Quiz
-- [ ] 8. Memory Match (Icons + Our Gallery Photos!)
+- [x] 1. Truth or Dare (`/play/truth-or-dare`)
+- [x] 2. Would You Rather? (`/play/would-you-rather`)
+- [x] 3. Spin the Love Wheel (`/play/spin-love-wheel`)
+- [x] 4. This or That (`/play/this-or-that`)
+- [x] 5. Who Is More Likely To? (`/play/most-likely-to`)
+- [x] 6. Never Have I Ever (`/play/never-have-i-ever`)
+- [x] 7. Love Quiz (`/play/love-quiz`)
+- [x] 8. Memory Match (`/play/memory-match` — Icons + real Gallery Photos!)
 
 ## Phase 5: Remaining 16+ Games (Wave 2)
 - [ ] 9. Complete My Sentence
