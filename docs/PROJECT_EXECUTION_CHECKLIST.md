@@ -30,10 +30,11 @@
 - [x] Update Sidebar badge (`24+`).
 
 ## Phase 3: Reusable Game Engine & Database Core
-- [ ] Author & apply `0017_gaming_platform_core.sql` (13 additive gaming tables + Couple #1 backfill + RLS + FK indexes).
-- [ ] Build `components/game/engine/` (`game-registry`, `game-frame`, `use-game-room`, `room-lobby`, `turn-indicator`, `countdown-timer`, `game-results-modal`, `game-sound`, `types`).
-- [ ] Build `lib/actions/rooms.ts` & `lib/actions/sessions.ts` with server-side validation & optimistic `state_version` locking.
-- [ ] Verify anon RLS + cross-couple isolation + blind `game_session_secrets` protection.
+- [x] Author `0017_gaming_platform_core.sql` (13 additive gaming tables + Couple #1 backfill + RLS + FK indexes).
+- [x] Build `components/game/engine/` (`GameFrame`, `useGameRoom`, `RoomLobby`, `TurnIndicator`, `CountdownTimer`, `GameResultsModal`, `game-sound`, `types`).
+- [x] Build `lib/game-rules/room-code.ts` & `lib/actions/rooms.ts` with Zod + rate-limited room joins.
+- [x] Add `tests/game-engine.test.ts` unit tests.
+- [ ] Run `0017_gaming_platform_core.sql` in Supabase SQL Editor (manual alongside `0016`).
 
 ## Phase 4: First 8 Games (Wave 1)
 - [ ] 1. Truth or Dare (migrated onto `GameFrame` + Consent/Strict mode toggle)

@@ -1104,6 +1104,96 @@ export interface Database {
         };
         Relationships: [];
       };
+      couples: {
+        Row: {
+          id: string;
+          name: string;
+          anniversary_date: string | null;
+          invite_code: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          name: string;
+          anniversary_date?: string | null;
+          invite_code?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          name?: string;
+          anniversary_date?: string | null;
+          invite_code?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      couple_members: {
+        Row: {
+          couple_id: string;
+          user_id: string;
+          display_name: string;
+          role: "partner_a" | "partner_b";
+          avatar_url: string | null;
+          joined_at: string;
+        };
+        Insert: {
+          couple_id: string;
+          user_id: string;
+          display_name: string;
+          role: "partner_a" | "partner_b";
+          avatar_url?: string | null;
+          joined_at?: string;
+        };
+        Update: {
+          couple_id?: string;
+          user_id?: string;
+          display_name?: string;
+          role?: "partner_a" | "partner_b";
+          avatar_url?: string | null;
+          joined_at?: string;
+        };
+        Relationships: [];
+      };
+      game_rooms: {
+        Row: {
+          id: string;
+          code: string;
+          couple_id: string;
+          game_slug: string;
+          host_user_id: string;
+          mode: "online" | "local" | "solo";
+          status: "lobby" | "active" | "finished" | "expired";
+          settings_json: Json;
+          expires_at: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          code: string;
+          couple_id: string;
+          game_slug: string;
+          host_user_id: string;
+          mode?: "online" | "local" | "solo";
+          status?: "lobby" | "active" | "finished" | "expired";
+          settings_json?: Json;
+          expires_at?: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          code?: string;
+          couple_id?: string;
+          game_slug?: string;
+          host_user_id?: string;
+          mode?: "online" | "local" | "solo";
+          status?: "lobby" | "active" | "finished" | "expired";
+          settings_json?: Json;
+          expires_at?: string;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       partner_preferences: {
         Row: {
           person_key: "vinay" | "ririn";
