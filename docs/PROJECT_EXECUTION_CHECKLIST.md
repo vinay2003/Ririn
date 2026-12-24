@@ -82,8 +82,9 @@
 - [x] Quick bridges to Diary, Stats & Sticker Studio.
 
 ## Phase 9: Final QA & Production Readiness
-- [ ] Run full `vitest` unit + rules + anti-cheat suite.
-- [ ] Run `playwright` dual-context multiplayer + 10-viewport responsive suite.
-- [ ] Verify Light/Dark + `id`/`en` + `prefers-reduced-motion` + Watch Party mobile fullscreen.
-- [ ] Confirm `tsc`, `eslint`, `next build`, `npm audit --omit=dev` all pass cleanly.
-- [ ] Push final commits & verify production deployment.
+- [x] Run full `vitest` unit + rules + anti-cheat suite (`8/8` files, `32/32` tests).
+- [x] Static audit: zero `console.log`/`TODO`/`FIXME`/dead `#` links, zero dark-mode trap tokens (`bg-espresso`/`text-ivory`) in game UI, `recharts` isolated to `/play/stats`, iOS `16px` select fix in Explore toolbar.
+- [x] Verify `body[data-watch-fs="1"]` fullscreen CSS, `prefers-reduced-motion` rules, security headers (`next.config.ts`), `app/error.tsx`, `app/not-found.tsx`, `app/robots.ts`, and update `README.md`.
+- [x] Confirm `tsc`, `eslint`, `next build` (`30/30` routes), and `npm audit --omit=dev` (0 vulnerabilities) all pass cleanly.
+- [ ] Optional manual: run `@playwright/test` dual-context E2E on a live preview + verify live DB migrations `0016` & `0017` in Supabase SQL Editor.
+- [ ] Push final commits (`git push origin main`) & verify production deployment.

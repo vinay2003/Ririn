@@ -150,6 +150,9 @@ export async function logGameSessionSummaryAction(
 
   if (error) return { error: error.message };
   revalidatePath("/play");
+  revalidatePath("/play/stats");
+  revalidatePath("/play/profile");
+  revalidatePath("/play/achievements");
   return { ok: true };
 }
 

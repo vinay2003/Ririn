@@ -86,7 +86,7 @@ export function ExploreGamesView() {
                 value={sort}
                 onChange={(e) => setSort(e.target.value as "number" | "shortest")}
                 aria-label="Sort games"
-                className="min-h-[42px] rounded-full border border-input bg-paper px-3.5 text-xs font-semibold text-foreground"
+                className="min-h-[42px] rounded-full border border-input bg-paper px-3.5 text-[16px] font-semibold text-foreground sm:text-xs"
               >
                 <option value="number">{isId ? "Urutan Katalog" : "Catalog Order"}</option>
                 <option value="shortest">{isId ? "Tercepat Dulu" : "Shortest First"}</option>
