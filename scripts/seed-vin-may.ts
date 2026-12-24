@@ -4,7 +4,7 @@
  *
  * Usage (pass secrets temporarily in your shell — NEVER commit them!):
  *   SUPABASE_SERVICE_ROLE_KEY="your-service-role-key" \
- *   SEED_USER_PASSWORD="1/5/2007" \
+ *   SEED_USER_PASSWORD="01052007" \
  *   npx tsx scripts/seed-vin-may.ts
  */
 import fs from "node:fs";
