@@ -1,3 +1,5 @@
+import { safeRoundRect } from "@/lib/booth-utils";
+
 export type PurikuraPoseId =
   | "standing_together"
   | "heart_between_us"
@@ -323,7 +325,7 @@ export async function loadPurikuraPhoto(
   let objectUrl: string;
   if (typeof fileOrUrl === "string") {
     if (/^https?:\/\//i.test(fileOrUrl)) {
-      const res = await fetch(fileOrUrl);
+      const res = await fetch(fileOrUrl, { mode: "cors", cache: "no-store" });
       if (!res.ok) throw new Error("Could not load photo");
       const blob = await res.blob();
       objectUrl = URL.createObjectURL(blob);
@@ -358,9 +360,7 @@ function roundedRectPath(
   h: number,
   r: number
 ) {
-  ctx.beginPath();
-  ctx.roundRect(x, y, w, h, r);
-  ctx.closePath();
+  safeRoundRect(ctx, x, y, w, h, r);
 }
 
 function drawSparkle(

@@ -30,7 +30,7 @@ export async function downloadSignedPhoto(
   filenameHint = "untuk-ririn-memory"
 ): Promise<boolean> {
   try {
-    const res = await fetch(url);
+    const res = await fetch(url, { mode: "cors", cache: "no-store" });
     if (!res.ok) return false;
     const blob = await res.blob();
     const ext = blob.type.includes("png")
@@ -47,10 +47,12 @@ export async function downloadSignedPhoto(
     const a = document.createElement("a");
     a.href = objectUrl;
     a.download = `${safeName || "untuk-ririn-memory"}.${ext}`;
+    a.rel = "noopener";
+    a.style.display = "none";
     document.body.appendChild(a);
     a.click();
-    a.remove();
-    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1500);
+    window.setTimeout(() => a.remove(), 250);
+    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 15_000);
     return true;
   } catch {
     return false;

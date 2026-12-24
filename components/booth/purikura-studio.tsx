@@ -38,7 +38,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { playBoothSound } from "@/lib/booth-utils";
+import {
+  canvasToBlob,
+  downloadBoothImage,
+  playBoothSound,
+} from "@/lib/booth-utils";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -136,17 +140,28 @@ export function PurikuraStudio({
     [config.backdrop]
   );
 
-  // Clean up blob URLs on unmount
+  const leftUrlRef = useRef<string | null>(null);
+  const rightUrlRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    leftUrlRef.current = leftPhoto?.objectUrl ?? null;
+  }, [leftPhoto?.objectUrl]);
+
+  useEffect(() => {
+    rightUrlRef.current = rightPhoto?.objectUrl ?? null;
+  }, [rightPhoto?.objectUrl]);
+
+  // Clean up latest blob URLs on unmount
   useEffect(() => {
     return () => {
-      if (leftPhoto?.objectUrl?.startsWith("blob:")) {
-        URL.revokeObjectURL(leftPhoto.objectUrl);
+      if (leftUrlRef.current?.startsWith("blob:")) {
+        URL.revokeObjectURL(leftUrlRef.current);
       }
-      if (rightPhoto?.objectUrl?.startsWith("blob:")) {
-        URL.revokeObjectURL(rightPhoto.objectUrl);
+      if (rightUrlRef.current?.startsWith("blob:")) {
+        URL.revokeObjectURL(rightUrlRef.current);
       }
     };
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);
 
   // Real-time WYSIWYG preview rendered with the exact same Canvas engine used for export
   useEffect(() => {
@@ -201,13 +216,11 @@ export function PurikuraStudio({
         config,
         previewScale: 1,
       });
-      const dataUrl = hiRes.toDataURL("image/png");
-      const link = document.createElement("a");
-      link.href = dataUrl;
-      link.download = `purikura-${config.leftName}-${config.rightName}-${config.format}.png`
-        .toLowerCase()
-        .replace(/[^a-z0-9_.-]+/g, "-");
-      link.click();
+      await downloadBoothImage(
+        hiRes,
+        `purikura-${config.leftName}-${config.rightName}-${config.format}`,
+        "png"
+      );
       toast.success("High-res PNG downloaded 🌸");
     } catch {
       toast.error("Could not export PNG. Try again with smaller images.");
@@ -231,10 +244,7 @@ export function PurikuraStudio({
         config,
         previewScale: 1,
       });
-      const blob = await new Promise<Blob | null>((resolve) =>
-        hiRes.toBlob(resolve, "image/png")
-      );
-      if (!blob) throw new Error("Export failed");
+      const blob = await canvasToBlob(hiRes, "image/png", 1);
 
       const tokenRes = await createPhotoUploadUrlsAction([{ ext: "png" }]);
       if (tokenRes.error || !tokenRes.data?.[0]) {

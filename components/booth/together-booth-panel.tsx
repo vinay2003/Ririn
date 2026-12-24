@@ -18,6 +18,8 @@ import {
   BOOTH_FILTERS,
   BOOTH_FRAMES,
   BOOTH_STAMPS,
+  dataUrlToBlob,
+  downloadBoothImage,
   getDefaultOwnersForSharedLayout,
   renderBoothCanvas,
 } from "@/lib/booth-utils";
@@ -245,7 +247,7 @@ export function TogetherBoothPanel({
     if (!activeSession || !stitchedUrl || isSavingFinal) return;
     setIsSavingFinal(true);
     try {
-      const resBlob = await fetch(stitchedUrl).then((r) => r.blob());
+      const resBlob = dataUrlToBlob(stitchedUrl);
       const tokenRes = await createPhotoUploadUrlsAction([{ ext: "jpg" }]);
       if (tokenRes.error || !tokenRes.data?.[0]) {
         toast.error(tokenRes.error ?? dict.common.errorGeneric);
@@ -657,10 +659,13 @@ export function TogetherBoothPanel({
                     disabled={!stitchedUrl}
                     onClick={() => {
                       if (!stitchedUrl) return;
-                      const a = document.createElement("a");
-                      a.href = stitchedUrl;
-                      a.download = `vinay-ririn-together-${Date.now()}.jpg`;
-                      a.click();
+                      void downloadBoothImage(
+                        stitchedUrl,
+                        `vinay-ririn-together-${Date.now()}`,
+                        "jpg"
+                      )
+                        .then(() => toast.success("Together booth photo downloaded 💛"))
+                        .catch(() => toast.error(dict.common.errorGeneric));
                     }}
                     className="min-h-[42px]"
                   >

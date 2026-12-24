@@ -111,6 +111,171 @@ export function getDefaultOwnersForSharedLayout(
   return [starter, other, starter, other];
 }
 
+/**
+ * Draws a rounded rectangle path with graceful fallback for older Safari/WebView
+ * where CanvasRenderingContext2D.roundRect may be unavailable.
+ */
+export function safeRoundRect(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number
+) {
+  const radius = Math.max(0, Math.min(r, w / 2, h / 2));
+  ctx.beginPath();
+  if (typeof ctx.roundRect === "function") {
+    ctx.roundRect(x, y, w, h, radius);
+  } else {
+    ctx.moveTo(x + radius, y);
+    ctx.lineTo(x + w - radius, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
+    ctx.lineTo(x + w, y + h - radius);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
+    ctx.lineTo(x + radius, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - radius);
+    ctx.lineTo(x, y + radius);
+    ctx.quadraticCurveTo(x, y, x + radius, y);
+  }
+  ctx.closePath();
+}
+
+/**
+ * Decodes a data: URL purely in JS without calling fetch("data:..."),
+ * so it never gets blocked by strict Content-Security-Policy connect-src rules.
+ */
+export function dataUrlToBlob(dataUrl: string): Blob {
+  const commaIdx = dataUrl.indexOf(",");
+  if (commaIdx === -1) throw new Error("Invalid data URL");
+  const header = dataUrl.slice(0, commaIdx);
+  const body = dataUrl.slice(commaIdx + 1);
+  const mimeMatch = header.match(/^data:([^;,]+)/i);
+  const mimeType = mimeMatch?.[1] || "application/octet-stream";
+
+  if (/;base64/i.test(header)) {
+    const binary = atob(body);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    return new Blob([bytes], { type: mimeType });
+  }
+
+  return new Blob([decodeURIComponent(body)], { type: mimeType });
+}
+
+/**
+ * Converts a canvas to a Blob directly (avoiding multi-MB base64 data URLs on mobile),
+ * falling back to toDataURL -> dataUrlToBlob if toBlob returns null.
+ */
+export function canvasToBlob(
+  canvas: HTMLCanvasElement,
+  mimeType: "image/png" | "image/jpeg" = "image/png",
+  quality = 0.92
+): Promise<Blob> {
+  return new Promise((resolve, reject) => {
+    if (typeof canvas.toBlob === "function") {
+      canvas.toBlob(
+        (blob) => {
+          if (blob) {
+            resolve(blob);
+            return;
+          }
+          try {
+            resolve(dataUrlToBlob(canvas.toDataURL(mimeType, quality)));
+          } catch (err) {
+            reject(err);
+          }
+        },
+        mimeType,
+        quality
+      );
+      return;
+    }
+
+    try {
+      resolve(dataUrlToBlob(canvas.toDataURL(mimeType, quality)));
+    } catch (err) {
+      reject(err);
+    }
+  });
+}
+
+export function sanitizeDownloadFilename(
+  baseName: string,
+  ext: "png" | "jpg" | "webp" = "png"
+): string {
+  const cleaned = baseName
+    .toLowerCase()
+    .replace(/\.(png|jpe?g|webp)$/i, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 64);
+  return `${cleaned || "untuk-ririn-booth"}.${ext}`;
+}
+
+export function triggerBlobDownload(blob: Blob, filename: string): void {
+  const objectUrl = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = objectUrl;
+  link.download = filename;
+  link.rel = "noopener";
+  link.style.display = "none";
+  document.body.appendChild(link);
+  link.click();
+  window.setTimeout(() => {
+    link.remove();
+  }, 250);
+  // Give mobile Safari & Chrome download managers generous time to read the Blob URL.
+  window.setTimeout(() => {
+    URL.revokeObjectURL(objectUrl);
+  }, 15_000);
+}
+
+/**
+ * Unified, CSP-safe, mobile-friendly download helper for all Photo Booth modes.
+ * Always converts canvases and data URLs into real Blob object URLs before clicking <a download>.
+ */
+export async function downloadBoothImage(
+  source: HTMLCanvasElement | Blob | string,
+  filenameBase: string,
+  ext: "png" | "jpg" = "png"
+): Promise<boolean> {
+  const mimeType = ext === "jpg" ? "image/jpeg" : "image/png";
+  let blob: Blob;
+
+  if (source instanceof Blob) {
+    blob = source;
+  } else if (typeof source === "string") {
+    if (source.startsWith("data:")) {
+      blob = dataUrlToBlob(source);
+    } else if (/^https?:\/\//i.test(source)) {
+      const res = await fetch(source, { mode: "cors", cache: "no-store" });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      blob = await res.blob();
+    } else {
+      const res = await fetch(source);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      blob = await res.blob();
+    }
+  } else {
+    blob = await canvasToBlob(source, mimeType, ext === "jpg" ? 0.92 : 1);
+  }
+
+  const resolvedExt: "png" | "jpg" | "webp" = blob.type.includes("png")
+    ? "png"
+    : blob.type.includes("webp")
+    ? "webp"
+    : blob.type.includes("jpeg") || blob.type.includes("jpg")
+    ? "jpg"
+    : ext;
+
+  const filename = sanitizeDownloadFilename(filenameBase, resolvedExt);
+  triggerBlobDownload(blob, filename);
+  return true;
+}
+
 function drawCoverImage(
   ctx: CanvasRenderingContext2D,
   source: CanvasImageSource,
@@ -138,8 +303,7 @@ function drawCoverImage(
   }
 
   ctx.save();
-  ctx.beginPath();
-  ctx.roundRect(dx, dy, dw, dh, radius);
+  safeRoundRect(ctx, dx, dy, dw, dh, radius);
   ctx.clip();
   ctx.drawImage(source, sx, sy, sw, sh, dx, dy, dw, dh);
   ctx.restore();
@@ -147,7 +311,7 @@ function drawCoverImage(
 
 /**
  * Loads both data URLs and remote signed URLs safely without tainting the HTML5 Canvas
- * (fetches remote HTTPS images into a local Blob URL first so iOS Safari never blocks export).
+ * (fetches remote HTTPS images with CORS + no-store so cached non-CORS <img> responses never block export).
  */
 async function loadSafeImage(
   src: string
@@ -156,7 +320,7 @@ async function loadSafeImage(
   let cleanup: (() => void) | undefined;
 
   if (/^https?:\/\//i.test(src)) {
-    const res = await fetch(src);
+    const res = await fetch(src, { mode: "cors", cache: "no-store" });
     if (!res.ok) throw new Error("Failed to fetch photo for stitching");
     const blob = await res.blob();
     targetUrl = URL.createObjectURL(blob);

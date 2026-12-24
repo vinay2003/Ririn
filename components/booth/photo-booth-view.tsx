@@ -25,6 +25,8 @@ import {
   BOOTH_FILTERS,
   BOOTH_FRAMES,
   BOOTH_STAMPS,
+  dataUrlToBlob,
+  downloadBoothImage,
   getSlotCountForLayout,
   playBoothSound,
   renderBoothCanvas,
@@ -243,19 +245,25 @@ export function PhotoBoothView({
 
   const visibleStripUrl = framesData.length > 0 ? stripDataUrl : null;
 
-  const handleDownload = () => {
+  const handleDownload = async () => {
     if (!visibleStripUrl) return;
-    const link = document.createElement("a");
-    link.href = visibleStripUrl;
-    link.download = `untuk-ririn-booth-${Date.now()}.jpg`;
-    link.click();
+    try {
+      await downloadBoothImage(
+        visibleStripUrl,
+        `untuk-ririn-booth-${Date.now()}`,
+        "jpg"
+      );
+      toast.success("Photo booth image downloaded 💛");
+    } catch {
+      toast.error(dict.common.errorGeneric);
+    }
   };
 
   const handleSaveToGallery = async () => {
     if (!visibleStripUrl || isSaving) return;
     setIsSaving(true);
     try {
-      const resBlob = await fetch(visibleStripUrl).then((r) => r.blob());
+      const resBlob = dataUrlToBlob(visibleStripUrl);
       const tokenRes = await createPhotoUploadUrlsAction([{ ext: "jpg" }]);
       if (tokenRes.error || !tokenRes.data?.[0]) {
         toast.error(tokenRes.error ?? dict.common.errorGeneric);
@@ -749,7 +757,7 @@ export function PhotoBoothView({
                     <Button
                       type="button"
                       variant="outline"
-                      onClick={handleDownload}
+                      onClick={() => void handleDownload()}
                       className="min-h-[42px]"
                     >
                       <Download className="h-4 w-4" />

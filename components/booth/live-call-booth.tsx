@@ -27,7 +27,11 @@ import {
   type PurikuraBackdropId,
   type PurikuraFilterId,
 } from "@/lib/purikura-engine";
-import { playBoothSound } from "@/lib/booth-utils";
+import {
+  dataUrlToBlob,
+  downloadBoothImage,
+  playBoothSound,
+} from "@/lib/booth-utils";
 import {
   createPhotoUploadUrlsAction,
   savePhotoRecordsAction,
@@ -682,7 +686,7 @@ export function LiveCallBooth({ soundEnabled }: { soundEnabled: boolean }) {
     if (!capturedUrl || isSaving) return;
     setIsSaving(true);
     try {
-      const blob = await fetch(capturedUrl).then((r) => r.blob());
+      const blob = dataUrlToBlob(capturedUrl);
       const tokenRes = await createPhotoUploadUrlsAction([{ ext: "png" }]);
       if (tokenRes.error || !tokenRes.data?.[0]) {
         toast.error(tokenRes.error ?? "Upload error");
@@ -1031,10 +1035,13 @@ export function LiveCallBooth({ soundEnabled }: { soundEnabled: boolean }) {
               type="button"
               variant="outline"
               onClick={() => {
-                const a = document.createElement("a");
-                a.href = capturedUrl;
-                a.download = `vinay-ririn-live-booth-${Date.now()}.png`;
-                a.click();
+                void downloadBoothImage(
+                  capturedUrl,
+                  `vinay-ririn-live-booth-${Date.now()}`,
+                  "png"
+                )
+                  .then(() => toast.success("Live booth PNG downloaded 💛"))
+                  .catch(() => toast.error("Could not download PNG."));
               }}
               className="min-h-[42px]"
             >
