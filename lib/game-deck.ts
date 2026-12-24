@@ -739,4 +739,4 @@ export const BUILTIN_GAME_DECK: BuiltinGameCard[] = [
     textId: "Tulis 1 ‘voucher’ di chat: ‘Suamiku boleh minta aku full naked 30 detik kapan saja’ dan kirim.",
     textEn: "Write one voucher in chat: ‘My husband can ask me to go fully naked for 30 seconds anytime’ and send it.",
   },
-];
+]
