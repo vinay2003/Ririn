@@ -30,6 +30,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { useLanguage } from "@/lib/i18n/context";
+import { useCoupleProfile } from "@/components/avatar-context";
 import {
   MOOD_OPTIONS,
   type ComfortKey,
@@ -88,6 +89,7 @@ export function DiaryBook({
   const router = useRouter();
   const { lang, dict } = useLanguage();
   const prefersReduced = useReducedMotion();
+  const coupleProfile = useCoupleProfile();
 
   const stageRef = useRef<HTMLDivElement>(null);
   const bookElRef = useRef<HTMLDivElement>(null);
@@ -553,7 +555,7 @@ export function DiaryBook({
                   “{dict.letter.signatureLine}”
                 </blockquote>
                 <p className="mt-4 font-hand text-2xl text-espresso">
-                  — Suamimu, Vinay 💛
+                  {dict.footer.signoff} 💛
                 </p>
               </div>
               {pageNumFooter(1)}
@@ -924,9 +926,9 @@ export function DiaryBook({
                         <div className="mt-0.5 flex items-center justify-between gap-1 px-0.5 text-[9.5px] text-muted-foreground">
                           <span className="truncate">
                             {photo.author_key === "ririn"
-                              ? "💛 Ririn"
+                              ? `💛 ${coupleProfile.wifeName}`
                               : photo.author_key === "vinay"
-                              ? "🤍 Vinay"
+                              ? `🤍 ${coupleProfile.husbandName}`
                               : ""}
                           </span>
                           <span className="shrink-0 tabular-nums">

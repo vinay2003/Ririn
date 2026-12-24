@@ -22,7 +22,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { useLanguage } from "@/lib/i18n/context";
-import { useAvatars } from "@/components/avatar-context";
+import { useAvatars, useCoupleProfile } from "@/components/avatar-context";
 import type { SharedLocationRow } from "@/lib/types";
 import {
   listSharedLocationsAction,
@@ -85,6 +85,7 @@ export function LocationView({
 }) {
   const { lang, dict } = useLanguage();
   const avatars = useAvatars();
+  const profile = useCoupleProfile();
   const [status, setStatus] = useState<TrackingStatus>("paused");
   const [isAcquiringGps, setIsAcquiringGps] = useState(false);
   const [coords, setCoords] = useState<CoordsState | null>(null);
@@ -458,9 +459,9 @@ export function LocationView({
 
   const selectedDisplayName =
     identity === "vinay"
-      ? "Vinay"
+      ? profile.husbandName
       : identity === "ririn"
-      ? "Ririn"
+      ? profile.wifeName
       : customName.trim() || "Guest";
   const selectedKey =
     identity === "custom"

@@ -4,9 +4,9 @@ import React, { useMemo } from "react";
 import Link from "next/link";
 import { BarChart3, CalendarCheck, Flame, Sparkles, Trophy } from "lucide-react";
 import { useLanguage } from "@/lib/i18n/context";
-import { useAvatars } from "@/components/avatar-context";
+import { useAvatars, useCoupleProfile } from "@/components/avatar-context";
 import { useStickers } from "@/components/sticker-context";
-import { COUPLE_CONFIG, getDaysTogetherInfo } from "@/lib/couple-config";
+import { getDaysTogetherInfo } from "@/lib/couple-config";
 import { computeStatsDashboard } from "@/lib/game-stats";
 import type { GameHistoryRow } from "@/lib/types";
 import { Badge } from "@/components/ui/badge";
@@ -19,10 +19,19 @@ export function CoupleProfileView({ rows }: { rows: GameHistoryRow[] }) {
   const { lang } = useLanguage();
   const isId = lang === "id";
   const avatars = useAvatars();
+  const profile = useCoupleProfile();
   const { stickers, openMaker } = useStickers();
 
   const stats = useMemo(() => computeStatsDashboard(rows, "all"), [rows]);
-  const daysInfo = useMemo(() => getDaysTogetherInfo(), []);
+  const daysInfo = useMemo(
+    () =>
+      getDaysTogetherInfo(
+        new Date(),
+        profile.anniversaryIso,
+        profile.displayDate
+      ),
+    [profile.anniversaryIso, profile.displayDate]
+  );
   const unlockedCount = stats.achievements.filter((a) => a.unlocked).length;
 
   return (
@@ -37,33 +46,34 @@ export function CoupleProfileView({ rows }: { rows: GameHistoryRow[] }) {
               /* eslint-disable-next-line @next/next/no-img-element */
               <img
                 src={avatars.vinay}
-                alt="Vinay"
+                alt={profile.husbandName}
                 className="h-20 w-20 rounded-full border-4 border-paper object-cover object-top shadow-md"
               />
             ) : (
               <span className="flex h-20 w-20 items-center justify-center rounded-full border-4 border-paper bg-card font-serif text-2xl font-bold shadow-md">
-                V
+                {profile.husbandName[0]}
               </span>
             )}
             {avatars.ririn ? (
               /* eslint-disable-next-line @next/next/no-img-element */
               <img
                 src={avatars.ririn}
-                alt="Ririn"
+                alt={profile.wifeName}
                 className="h-20 w-20 rounded-full border-4 border-amber-gold object-cover object-top shadow-md"
               />
             ) : (
               <span className="flex h-20 w-20 items-center justify-center rounded-full border-4 border-amber-gold bg-card font-serif text-2xl font-bold shadow-md">
-                R
+                {profile.wifeName[0]}
               </span>
             )}
           </div>
 
           <h1 className="mt-4 font-serif text-3xl font-bold text-foreground">
-            {COUPLE_CONFIG.husband} &amp; {COUPLE_CONFIG.wife} 💛
+            {profile.husbandName} &amp; {profile.wifeName}{" "}
+            {profile.hobbyEmoji ?? "💛"}
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            {isId ? daysInfo.labelId : daysInfo.labelEn} · {COUPLE_CONFIG.displayDate}
+            {isId ? daysInfo.labelId : daysInfo.labelEn} · {profile.displayDate}
           </p>
 
           <div className="mt-3 flex flex-wrap justify-center gap-2">

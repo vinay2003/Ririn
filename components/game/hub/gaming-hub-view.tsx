@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowRight, Compass, Gamepad2, Play, Sparkles, Wifi } from "lucide-react";
 import { useLanguage } from "@/lib/i18n/context";
 import { useCoupleOnline } from "@/components/game/engine/couple-online-context";
+import { useCoupleProfile } from "@/components/avatar-context";
 import {
   GAME_CATALOG,
   GAME_CATEGORIES,
@@ -28,6 +29,7 @@ export function GamingHubView({ stats }: { stats: RealGameStats }) {
   const { lang } = useLanguage();
   const isId = lang === "id";
   const { partnerName, partnerOnline } = useCoupleOnline();
+  const profile = useCoupleProfile();
   const [previewGame, setPreviewGame] = useState<GameCatalogItem | null>(null);
 
   const coreCount = 24;
@@ -123,7 +125,7 @@ export function GamingHubView({ stats }: { stats: RealGameStats }) {
                       {stats.vinayCompleted}
                     </p>
                     <p className="text-[10px] font-medium text-muted-foreground">
-                      🤍 Vinay
+                      🤍 {profile.husbandName}
                     </p>
                   </div>
                   <div className="rounded-2xl border border-border bg-paper/80 p-2.5">
@@ -131,7 +133,7 @@ export function GamingHubView({ stats }: { stats: RealGameStats }) {
                       {stats.ririnCompleted}
                     </p>
                     <p className="text-[10px] font-medium text-muted-foreground">
-                      💛 Ririn
+                      💛 {profile.wifeName}
                     </p>
                   </div>
                 </div>

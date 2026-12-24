@@ -108,8 +108,8 @@ export function GlobalSearchDialog({
           ) : visibleHits.length === 0 && !loading ? (
             <p className="px-3 py-8 text-center text-xs text-muted-foreground">
               {lang === "id"
-                ? "Belum ketemu — coba kata kunci lain ya, sayang."
-                : "Nothing found — try another word, sayang."}
+                ? "Belum ketemu — coba kata kunci lain."
+                : "Nothing found — try another word."}
             </p>
           ) : (
             <div className="space-y-1">

@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import { Heart, RotateCcw } from "lucide-react";
 import { useLanguage } from "@/lib/i18n/context";
-import { useCurrentPerson } from "@/components/avatar-context";
+import { useCoupleProfile, useCurrentPerson } from "@/components/avatar-context";
 import { NEVER_HAVE_I_EVER_PROMPTS } from "@/lib/game-data/wave1-packs";
 import { logGameSessionSummaryAction } from "@/lib/actions/rooms";
 import {
@@ -22,7 +22,9 @@ export function NeverHaveIEverGame() {
   const { lang } = useLanguage();
   const isId = lang === "id";
   const currentPerson = useCurrentPerson();
-  const partnerName = currentPerson === "vinay" ? "Ririn" : "Vinay";
+  const profile = useCoupleProfile();
+  const partnerName =
+    currentPerson === "vinay" ? profile.wifeName : profile.husbandName;
 
   const [soundEnabled, setSoundEnabled] = useState(readSoundPref);
   const [index, setIndex] = useState(0);
@@ -63,7 +65,7 @@ export function NeverHaveIEverGame() {
       void logGameSessionSummaryAction({
         gameSlug: "never-have-i-ever",
         winnerKey: winnerKey === "draw" ? undefined : winnerKey,
-        summary: `Final hearts: Vinay ${vNext} - Ririn ${rNext}`,
+        summary: `Final hearts: ${profile.husbandName} ${vNext} - ${profile.wifeName} ${rNext}`,
       });
       return;
     }
@@ -115,8 +117,8 @@ export function NeverHaveIEverGame() {
         <div className="grid grid-cols-2 gap-3">
           {(
             [
-              { label: "🤍 Vinay", hearts: vinayHearts },
-              { label: "💛 Ririn", hearts: ririnHearts },
+              { label: `🤍 ${profile.husbandName}`, hearts: vinayHearts },
+              { label: `💛 ${profile.wifeName}`, hearts: ririnHearts },
             ] as const
           ).map((p) => (
             <div
@@ -155,8 +157,8 @@ export function NeverHaveIEverGame() {
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {(
             [
-              { label: "🤍 Vinay", val: vinayAns, set: setVinayAns },
-              { label: "💛 Ririn", val: ririnAns, set: setRirinAns },
+              { label: `🤍 ${profile.husbandName}`, val: vinayAns, set: setVinayAns },
+              { label: `💛 ${profile.wifeName}`, val: ririnAns, set: setRirinAns },
             ] as const
           ).map((p) => (
             <div

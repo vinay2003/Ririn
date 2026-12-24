@@ -20,6 +20,7 @@ import {
 } from "recharts";
 import { BarChart3, Flame, Play, Sparkles, Trophy } from "lucide-react";
 import { useLanguage } from "@/lib/i18n/context";
+import { useCoupleProfile } from "@/components/avatar-context";
 import { computeStatsDashboard } from "@/lib/game-stats";
 import type { GameHistoryRow } from "@/lib/types";
 import { formatRelativeAge } from "@/lib/geo";
@@ -42,6 +43,7 @@ const RANGES: Array<{ value: RangeOption; label: string }> = [
 export function StatsDashboardView({ rows }: { rows: GameHistoryRow[] }) {
   const { lang } = useLanguage();
   const isId = lang === "id";
+  const profile = useCoupleProfile();
   const [range, setRange] = useState<RangeOption>(30);
 
   const stats = useMemo(() => computeStatsDashboard(rows, range), [rows, range]);
@@ -285,7 +287,9 @@ export function StatsDashboardView({ rows }: { rows: GameHistoryRow[] }) {
 
               <Card className="p-4 sm:p-5">
                 <h2 className="mb-3 font-serif text-base font-bold text-foreground">
-                  {isId ? "Vinay vs Ririn" : "Player Comparison"}
+                  {isId
+                    ? `${profile.husbandName} vs ${profile.wifeName}`
+                    : `${profile.husbandName} vs ${profile.wifeName}`}
                 </h2>
                 <div className="h-[200px] w-full">
                   <ResponsiveContainer width="100%" height="100%">

@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { Check, Lock, RotateCcw, SkipForward, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { useLanguage } from "@/lib/i18n/context";
-import { useAvatars, useCurrentPerson } from "@/components/avatar-context";
+import { useAvatars, useCoupleProfile, useCurrentPerson } from "@/components/avatar-context";
 import {
   MOST_LIKELY_PROMPTS,
   THIS_OR_THAT_PROMPTS,
@@ -31,8 +31,10 @@ export function PairChoiceGame({ variant }: { variant: ChoiceGameKind }) {
   const isId = lang === "id";
   const currentPerson = useCurrentPerson();
   const avatars = useAvatars();
+  const profile = useCoupleProfile();
   const partnerKey = currentPerson === "vinay" ? "ririn" : "vinay";
-  const partnerName = partnerKey === "ririn" ? "Ririn" : "Vinay";
+  const partnerName =
+    partnerKey === "ririn" ? profile.wifeName : profile.husbandName;
 
   const isSpeed = variant === "this-or-that";
   const isLikely = variant === "most-likely-to";
@@ -65,8 +67,8 @@ export function PairChoiceGame({ variant }: { variant: ChoiceGameKind }) {
           emoji: "🤭",
           titleEn: "Who Is More Likely To?",
           titleId: "Siapa yang Paling Mungkin?",
-          rulesEn: "Secretly vote Vinay or Ririn on each funny prompt and reveal together!",
-          rulesId: "Pilih diam-diam Vinay atau Ririn di tiap kartu lalu buka bersamaan!",
+          rulesEn: `Secretly vote ${profile.husbandName} or ${profile.wifeName} on each funny prompt and reveal together!`,
+          rulesId: `Pilih diam-diam ${profile.husbandName} atau ${profile.wifeName} di tiap kartu lalu buka bersamaan!`,
         };
 
   const [playMode, setPlayMode] = useState<"online" | "local">("local");
@@ -209,13 +211,13 @@ export function PairChoiceGame({ variant }: { variant: ChoiceGameKind }) {
   };
 
   const optionALabel = isLikely
-    ? "🤍 Vinay"
+    ? `🤍 ${profile.husbandName}`
     : isId
     ? (currentPrompt as (typeof WOULD_YOU_RATHER_PROMPTS)[number]).aId
     : (currentPrompt as (typeof WOULD_YOU_RATHER_PROMPTS)[number]).aEn;
 
   const optionBLabel = isLikely
-    ? "💛 Ririn"
+    ? `💛 ${profile.wifeName}`
     : isId
     ? (currentPrompt as (typeof WOULD_YOU_RATHER_PROMPTS)[number]).bId
     : (currentPrompt as (typeof WOULD_YOU_RATHER_PROMPTS)[number]).bEn;
@@ -301,11 +303,11 @@ export function PairChoiceGame({ variant }: { variant: ChoiceGameKind }) {
               <Lock className="h-3 w-3 text-amber-gold" />
               {localTurn === "vinay"
                 ? isId
-                  ? "Giliran 🤍 Vinay (Ririn tutup mata!)"
-                  : "🤍 Vinay's turn (Ririn look away!)"
+                  ? `Giliran 🤍 ${profile.husbandName} (${profile.wifeName} tutup mata!)`
+                  : `🤍 ${profile.husbandName}'s turn (${profile.wifeName} look away!)`
                 : isId
-                ? "Giliran 💛 Ririn (Vinay tutup mata!)"
-                : "💛 Ririn's turn (Vinay look away!)"}
+                ? `Giliran 💛 ${profile.wifeName} (${profile.husbandName} tutup mata!)`
+                : `💛 ${profile.wifeName}'s turn (${profile.husbandName} look away!)`}
             </span>
           )}
           {playMode === "online" && myPick && !revealed && (
@@ -371,13 +373,13 @@ export function PairChoiceGame({ variant }: { variant: ChoiceGameKind }) {
                     {pickedByMe && (
                       <span className="inline-flex items-center gap-1 rounded-full bg-ink-fixed px-2.5 py-0.5 text-[10px] font-bold text-cream-fixed">
                         <Check className="h-3 w-3" />
-                        {playMode === "local" ? "Vinay" : isId ? "Kamu" : "You"}
+                        {playMode === "local" ? profile.husbandName : isId ? "Kamu" : "You"}
                       </span>
                     )}
                     {pickedByPartner && (
                       <span className="inline-flex items-center gap-1 rounded-full bg-amber-gold px-2.5 py-0.5 text-[10px] font-bold text-ink-fixed">
                         <Check className="h-3 w-3" />
-                        {playMode === "local" ? "Ririn" : partnerName}
+                        {playMode === "local" ? profile.wifeName : partnerName}
                       </span>
                     )}
                   </div>

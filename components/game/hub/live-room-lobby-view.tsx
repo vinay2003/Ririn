@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, Bell, Link2 } from "lucide-react";
 import { toast } from "sonner";
 import { useLanguage } from "@/lib/i18n/context";
-import { useAvatars, useCurrentPerson } from "@/components/avatar-context";
+import { useAvatars, useCoupleProfile, useCurrentPerson } from "@/components/avatar-context";
 import { GAME_CATALOG } from "@/lib/game-catalog";
 import { sendRoomInvitePushAction } from "@/lib/actions/rooms";
 import {
@@ -31,8 +31,10 @@ export function LiveRoomLobbyView({
   const isId = lang === "id";
   const currentPerson = useCurrentPerson();
   const avatars = useAvatars();
+  const profile = useCoupleProfile();
   const partnerKey = currentPerson === "vinay" ? "ririn" : "vinay";
-  const partnerName = partnerKey === "ririn" ? "Ririn" : "Vinay";
+  const partnerName =
+    partnerKey === "ririn" ? profile.wifeName : profile.husbandName;
 
   const gameMeta =
     GAME_CATALOG.find((g) => g.slug === gameSlug) ?? GAME_CATALOG[0];
@@ -60,7 +62,7 @@ export function LiveRoomLobbyView({
   const players: EnginePlayer[] = [
     {
       key: "vinay",
-      name: "Vinay",
+      name: profile.husbandName,
       avatar: avatars.vinay,
       online: currentPerson === "vinay" ? true : room.partnerOnline,
       ready: currentPerson === "vinay" ? myReady : partnerReady,
@@ -68,7 +70,7 @@ export function LiveRoomLobbyView({
     },
     {
       key: "ririn",
-      name: "Ririn",
+      name: profile.wifeName,
       avatar: avatars.ririn,
       online: currentPerson === "ririn" ? true : room.partnerOnline,
       ready: currentPerson === "ririn" ? myReady : partnerReady,

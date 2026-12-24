@@ -352,6 +352,14 @@ drop policy if exists "Couple members can view songs files" on storage.objects;
 drop policy if exists "Couple members can upload songs files" on storage.objects;
 drop policy if exists "Couple members can update songs files" on storage.objects;
 drop policy if exists "Couple members can delete songs files" on storage.objects;
+drop policy if exists "Couple storage select memories" on storage.objects;
+drop policy if exists "Couple storage insert memories" on storage.objects;
+drop policy if exists "Couple storage update memories" on storage.objects;
+drop policy if exists "Couple storage delete memories" on storage.objects;
+drop policy if exists "Couple storage select songs" on storage.objects;
+drop policy if exists "Couple storage insert songs" on storage.objects;
+drop policy if exists "Couple storage update songs" on storage.objects;
+drop policy if exists "Couple storage delete songs" on storage.objects;
 
 create policy "Couple storage select memories"
   on storage.objects for select to authenticated

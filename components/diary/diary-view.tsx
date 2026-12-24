@@ -43,6 +43,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { PhotoLightbox } from "@/components/gallery/photo-lightbox";
+import { useCoupleProfile } from "@/components/avatar-context";
 import { AuthorAvatarBadge } from "@/components/gallery/photo-reactions-bar";
 import { EntryEngagement } from "@/components/diary/entry-engagement";
 import { PhotoUploader } from "@/components/photo-uploader";
@@ -62,6 +63,7 @@ export function DiaryView({
 }) {
   const router = useRouter();
   const { lang, dict } = useLanguage();
+  const coupleProfile = useCoupleProfile();
   const [entries, setEntries] = useState<DiaryEntryWithPhotos[]>(initialEntries);
   const [search, setSearch] = useState("");
   const [moodFilter, setMoodFilter] = useState<string>("all");
@@ -165,7 +167,7 @@ export function DiaryView({
       } catch (err) {
         const msg =
           err instanceof Error && err.message === "FILE_TOO_LARGE"
-            ? "Max 10 MB per photo, sayang."
+            ? "Max 10 MB per photo."
             : dict.uploader.invalidFile;
         toast.error(msg);
       }
@@ -566,9 +568,9 @@ export function DiaryView({
                         <div className="mt-1 flex items-center justify-between gap-1 text-[10px] text-muted-foreground">
                           <span className="truncate">
                             {photo.author_key === "ririn"
-                              ? "💛 Ririn"
+                              ? `💛 ${coupleProfile.wifeName}`
                               : photo.author_key === "vinay"
-                              ? "🤍 Vinay"
+                              ? `🤍 ${coupleProfile.husbandName}`
                               : ""}
                           </span>
                           <span className="shrink-0 tabular-nums">

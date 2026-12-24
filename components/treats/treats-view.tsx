@@ -951,8 +951,8 @@ export function TreatsView({
                   { key: "all", label: dict.game.filterAll },
                   { key: "active", label: dict.treats.status.on_the_way },
                   { key: "done", label: dict.treats.status.delivered },
-                  { key: "to_ririn", label: "→ Ririn" },
-                  { key: "to_vinay", label: "→ Vinay" },
+                  { key: "to_ririn", label: `→ ${coupleProfile.wifeName}` },
+                  { key: "to_vinay", label: `→ ${coupleProfile.husbandName}` },
                 ] as const
               ).map((f) => (
                 <button
@@ -1398,8 +1398,8 @@ export function TreatsView({
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h2 className="font-serif text-xl font-bold text-foreground">
                       {person === "ririn"
-                        ? "💛 Ririn's Wishlist & Notes"
-                        : "🤍 Vinay's Wishlist & Notes"}
+                        ? `💛 ${coupleProfile.wifeName}'s Wishlist & Notes`
+                        : `🤍 ${coupleProfile.husbandName}'s Wishlist & Notes`}
                     </h2>
                     {draft.delivery_note && (
                       <Button

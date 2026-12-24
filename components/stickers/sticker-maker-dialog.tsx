@@ -346,7 +346,7 @@ export function StickerMakerDialog({
     if (!canvasRef.current) return;
     void downloadBoothImage(
       canvasRef.current,
-      stickerLabel.trim() || "untuk-ririn-sticker",
+      stickerLabel.trim() || "our-sticker",
       "png"
     )
       .then(() => toast.success(isId ? "Stiker PNG diunduh ✨" : "Sticker PNG downloaded ✨"))

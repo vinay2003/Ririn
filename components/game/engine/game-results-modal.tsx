@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { BookHeart, Compass, RotateCcw, Sparkles, Trophy } from "lucide-react";
 import { useLanguage } from "@/lib/i18n/context";
+import { useCoupleProfile } from "@/components/avatar-context";
 import type { GameResultSummary } from "./types";
 import { Button } from "@/components/ui/button";
 import {
@@ -27,6 +28,7 @@ export function GameResultsModal({
 }) {
   const { lang } = useLanguage();
   const isId = lang === "id";
+  const profile = useCoupleProfile();
 
   if (!result) return null;
 
@@ -41,11 +43,11 @@ export function GameResultsModal({
         : "It's a Draw! 🤝"
       : result.winnerKey === "ririn"
       ? isId
-        ? "Ririn Menang! 👑"
-        : "Ririn Wins! 👑"
+        ? `${profile.wifeName} Menang! 👑`
+        : `${profile.wifeName} Wins! 👑`
       : isId
-      ? "Vinay Menang! 👑"
-      : "Vinay Wins! 👑";
+      ? `${profile.husbandName} Menang! 👑`
+      : `${profile.husbandName} Wins! 👑`;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -63,13 +65,13 @@ export function GameResultsModal({
 
         <div className="grid grid-cols-2 gap-3 py-1">
           <div className="rounded-2xl border border-border bg-paper-cream/80 p-3.5">
-            <p className="text-xs font-semibold text-muted-foreground">🤍 Vinay</p>
+            <p className="text-xs font-semibold text-muted-foreground">🤍 {profile.husbandName}</p>
             <p className="mt-1 font-serif text-3xl font-bold text-foreground tabular-nums">
               {result.vinayScore}
             </p>
           </div>
           <div className="rounded-2xl border border-amber-gold/50 bg-amber-gold/12 p-3.5">
-            <p className="text-xs font-semibold text-muted-foreground">💛 Ririn</p>
+            <p className="text-xs font-semibold text-muted-foreground">💛 {profile.wifeName}</p>
             <p className="mt-1 font-serif text-3xl font-bold text-foreground tabular-nums">
               {result.ririnScore}
             </p>

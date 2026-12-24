@@ -162,6 +162,14 @@ export async function saveVoiceNoteAction(
   if (!user) return { error: "Unauthorized" };
 
   const authorKey = resolvePersonFromEmail(user.email);
+  if (
+    !isSafeStoragePath(
+      parsed.data.storage_path,
+      getCoupleStoragePrefix(user.email, "voice-notes")
+    )
+  ) {
+    return { error: "Invalid audio path" };
+  }
 
   const { data, error } = await supabase
     .from("voice_notes")

@@ -140,6 +140,14 @@ export async function savePhotoRecordsAction(
   if (!user) return { error: "Unauthorized" };
 
   const authorKey = resolvePersonFromEmail(user.email);
+  const coupleBasePrefix = getCoupleStoragePrefix(user.email, "").replace(/\/+$/, "");
+  if (
+    coupleBasePrefix &&
+    parsed.data.some((r) => !isSafeStoragePath(r.storage_path, `${coupleBasePrefix}/`))
+  ) {
+    logSecurityEvent("storage.invalid_path", { table: "photos" });
+    return { error: "Invalid storage path" };
+  }
   const rowsToInsert = parsed.data.map((r) => ({
     storage_path: r.storage_path,
     caption: r.caption ?? "",

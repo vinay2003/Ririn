@@ -240,6 +240,14 @@ export async function saveBoothSlotAction(
   if (!user) return { error: "Unauthorized" };
 
   const uploader = resolvePersonFromEmail(user.email);
+  if (
+    !isSafeStoragePath(
+      parsed.data.storagePath,
+      getCoupleStoragePrefix(user.email, "booth-drafts")
+    )
+  ) {
+    return { error: "Invalid storage path" };
+  }
 
   const { data: existing, error: fetchErr } = await supabase
     .from("booth_sessions")

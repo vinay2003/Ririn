@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import { Check, RotateCcw, Sparkles } from "lucide-react";
 import { useLanguage } from "@/lib/i18n/context";
-import { useCurrentPerson } from "@/components/avatar-context";
+import { useCoupleProfile, useCurrentPerson } from "@/components/avatar-context";
 import {
   COMPATIBILITY_ITEMS,
   PARTNER_TRIVIA_PROMPTS,
@@ -28,7 +28,9 @@ export function PartnerSyncGame({ variant }: { variant: Variant }) {
   const { lang } = useLanguage();
   const isId = lang === "id";
   const currentPerson = useCurrentPerson();
-  const partnerName = currentPerson === "vinay" ? "Ririn" : "Vinay";
+  const profile = useCoupleProfile();
+  const partnerName =
+    currentPerson === "vinay" ? profile.wifeName : profile.husbandName;
 
   const [soundEnabled, setSoundEnabled] = useState(readSoundPref);
   const [idx, setIdx] = useState(0);
@@ -101,7 +103,7 @@ export function PartnerSyncGame({ variant }: { variant: Variant }) {
             <>
               <div className="text-center">
                 <p className="text-xs font-bold uppercase tracking-wider text-amber-gold">
-                  {step === "a" ? "🤍 Vinay (1–5)" : "💛 Ririn (1–5)"}
+                  {step === "a" ? `🤍 ${profile.husbandName} (1–5)` : `💛 ${profile.wifeName} (1–5)`}
                 </p>
               </div>
               <div className="space-y-3">
@@ -150,8 +152,8 @@ export function PartnerSyncGame({ variant }: { variant: Variant }) {
               >
                 {step === "a"
                   ? isId
-                    ? "Lanjut ke Ririn →"
-                    : "Pass to Ririn →"
+                    ? `Lanjut ke ${profile.wifeName} →`
+                    : `Pass to ${profile.wifeName} →`
                   : isId
                   ? "Lihat Hasil Kecocokan ✨"
                   : "Reveal Overlap % ✨"}
@@ -227,11 +229,11 @@ export function PartnerSyncGame({ variant }: { variant: Variant }) {
             <p className="text-center text-xs font-bold text-amber-gold">
               {step === "a"
                 ? isId
-                  ? "🤍 Jawaban Rahasia Vinay"
-                  : "🤍 Vinay's Answer (Secret)"
+                  ? `🤍 Jawaban Rahasia ${profile.husbandName}`
+                  : `🤍 ${profile.husbandName}'s Answer (Secret)`
                 : isId
-                ? "💛 Tebakan / Jawaban Ririn"
-                : "💛 Ririn's Guess / Answer"}
+                ? `💛 Tebakan / Jawaban ${profile.wifeName}`
+                : `💛 ${profile.wifeName}'s Guess / Answer`}
             </p>
             <input
               type={step === "a" ? "password" : "text"}
@@ -267,11 +269,11 @@ export function PartnerSyncGame({ variant }: { variant: Variant }) {
           <div className="space-y-3">
             <div className="grid grid-cols-2 gap-3 text-center">
               <div className="rounded-2xl border border-border bg-paper p-4">
-                <p className="text-[11px] font-semibold text-muted-foreground">🤍 Vinay</p>
+                <p className="text-[11px] font-semibold text-muted-foreground">🤍 {profile.husbandName}</p>
                 <p className="mt-1 font-serif text-lg font-bold">{answerA}</p>
               </div>
               <div className="rounded-2xl border border-amber-gold/50 bg-amber-gold/15 p-4">
-                <p className="text-[11px] font-semibold text-muted-foreground">💛 Ririn</p>
+                <p className="text-[11px] font-semibold text-muted-foreground">💛 {profile.wifeName}</p>
                 <p className="mt-1 font-serif text-lg font-bold">{answerB}</p>
               </div>
             </div>

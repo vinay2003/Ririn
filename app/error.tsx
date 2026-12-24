@@ -21,7 +21,7 @@ export default function GlobalError({
       <div className="paper-ruled w-full max-w-md rounded-3xl border border-border p-8 text-center paper-shadow">
         <YellowHeartSvg className="mx-auto mb-3 h-9 w-9" />
         <h1 className="font-serif text-2xl font-semibold text-foreground">
-          {isId ? "Sebentar ya, sayang..." : "Just a moment, sayang..."}
+          {isId ? "Sebentar ya..." : "Just a moment..."}
         </h1>
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
           {isId
