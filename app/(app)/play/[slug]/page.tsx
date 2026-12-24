@@ -2,7 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { GameLauncher } from "@/components/game/games/game-launcher";
 
-const WAVE1_SLUGS = new Set([
+const PLAYABLE_SLUGS = new Set([
   "would-you-rather",
   "this-or-that",
   "most-likely-to",
@@ -10,6 +10,22 @@ const WAVE1_SLUGS = new Set([
   "never-have-i-ever",
   "love-quiz",
   "memory-match",
+  "tic-tac-toe",
+  "connect-four",
+  "rock-paper-scissors",
+  "reaction-speed",
+  "number-guess-battle",
+  "draw-and-guess",
+  "complete-my-sentence",
+  "emoji-love-story",
+  "guess-the-movie",
+  "rapid-fire",
+  "know-your-partner",
+  "guess-my-answer",
+  "compatibility-challenge",
+  "word-association",
+  "virtual-date-night",
+  "daily-couple-challenge",
 ]);
 
 export default async function DynamicGamePage({
@@ -23,7 +39,7 @@ export default async function DynamicGamePage({
     redirect("/play/truth-or-dare");
   }
 
-  if (!WAVE1_SLUGS.has(slug)) {
+  if (!PLAYABLE_SLUGS.has(slug)) {
     notFound();
   }
 

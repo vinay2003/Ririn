@@ -35,7 +35,7 @@ describe("GAME_CATALOG", () => {
 describe("filterGameCatalog", () => {
   it("filters by category, search query, mode, and status", () => {
     expect(filterGameCatalog({ category: "competitive" }).length).toBe(6);
-    expect(filterGameCatalog({ status: "playable" }).length).toBe(8);
+    expect(filterGameCatalog({ status: "playable" }).length).toBe(24);
     expect(filterGameCatalog({ query: "ramen" }).length).toBe(0);
     expect(filterGameCatalog({ query: "memory" })[0]?.slug).toBe("memory-match");
     expect(filterGameCatalog({ mode: "solo" }).every((g) => g.supportsSolo)).toBe(

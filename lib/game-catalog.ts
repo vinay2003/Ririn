@@ -148,8 +148,8 @@ export const GAME_CATALOG: readonly GameCatalogItem[] = [
     supportsSolo: false,
     supportsLocal: true,
     supportsOnline: true,
-    status: "upcoming",
-    plannedPhase: "Phase 5",
+    status: "playable",
+    href: "/play/know-your-partner",
   },
   {
     number: 4,
@@ -214,8 +214,8 @@ export const GAME_CATALOG: readonly GameCatalogItem[] = [
     supportsSolo: false,
     supportsLocal: true,
     supportsOnline: true,
-    status: "upcoming",
-    plannedPhase: "Phase 5",
+    status: "playable",
+    href: "/play/complete-my-sentence",
   },
   {
     number: 7,
@@ -236,8 +236,8 @@ export const GAME_CATALOG: readonly GameCatalogItem[] = [
     supportsSolo: false,
     supportsLocal: false,
     supportsOnline: true,
-    status: "upcoming",
-    plannedPhase: "Phase 5",
+    status: "playable",
+    href: "/play/guess-my-answer",
   },
   {
     number: 8,
@@ -258,8 +258,8 @@ export const GAME_CATALOG: readonly GameCatalogItem[] = [
     supportsSolo: false,
     supportsLocal: true,
     supportsOnline: true,
-    status: "upcoming",
-    plannedPhase: "Phase 5",
+    status: "playable",
+    href: "/play/compatibility-challenge",
   },
 
   // CATEGORY B: FUN COUPLE (8)
@@ -326,8 +326,8 @@ export const GAME_CATALOG: readonly GameCatalogItem[] = [
     supportsSolo: false,
     supportsLocal: true,
     supportsOnline: true,
-    status: "upcoming",
-    plannedPhase: "Phase 5",
+    status: "playable",
+    href: "/play/emoji-love-story",
   },
   {
     number: 12,
@@ -348,8 +348,8 @@ export const GAME_CATALOG: readonly GameCatalogItem[] = [
     supportsSolo: true,
     supportsLocal: true,
     supportsOnline: true,
-    status: "upcoming",
-    plannedPhase: "Phase 5",
+    status: "playable",
+    href: "/play/guess-the-movie",
   },
   {
     number: 13,
@@ -414,8 +414,8 @@ export const GAME_CATALOG: readonly GameCatalogItem[] = [
     supportsSolo: false,
     supportsLocal: false,
     supportsOnline: true,
-    status: "upcoming",
-    plannedPhase: "Phase 5",
+    status: "playable",
+    href: "/play/word-association",
   },
   {
     number: 16,
@@ -436,8 +436,8 @@ export const GAME_CATALOG: readonly GameCatalogItem[] = [
     supportsSolo: false,
     supportsLocal: true,
     supportsOnline: true,
-    status: "upcoming",
-    plannedPhase: "Phase 5",
+    status: "playable",
+    href: "/play/rapid-fire",
   },
 
   // CATEGORY C: COMPETITIVE MULTIPLAYER (6)
@@ -460,8 +460,8 @@ export const GAME_CATALOG: readonly GameCatalogItem[] = [
     supportsSolo: true,
     supportsLocal: true,
     supportsOnline: true,
-    status: "upcoming",
-    plannedPhase: "Phase 5",
+    status: "playable",
+    href: "/play/tic-tac-toe",
   },
   {
     number: 18,
@@ -482,8 +482,8 @@ export const GAME_CATALOG: readonly GameCatalogItem[] = [
     supportsSolo: true,
     supportsLocal: true,
     supportsOnline: true,
-    status: "upcoming",
-    plannedPhase: "Phase 5",
+    status: "playable",
+    href: "/play/rock-paper-scissors",
   },
   {
     number: 19,
@@ -504,8 +504,8 @@ export const GAME_CATALOG: readonly GameCatalogItem[] = [
     supportsSolo: true,
     supportsLocal: true,
     supportsOnline: true,
-    status: "upcoming",
-    plannedPhase: "Phase 5",
+    status: "playable",
+    href: "/play/connect-four",
   },
   {
     number: 20,
@@ -526,8 +526,8 @@ export const GAME_CATALOG: readonly GameCatalogItem[] = [
     supportsSolo: true,
     supportsLocal: false,
     supportsOnline: true,
-    status: "upcoming",
-    plannedPhase: "Phase 5",
+    status: "playable",
+    href: "/play/reaction-speed",
   },
   {
     number: 21,
@@ -548,8 +548,8 @@ export const GAME_CATALOG: readonly GameCatalogItem[] = [
     supportsSolo: true,
     supportsLocal: false,
     supportsOnline: true,
-    status: "upcoming",
-    plannedPhase: "Phase 5",
+    status: "playable",
+    href: "/play/number-guess-battle",
   },
   {
     number: 22,
@@ -570,8 +570,8 @@ export const GAME_CATALOG: readonly GameCatalogItem[] = [
     supportsSolo: false,
     supportsLocal: false,
     supportsOnline: true,
-    status: "upcoming",
-    plannedPhase: "Phase 5",
+    status: "playable",
+    href: "/play/draw-and-guess",
   },
 
   // CATEGORY D: RELATIONSHIP & DATE NIGHT (2 + 2 Bonus)
@@ -594,8 +594,8 @@ export const GAME_CATALOG: readonly GameCatalogItem[] = [
     supportsSolo: false,
     supportsLocal: false,
     supportsOnline: true,
-    status: "upcoming",
-    plannedPhase: "Phase 5",
+    status: "playable",
+    href: "/play/virtual-date-night",
   },
   {
     number: 24,
@@ -616,8 +616,8 @@ export const GAME_CATALOG: readonly GameCatalogItem[] = [
     supportsSolo: true,
     supportsLocal: false,
     supportsOnline: true,
-    status: "upcoming",
-    plannedPhase: "Phase 5",
+    status: "playable",
+    href: "/play/daily-couple-challenge",
   },
   {
     number: 25,

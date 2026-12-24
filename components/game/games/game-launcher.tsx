@@ -31,6 +31,46 @@ const MemoryMatchGame = dynamic(
   () => import("./memory-match-game").then((m) => m.MemoryMatchGame),
   { ssr: false, loading: LoadingStage }
 );
+const TicTacToeGame = dynamic(
+  () => import("./tic-tac-toe-game").then((m) => m.TicTacToeGame),
+  { ssr: false, loading: LoadingStage }
+);
+const ConnectFourGame = dynamic(
+  () => import("./connect-four-game").then((m) => m.ConnectFourGame),
+  { ssr: false, loading: LoadingStage }
+);
+const RpsGame = dynamic(
+  () => import("./rps-game").then((m) => m.RpsGame),
+  { ssr: false, loading: LoadingStage }
+);
+const ReactionSpeedGame = dynamic(
+  () => import("./reaction-speed-game").then((m) => m.ReactionSpeedGame),
+  { ssr: false, loading: LoadingStage }
+);
+const NumberGuessGame = dynamic(
+  () => import("./number-guess-game").then((m) => m.NumberGuessGame),
+  { ssr: false, loading: LoadingStage }
+);
+const DrawAndGuessGame = dynamic(
+  () => import("./draw-and-guess-game").then((m) => m.DrawAndGuessGame),
+  { ssr: false, loading: LoadingStage }
+);
+const CreativePromptsGame = dynamic(
+  () => import("./creative-prompts-game").then((m) => m.CreativePromptsGame),
+  { ssr: false, loading: LoadingStage }
+);
+const PartnerSyncGame = dynamic(
+  () => import("./partner-sync-game").then((m) => m.PartnerSyncGame),
+  { ssr: false, loading: LoadingStage }
+);
+const WordAssociationGame = dynamic(
+  () => import("./word-association-game").then((m) => m.WordAssociationGame),
+  { ssr: false, loading: LoadingStage }
+);
+const DateAndDailyGame = dynamic(
+  () => import("./date-and-daily-game").then((m) => m.DateAndDailyGame),
+  { ssr: false, loading: LoadingStage }
+);
 
 export function GameLauncher({
   slug,
@@ -54,6 +94,38 @@ export function GameLauncher({
       return <LoveQuizGame />;
     case "memory-match":
       return <MemoryMatchGame galleryPhotos={galleryPhotos} />;
+    case "tic-tac-toe":
+      return <TicTacToeGame />;
+    case "connect-four":
+      return <ConnectFourGame />;
+    case "rock-paper-scissors":
+      return <RpsGame />;
+    case "reaction-speed":
+      return <ReactionSpeedGame />;
+    case "number-guess-battle":
+      return <NumberGuessGame />;
+    case "draw-and-guess":
+      return <DrawAndGuessGame />;
+    case "complete-my-sentence":
+      return <CreativePromptsGame variant="complete-my-sentence" />;
+    case "emoji-love-story":
+      return <CreativePromptsGame variant="emoji-love-story" />;
+    case "guess-the-movie":
+      return <CreativePromptsGame variant="guess-the-movie" />;
+    case "rapid-fire":
+      return <CreativePromptsGame variant="rapid-fire" />;
+    case "know-your-partner":
+      return <PartnerSyncGame variant="know-your-partner" />;
+    case "guess-my-answer":
+      return <PartnerSyncGame variant="guess-my-answer" />;
+    case "compatibility-challenge":
+      return <PartnerSyncGame variant="compatibility-challenge" />;
+    case "word-association":
+      return <WordAssociationGame />;
+    case "virtual-date-night":
+      return <DateAndDailyGame variant="virtual-date-night" />;
+    case "daily-couple-challenge":
+      return <DateAndDailyGame variant="daily-couple-challenge" />;
     default:
       return null;
   }

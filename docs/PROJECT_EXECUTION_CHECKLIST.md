@@ -47,22 +47,22 @@
 - [x] 8. Memory Match (`/play/memory-match` — Icons + real Gallery Photos!)
 
 ## Phase 5: Remaining 16+ Games (Wave 2)
-- [ ] 9. Complete My Sentence
-- [ ] 10. Emoji Love Story (uses `EmojiStickerPicker`)
-- [ ] 11. Guess the Movie (links to Watchlist)
-- [ ] 12. Rapid Fire Questions
-- [ ] 13. Love Compatibility Challenge
-- [ ] 14. How Well Do You Know Your Partner?
-- [ ] 15. Guess My Answer
-- [ ] 16. Word Association
-- [ ] 17. Tic Tac Toe (Bot + Local + Online)
-- [ ] 18. Rock Paper Scissors (+ Love Edition)
-- [ ] 19. Connect Four (Bot + Local + Online)
-- [ ] 20. Reaction Speed Challenge
-- [ ] 21. Number Guess Battle
-- [ ] 22. Draw and Guess (Live Canvas + Save Drawing)
-- [ ] 23. Virtual Date Night (4-stage guided flow)
-- [ ] 24. Daily Couple Challenge (UTC rotation + streak)
+- [x] 9. Complete My Sentence (`/play/complete-my-sentence`)
+- [x] 10. Emoji Love Story (`/play/emoji-love-story`)
+- [x] 11. Guess the Movie (`/play/guess-the-movie`)
+- [x] 12. Rapid Fire Questions (`/play/rapid-fire`)
+- [x] 13. Love Compatibility Challenge (`/play/compatibility-challenge`)
+- [x] 14. How Well Do You Know Your Partner? (`/play/know-your-partner`)
+- [x] 15. Guess My Answer (`/play/guess-my-answer`)
+- [x] 16. Word Association (`/play/word-association`)
+- [x] 17. Tic Tac Toe (`/play/tic-tac-toe` — Bot + Local + Online)
+- [x] 18. Rock Paper Scissors (`/play/rock-paper-scissors` — Love Edition)
+- [x] 19. Connect Four (`/play/connect-four` — Bot + Local + Online)
+- [x] 20. Reaction Speed Challenge (`/play/reaction-speed`)
+- [x] 21. Number Guess Battle (`/play/number-guess-battle`)
+- [x] 22. Draw and Guess (`/play/draw-and-guess` — Live Canvas!)
+- [x] 23. Virtual Date Night (`/play/virtual-date-night`)
+- [x] 24. Daily Couple Challenge (`/play/daily-couple-challenge`)
 - [ ] *(Optional Bonus)* 25. Song Lyric Challenge / 26. Purikura Caption Battle
 
 ## Phase 6: Rooms, Invites & Multiplayer Hardening
