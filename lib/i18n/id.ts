@@ -1,11 +1,11 @@
 export const id = {
   meta: {
-    title: "Untuk Ririn, Istriku Tersayang 💛",
+    title: "Ruang Kita 💛",
     description:
-      "Sebuah ruang kecil yang aman dan tenang untuk Ririn dari suaminya, Vinay.",
+      "Sebuah ruang kenangan digital dan permainan pribadi yang aman dan tenang untuk pasangan.",
   },
   common: {
-    siteShort: "Untuk Ririn",
+    siteShort: "Ruang Kita",
     loading: "Sebentar ya, sayang...",
     save: "Simpan",
     saving: "Menyimpan...",
@@ -196,21 +196,21 @@ export const id = {
   },
   login: {
     badge: "Ruang Pribadi Berdua 💛",
-    title: "Untuk Ririn, Istriku Tersayang 💛",
+    title: "Ruang Pribadi Kita 💛",
     subtitle:
-      "Masuk pelan-pelan ya, sayang. Tempat kecil ini cuma buat kita berdua—aman, tenang, dan tanpa tekanan apa pun.",
+      "Masuk kapan pun kalian siap. Tempat kecil ini pribadi, aman, tenang, dan tanpa tekanan apa pun.",
     usernameLabel: "Username",
     usernamePlaceholder: "Masukkan username",
     passwordLabel: "Password",
     passwordPlaceholder: "Masukkan password",
     submit: "Buka Ruang Kita 💛",
     submitting: "Membuka pintu...",
-    errorInvalid: "Username atau password salah, sayang 💛",
-    errorEmpty: "Isi username dan password dulu ya, sayang 💛",
+    errorInvalid: "Username atau password salah. Silakan coba lagi.",
+    errorEmpty: "Isi username dan password terlebih dahulu.",
     errorRateLimited:
-      "Terlalu banyak percobaan. Tunggu {seconds} detik dulu ya, sayang 💛",
+      "Terlalu banyak percobaan. Tunggu {seconds} detik dulu ya.",
     errorConfig: "Konfigurasi koneksi belum lengkap. Cek .env.local ya.",
-    footnote: "Dibuat dengan sabar oleh suamimu, Vinay.",
+    footnote: "Pribadi & aman — khusus untuk kalian berdua.",
   },
   settings: {
     button: "Pengaturan",

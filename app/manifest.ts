@@ -2,10 +2,10 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Untuk Ririn, Istriku Tersayang 💛",
-    short_name: "Untuk Ririn",
+    name: "Our Little Space 💛",
+    short_name: "Our Space",
     description:
-      "A private, safe, pressure-free digital keepsake diary gift created by Vinay for his beloved wife, Ririn.",
+      "A private, safe, pressure-free digital keepsake diary and games space for couples.",
     start_url: "/",
     display: "standalone",
     background_color: "#f3ece2",

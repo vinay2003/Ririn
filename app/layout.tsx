@@ -40,14 +40,14 @@ const siteUrl =
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
-  title: "Untuk Ririn, Istriku Tersayang 💛",
+  title: "Our Little Space 💛",
   description:
-    "A warm, safe, private digital keepsake diary created by Vinay for his beloved wife, Ririn.",
-  applicationName: "Untuk Ririn",
+    "A warm, safe, private digital keepsake diary and games space for couples.",
+  applicationName: "Our Little Space",
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
-    title: "Untuk Ririn",
+    title: "Our Little Space",
   },
   formatDetection: {
     telephone: false,

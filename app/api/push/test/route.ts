@@ -14,8 +14,8 @@ export async function POST() {
 
   const personKey = resolvePersonFromEmail(user.email);
   const res = await sendPushToPerson(personKey, {
-    title: "Untuk Ririn 💛",
-    body: "Lock-screen notifications are working perfectly, sayang!",
+    title: "Our Little Space 💛",
+    body: "Lock-screen notifications are working perfectly!",
     url: "/",
     tag: "test-push",
   });

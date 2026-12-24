@@ -2,12 +2,12 @@ import type { Dictionary } from "./id";
 
 export const tl: Dictionary = {
   meta: {
-    title: "Untuk Ririn, Istriku Tersayang 💛",
+    title: "Ating Espasyo 💛",
     description:
-      "Isang tahimik at ligtas na digital na talaarawan para kay Ririn mula sa kanyang asawa, si Vinay.",
+      "Isang tahimik at ligtas na digital na talaarawan at laro para sa magkapareha.",
   },
   common: {
-    siteShort: "Untuk Ririn",
+    siteShort: "Ating Espasyo",
     loading: "Sandali lang, mahal...",
     save: "I-save",
     saving: "Sine-save...",
@@ -198,21 +198,21 @@ export const tl: Dictionary = {
   },
   login: {
     badge: "Para Lang sa Ating Dalawa 💛",
-    title: "Untuk Ririn, Istriku Tersayang 💛",
+    title: "Ating Pribadong Espasyo 💛",
     subtitle:
-      "Pumasok ka kapag handa ka na, mahal. Ang tahimik na sulok na ito ay para lang sa ating dalawa—ligtas, walang pagmamadali, at walang pressure.",
+      "Pumasok ka kapag handa ka na. Ang tahimik na sulok na ito ay pribado, ligtas, walang pagmamadali, at walang pressure.",
     usernameLabel: "Username",
     usernamePlaceholder: "Ilagay ang username",
     passwordLabel: "Password",
     passwordPlaceholder: "Ilagay ang password",
     submit: "Buksan ang Ating Espasyo 💛",
     submitting: "Binubuksan nang mahinahon...",
-    errorInvalid: "Maling username o password, mahal 💛",
-    errorEmpty: "Pakilagay ang username at password, mahal 💛",
+    errorInvalid: "Maling username o password. Pakisubukan ulit.",
+    errorEmpty: "Pakilagay ang username at password.",
     errorRateLimited:
-      "Masyadong maraming pagsubok. Maghintay ng {seconds} segundo, mahal 💛",
+      "Masyadong maraming pagsubok. Maghintay ng {seconds} segundo.",
     errorConfig: "Kulang ang settings ng koneksyon. Pakitingnan ang .env.local.",
-    footnote: "Ginawa nang may tiyaga ng iyong asawa, si Vinay.",
+    footnote: "Pribado at ligtas — para lang sa inyong dalawa.",
   },
   settings: {
     button: "Settings",

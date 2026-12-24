@@ -2,12 +2,12 @@ import type { Dictionary } from "./id";
 
 export const en: Dictionary = {
   meta: {
-    title: "Untuk Ririn, Istriku Tersayang 💛",
+    title: "Our Little Space 💛",
     description:
-      "A calm, safe little digital keepsake for Ririn from her husband, Vinay.",
+      "A calm, safe little digital keepsake and games space for couples.",
   },
   common: {
-    siteShort: "Untuk Ririn",
+    siteShort: "Our Space",
     loading: "Just a moment, sayang...",
     save: "Save",
     saving: "Saving...",
@@ -198,9 +198,9 @@ export const en: Dictionary = {
   },
   login: {
     badge: "Just For Us Two 💛",
-    title: "Untuk Ririn, Istriku Tersayang 💛",
+    title: "Our Private Space 💛",
     subtitle:
-      "Come in whenever you're ready, sayang. This quiet corner is only for the two of us—safe, unhurried, and completely free of pressure.",
+      "Come in whenever you're ready. This quiet corner is private, safe, unhurried, and completely free of pressure.",
     usernameLabel: "Username",
     usernamePlaceholder: "Enter username",
     passwordLabel: "Password",
@@ -212,7 +212,7 @@ export const en: Dictionary = {
     errorRateLimited:
       "Too many attempts. Please wait {seconds} seconds and try again.",
     errorConfig: "Connection settings are missing. Please check .env.local.",
-    footnote: "Made patiently by your husband, Vinay.",
+    footnote: "Private & safe — just for the two of you.",
   },
   settings: {
     button: "Settings",

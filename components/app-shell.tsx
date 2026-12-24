@@ -168,9 +168,9 @@ export function AppShell({
           </div>
           <div className="min-w-0">
             <p className="truncate font-serif text-base font-semibold leading-tight text-foreground">
-              {coupleProfile.key === "vin-may"
-                ? `${coupleProfile.shortTitle} ${coupleProfile.hobbyEmoji ?? ""}`
-                : dict.common.siteShort}
+              {coupleProfile.hobbyEmoji
+                ? `${coupleProfile.shortTitle} ${coupleProfile.hobbyEmoji}`
+                : coupleProfile.shortTitle}
             </p>
             <p className="truncate text-[11px] text-muted-foreground">
               {currentPerson === "ririn"

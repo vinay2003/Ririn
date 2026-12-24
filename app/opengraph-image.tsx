@@ -67,7 +67,7 @@ export default function OpenGraphImage() {
               fontWeight: 600,
             }}
           >
-            Private Edition · Vinay & Ririn
+            Private Edition · Couples Space
           </div>
 
           <div
@@ -79,7 +79,7 @@ export default function OpenGraphImage() {
               marginBottom: 20,
             }}
           >
-            Untuk Ririn, Istriku Tersayang
+            Our Little Space
           </div>
 
           <div
@@ -103,7 +103,7 @@ export default function OpenGraphImage() {
               fontFamily: "sans-serif",
             }}
           >
-            16 NOV 2026 · INDIA ↔ INDONESIA
+            PRIVATE · SAFE · ENCRYPTED
           </div>
         </div>
       </div>
