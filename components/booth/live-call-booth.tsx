@@ -826,7 +826,7 @@ export function LiveCallBooth({ soundEnabled }: { soundEnabled: boolean }) {
                 <p className="text-[10.5px] text-ivory/65">
                   {currentPerson === "ririn"
                     ? "Tap Join Live Booth below"
-                    : `Waiting for Ririn to join`}
+                    : `Waiting for ${partnerName} to join`}
                 </p>
               </div>
             )}

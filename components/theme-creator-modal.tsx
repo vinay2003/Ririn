@@ -101,7 +101,7 @@ export function ThemeCreatorModal({
               />
             </div>
             <p className="mt-1.5 font-serif text-lg font-semibold">
-              Untuk Ririn 💛
+              Our Space 💛
             </p>
             <div className="mt-3 flex items-center justify-between gap-2">
               <span className="text-xs opacity-70">

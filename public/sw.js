@@ -1,6 +1,6 @@
 // Safe service worker for standalone PWA installation + offline shell ONLY.
 // NEVER caches private diary data, API responses, or signed media URLs.
-const OFFLINE_CACHE = "ririn-offline-v1";
+const OFFLINE_CACHE = "our-space-offline-v2";
 const OFFLINE_URL = "/offline.html";
 
 self.addEventListener("install", (event) => {
@@ -41,10 +41,10 @@ self.addEventListener("fetch", (event) => {
 // Consent-based Web Push notifications (VAPID)
 self.addEventListener("push", (event) => {
   let payload = {
-    title: "Untuk Ririn 💛",
+    title: "Our Little Space 💛",
     body: "You have a warm new moment waiting inside.",
     url: "/",
-    tag: "untuk-ririn",
+    tag: "our-little-space",
   };
 
   if (event.data) {

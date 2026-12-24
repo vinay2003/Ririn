@@ -117,8 +117,8 @@ export const tl: Dictionary = {
     detectingPlace: "Hinahanap ang pangalan ng kalye...",
   },
   book: {
-    coverEyebrow: "Pribadong Edisyon · Vinay & Ririn",
-    coverTitle: "Untuk Ririn,\nIstriku Tersayang",
+    coverEyebrow: "Pribadong Edisyon · Para sa Atin",
+    coverTitle: "Ating Munting\nAklat ng Alaala",
     coverSubtitle:
       "Isang tahimik na aklat ng alaala—may mga liham, hakbang, paalala ng kapanatagan, at paboritong kanta para lagi mong maalala na ligtas ka rito.",
     coverOpen: "Buksan ang Ating Talaarawan 💛",
@@ -183,7 +183,7 @@ export const tl: Dictionary = {
     uploadError: "Hindi ma-upload ang kanta. Panatilihing mas mababa sa 25MB, mahal.",
     invalidUrl: "Maglagay ng wastong link (https://...), mahal.",
     pianoTitle: "Malambing na Piano",
-    pianoArtist: "Mainit na Melodiya · Para kay Ririn",
+    pianoArtist: "Mainit na Melodiya · Piano",
     pianoNote: "Laging handa kapag gusto mo ng tahimik na tunog bago matulog.",
     playing: "Tumutugtog",
     play: "I-play",
@@ -266,7 +266,7 @@ export const tl: Dictionary = {
   },
   hero: {
     eyebrow: "Isang Munting Sulok Para Lang sa Iyo, Mahal 💛",
-    headline: "Para kay Ririn — Ang Kahanga-hangang Babaeng Mahal Ko",
+    headline: "Ating Tahimik na Sulok ng Pag-ibig",
     subtitle:
       "Hindi lang magagandang salita o pangako, kundi isang tahimik na lugar para itago ang ating kwento, pahalagahan ang bawat nararamdaman mo, at ipaalala na lagi kang ligtas sa akin.",
     cta: "Buksan ang Iyong Liham 💛",
@@ -443,10 +443,10 @@ export const tl: Dictionary = {
   },
   footer: {
     quote: "Mahal kita palagi at magpakailanman, asawa ko. 🥹❤️",
-    signoff: "— Iyong asawa, si Vinay",
+    signoff: "— Laging para sa iyo",
     hugButton: "Magpadala ng Yakap Mula sa Malayo 💛",
     hugMessage:
-      "Isang mainit na yakap at payapang pakiramdam ang ipinadala kay Ririn. Matulog nang mahimbing ngayong gabi, mahal. 💛",
+      "Isang mainit na yakap at payapang pakiramdam ang ipinadala sa partner mo. Matulog nang mahimbing ngayong gabi 💛",
     hugCounterLabel: "yakap na naipadala ngayon",
     diaryLink: "Buksan ang Talaarawan",
     galleryLink: "Tingnan ang Galeriya",
@@ -762,7 +762,7 @@ export const tl: Dictionary = {
     },
     countdownTitle: "Mga Espesyal na Countdown",
     countdownAddBtn: "Magdagdag ng Petsa",
-    countdownTitlePh: "hal. Kaarawan ni Ririn",
+    countdownTitlePh: "hal. Ating Anibersaryo",
     countdownYearly: "Ulitin bawat taon",
     countdownDaysLeft: "araw na lang",
     countdownToday: "Ngayon! 💛",
@@ -859,8 +859,8 @@ export const tl: Dictionary = {
     },
     forOptions: {
       both: "Ating dalawa",
-      vinay: "Vinay",
-      ririn: "Ririn",
+      vinay: "Partner A",
+      ririn: "Partner B",
     },
     reminderTitlePh: "Pamagat ng paalala (hal. Monthly 16th Check-in)",
     reminderNotePh: "Malambing na tala (opsyonal)",

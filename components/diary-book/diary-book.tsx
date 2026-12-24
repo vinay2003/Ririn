@@ -472,7 +472,7 @@ export function DiaryBook({
         <div
           ref={bookElRef}
           className="mx-auto select-none"
-          aria-label="Untuk Ririn Diary Book"
+          aria-label="Our Keepsake Diary Book"
         >
           {/* PAGE 0: HARDCOVER FRONT COVER */}
           <div
@@ -1135,7 +1135,7 @@ export function DiaryBook({
             <div className="flex h-full flex-col items-center justify-center p-8 text-center">
               <YellowHeartSvg className="mb-3 h-10 w-10" />
               <p className="font-serif text-xl font-semibold text-[#fff6e4]">
-                Untuk Ririn 💛
+                {dict.common.siteShort} 💛
               </p>
               <p className="mt-1 font-hand text-2xl text-amber-gold">
                 Always & Forever

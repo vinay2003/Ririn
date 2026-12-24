@@ -55,7 +55,7 @@ function openPrintableBook(data: BackupPayload) {
 <html>
 <head>
   <meta charset="utf-8" />
-  <title>Untuk Ririn — Our Keepsake Book</title>
+  <title>Our Little Space — Keepsake Book</title>
   <style>
     body { font-family: Georgia, serif; background: #faf6f0; color: #2c2420; margin: 0; padding: 32px; line-height: 1.65; }
     .cover { text-align: center; padding: 80px 24px; border: 2px solid #d49b35; border-radius: 24px; margin-bottom: 40px; page-break-after: always; }
@@ -73,9 +73,9 @@ function openPrintableBook(data: BackupPayload) {
   <div class="actions"><button onclick="window.print()">Print / Save as PDF</button></div>
   <section class="cover">
     <p style="font-size:40px;margin:0 0 12px;">💛</p>
-    <h1>Untuk Ririn, Istriku Tersayang</h1>
-    <p>Our Private Keepsake Book · Vinay &amp; Ririn</p>
-    <p style="font-size:13px;color:#7a6a60;">16 November 2026 — Always &amp; Forever</p>
+    <h1>Our Little Keepsake Book</h1>
+    <p>Private Keepsake Book</p>
+    <p style="font-size:13px;color:#7a6a60;">Always &amp; Forever</p>
     <p style="font-size:11px;color:#7a6a60;margin-top:24px;">Exported on ${escapeHtml(
       data.exportedAt.slice(0, 10)
     )}</p>
@@ -115,7 +115,7 @@ export function BackupBookPanel() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `untuk-ririn-backup-${dateStr}.json`;
+      a.download = `our-space-backup-${dateStr}.json`;
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -142,8 +142,8 @@ export function BackupBookPanel() {
         </p>
         <p className="text-xs leading-relaxed text-muted-foreground">
           {lang === "id"
-            ? "Simpan salinan pribadi semua diary, cerita hidup, watchlist, dan wishlist kita kapan saja — atau cetak jadi buku PDF kenangan fisik untuk Ririn 💛"
-            : "Save a private copy of all our diary notes, life story, watchlist, and wishlists anytime — or print a physical PDF keepsake book for Ririn 💛"}
+            ? "Simpan salinan pribadi semua diary, cerita hidup, watchlist, dan wishlist kita kapan saja — atau cetak jadi buku PDF kenangan fisik 💛"
+            : "Save a private copy of all your diary notes, life story, watchlist, and wishlists anytime — or print a physical PDF keepsake book 💛"}
         </p>
       </div>
 

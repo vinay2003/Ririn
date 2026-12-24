@@ -6,7 +6,7 @@ import { resolvePersonFromEmail } from "@/lib/author";
 export interface BackupPayload {
   exportedAt: string;
   exportedBy: "vinay" | "ririn";
-  app: "Untuk Ririn";
+  app: "Our Little Space";
   diaryEntries: Array<{
     title: string;
     body: string;
@@ -148,7 +148,7 @@ export async function exportMemoriesBackupAction(): Promise<{
     data: {
       exportedAt: new Date().toISOString(),
       exportedBy: viewer,
-      app: "Untuk Ririn",
+      app: "Our Little Space",
       diaryEntries: diary.data ?? [],
       lifeMoments: moments.data ?? [],
       reminders: reminders.data ?? [],

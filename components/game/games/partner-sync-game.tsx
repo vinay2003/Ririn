@@ -51,7 +51,7 @@ export function PartnerSyncGame({ variant }: { variant: Variant }) {
           emoji: "💞",
           title: isId ? "Tes Kecocokan" : "Love Compatibility",
           rules: isId
-            ? "Nilai 6 kebiasaan dari 1–5 untuk Vinay & Ririn — persentase asli dihitung dari selisih jawaban!"
+            ? "Nilai 6 kebiasaan dari 1–5 untuk kedua pasangan — persentase asli dihitung dari selisih jawaban!"
             : "Rate 6 habits from 1–5 for both partners to calculate your real overlap percentage!",
         }
       : variant === "know-your-partner"

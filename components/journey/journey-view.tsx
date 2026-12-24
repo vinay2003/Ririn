@@ -138,7 +138,7 @@ function downloadReminderIcs(r: CoupleReminderRow, nextIso: string) {
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//Untuk Ririn//Reminders//EN",
+    "PRODID:-//Our Little Space//Reminders//EN",
     "BEGIN:VEVENT",
     `UID:${r.id}@untukririn.app`,
     `DTSTART${timeMatch ? "" : ";VALUE=DATE"}:${dtStart}`,

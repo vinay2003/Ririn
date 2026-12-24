@@ -115,8 +115,8 @@ export const id = {
     detectingPlace: "Mencari nama jalan...",
   },
   book: {
-    coverEyebrow: "Edisi Pribadi · Vinay & Ririn",
-    coverTitle: "Untuk Ririn,\nIstriku Tersayang",
+    coverEyebrow: "Edisi Pribadi · Khusus Berdua",
+    coverTitle: "Buku Kenangan\nKecil Kita",
     coverSubtitle:
       "Sebuah buku kenangan kecil—tempat menyimpan surat, momen, suara tenang, dan lagu-lagu yang mengingatkan kita bahwa kamu selalu aman di sini.",
     coverOpen: "Buka Diary Kita 💛",
@@ -181,7 +181,7 @@ export const id = {
     uploadError: "Gagal mengunggah lagu. Pastikan ukuran di bawah 25MB ya, sayang.",
     invalidUrl: "Masukkan link lagu yang valid (https://...) ya, sayang.",
     pianoTitle: "Piano Lembut Bawaan",
-    pianoArtist: "Melodi Hangat · Untuk Ririn",
+    pianoArtist: "Melodi Hangat · Piano Lembut",
     pianoNote: "Selalu siap diputar kapan pun kamu butuh tenang sebelum tidur.",
     playing: "Sedang diputar",
     play: "Putar",
@@ -264,7 +264,7 @@ export const id = {
   },
   hero: {
     eyebrow: "Sebuah Ruang Kecil Untukmu, Wifey 💛",
-    headline: "Untuk Ririn — Wanita Terhebat yang Aku Sayang",
+    headline: "Sudut Tenang Kita Berdua",
     subtitle:
       "Bukan sekadar kata-kata atau janji manis, tapi sebuah tempat kecil untuk menyimpan cerita kita, menghargai setiap perasaanmu, dan mengingatkanmu bahwa kamu selalu aman bersamaku.",
     cta: "Buka Surat Untukmu 💛",
@@ -441,10 +441,10 @@ export const id = {
   },
   footer: {
     quote: "I love you always and forever, wifey. 🥹❤️",
-    signoff: "— Suamimu, Vinay",
+    signoff: "— Selalu untukmu",
     hugButton: "Kirim Peluk Jauh 💛",
     hugMessage:
-      "Pelukan hangat dan rasa aman terkirim untuk Ririn. Tidur yang nyenyak ya, sayang. 💛",
+      "Pelukan hangat dan rasa aman terkirim untuk pasanganmu. Tidur yang nyenyak ya 💛",
     hugCounterLabel: "pelukan terkirim hari ini",
     diaryLink: "Buka Diary Kita",
     galleryLink: "Lihat Galeri Foto",
@@ -760,7 +760,7 @@ export const id = {
     },
     countdownTitle: "Hitung Mundur Spesial",
     countdownAddBtn: "Tambah Tanggal",
-    countdownTitlePh: "Misal: Ulang Tahun Ririn",
+    countdownTitlePh: "Misal: Hari Jadi Kita",
     countdownYearly: "Ulang setiap tahun",
     countdownDaysLeft: "hari lagi",
     countdownToday: "Hari ini! 💛",
@@ -857,8 +857,8 @@ export const id = {
     },
     forOptions: {
       both: "Berdua",
-      vinay: "Vinay",
-      ririn: "Ririn",
+      vinay: "Partner A",
+      ririn: "Partner B",
     },
     reminderTitlePh: "Judul pengingat (mis. Anniversary Bulanan tgl 16)",
     reminderNotePh: "Catatan hangat (opsional)",

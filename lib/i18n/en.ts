@@ -117,8 +117,8 @@ export const en: Dictionary = {
     detectingPlace: "Finding street name...",
   },
   book: {
-    coverEyebrow: "Private Edition · Vinay & Ririn",
-    coverTitle: "Untuk Ririn,\nIstriku Tersayang",
+    coverEyebrow: "Private Edition · Just For Us",
+    coverTitle: "Our Little\nKeepsake Book",
     coverSubtitle:
       "A quiet little keepsake book—holding letters, milestones, comfort notes, and our favorite songs to gently remind you that you are always safe here.",
     coverOpen: "Open Our Diary 💛",
@@ -183,7 +183,7 @@ export const en: Dictionary = {
     uploadError: "Could not upload song. Please keep it under 25MB, sayang.",
     invalidUrl: "Please enter a valid link (https://...), sayang.",
     pianoTitle: "Built-in Soft Piano",
-    pianoArtist: "Warm Melody · For Ririn",
+    pianoArtist: "Warm Melody · Soft Piano",
     pianoNote: "Always ready whenever you need something gentle before sleep.",
     playing: "Playing",
     play: "Play",
@@ -266,7 +266,7 @@ export const en: Dictionary = {
   },
   hero: {
     eyebrow: "A Little Corner Just For You, Wifey 💛",
-    headline: "For Ririn — The Incredible Woman I Love",
+    headline: "Our Quiet Corner of Love",
     subtitle:
       "Not just pretty words or sweet promises, but a quiet place to keep our story, honor every feeling you carry, and gently remind you that you are always safe with me.",
     cta: "Open Your Letter 💛",
@@ -443,10 +443,10 @@ export const en: Dictionary = {
   },
   footer: {
     quote: "I love you always and forever, wifey. 🥹❤️",
-    signoff: "— Your husband, Vinay",
+    signoff: "— Always yours",
     hugButton: "Send a Long-Distance Hug 💛",
     hugMessage:
-      "A warm hug and a quiet feeling of safety sent to Ririn. Sleep well tonight, sayang. 💛",
+      "A warm hug and a quiet feeling of safety sent to your partner. Sleep well tonight 💛",
     hugCounterLabel: "hugs sent today",
     diaryLink: "Open Our Diary",
     galleryLink: "View Photo Gallery",
@@ -762,7 +762,7 @@ export const en: Dictionary = {
     },
     countdownTitle: "Special Countdowns",
     countdownAddBtn: "Add Date",
-    countdownTitlePh: "e.g. Ririn's Birthday",
+    countdownTitlePh: "e.g. Our Anniversary",
     countdownYearly: "Repeat every year",
     countdownDaysLeft: "days left",
     countdownToday: "Today! 💛",
@@ -859,8 +859,8 @@ export const en: Dictionary = {
     },
     forOptions: {
       both: "Both of us",
-      vinay: "Vinay",
-      ririn: "Ririn",
+      vinay: "Partner A",
+      ririn: "Partner B",
     },
     reminderTitlePh: "Reminder title (e.g. Monthly 16th Check-in)",
     reminderNotePh: "Gentle note (optional)",
