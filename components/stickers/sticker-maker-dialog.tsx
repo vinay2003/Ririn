@@ -11,6 +11,11 @@ import {
   STICKER_BORDER_COLORS,
   STICKER_SHAPES,
 } from "@/lib/emojis";
+import {
+  canvasToBlob,
+  downloadBoothImage,
+  safeRoundRect,
+} from "@/lib/booth-utils";
 import { createClient as createBrowserClient } from "@/lib/supabase/client";
 import {
   createStickerUploadUrlAction,
@@ -116,13 +121,16 @@ export function StickerMakerDialog({
       } else if (shape === "heart") {
         drawHeartPath(ctx, S / 2, inset * 0.85, S - inset * 1.9);
       } else if (shape === "polaroid") {
-        ctx.beginPath();
-        ctx.roundRect(inset + 22, inset - 6, S - (inset + 22) * 2, S - inset * 1.75, 24);
-        ctx.closePath();
+        safeRoundRect(
+          ctx,
+          inset + 22,
+          inset - 6,
+          S - (inset + 22) * 2,
+          S - inset * 1.75,
+          24
+        );
       } else {
-        ctx.beginPath();
-        ctx.roundRect(inset, inset - 8, S - inset * 2, S - inset * 2, 72);
-        ctx.closePath();
+        safeRoundRect(ctx, inset, inset - 8, S - inset * 2, S - inset * 2, 72);
       }
     };
 
@@ -135,9 +143,7 @@ export function StickerMakerDialog({
     // Inner photo clip region
     ctx.save();
     if (shape === "polaroid") {
-      ctx.beginPath();
-      ctx.roundRect(74, 52, S - 148, S - 196, 14);
-      ctx.closePath();
+      safeRoundRect(ctx, 74, 52, S - 148, S - 196, 14);
     } else {
       drawShapePath(54);
     }
@@ -178,8 +184,7 @@ export function StickerMakerDialog({
       ctx.shadowColor = "rgba(0,0,0,0.22)";
       ctx.shadowBlur = 12;
       ctx.fillStyle = "#fffaf2";
-      ctx.beginPath();
-      ctx.roundRect(px, py, pillW, pillH, 31);
+      safeRoundRect(ctx, px, py, pillW, pillH, 31);
       ctx.fill();
 
       ctx.shadowBlur = 0;
@@ -228,14 +233,27 @@ export function StickerMakerDialog({
     img.src = url;
   };
 
+  const formatSaveError = (err: unknown, fallbackLabel: string): string => {
+    const raw = err instanceof Error ? err.message : String(err ?? "");
+    const lower = raw.toLowerCase();
+    const isMissingTable =
+      lower.includes("custom_stickers") &&
+      (lower.includes("does not exist") ||
+        lower.includes("schema cache") ||
+        lower.includes("not found"));
+    if (isMissingTable || lower.includes("pgrst205")) {
+      return isId
+        ? "Tabel custom_stickers belum ada di Supabase. Jalankan supabase/migrations/0016_custom_stickers.sql di SQL Editor."
+        : "The custom_stickers table isn't created yet. Run supabase/migrations/0016_custom_stickers.sql in Supabase SQL Editor.";
+    }
+    return raw ? `${fallbackLabel}: ${raw}` : fallbackLabel;
+  };
+
   const handleSavePhotoSticker = async () => {
     if (!canvasRef.current || isSaving) return;
     setIsSaving(true);
     try {
-      const blob = await new Promise<Blob | null>((resolve) =>
-        canvasRef.current?.toBlob((b) => resolve(b), "image/png")
-      );
-      if (!blob) throw new Error("Canvas export failed");
+      const blob = await canvasToBlob(canvasRef.current, "image/png", 1);
 
       const tokenRes = await createStickerUploadUrlAction("png");
       if (tokenRes.error || !tokenRes.path || !tokenRes.token) {
@@ -271,11 +289,12 @@ export function StickerMakerDialog({
       addStickerLocal(saveRes.data);
       toast.success(isId ? "Stiker tersimpan di paket kita! ✨" : "Sticker saved to our pack! ✨");
       setTab("pack");
-    } catch {
+    } catch (err) {
       toast.error(
-        isId
-          ? "Gagal menyimpan stiker. Pastikan migrasi database 0016 sudah dijalankan."
-          : "Could not save sticker. Ensure DB migration 0016 is applied."
+        formatSaveError(
+          err,
+          isId ? "Gagal menyimpan stiker" : "Could not save sticker"
+        )
       );
     } finally {
       setIsSaving(false);
@@ -284,13 +303,15 @@ export function StickerMakerDialog({
 
   const handleDownloadSticker = () => {
     if (!canvasRef.current) return;
-    const url = canvasRef.current.toDataURL("image/png");
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `${stickerLabel.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-") || "sticker"}.png`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
+    void downloadBoothImage(
+      canvasRef.current,
+      stickerLabel.trim() || "untuk-ririn-sticker",
+      "png"
+    )
+      .then(() => toast.success(isId ? "Stiker PNG diunduh ✨" : "Sticker PNG downloaded ✨"))
+      .catch(() =>
+        toast.error(isId ? "Gagal mengunduh stiker." : "Could not download sticker.")
+      );
   };
 
   const handleSaveBadge = async (e: React.FormEvent) => {
@@ -319,11 +340,12 @@ export function StickerMakerDialog({
       setBadgeShortcode("");
       toast.success(isId ? "Emoji kustom ditambahkan! 💛" : "Custom emoji added! 💛");
       setTab("pack");
-    } catch {
+    } catch (err) {
       toast.error(
-        isId
-          ? "Gagal menyimpan emoji. Pastikan migrasi 0016 sudah dijalankan."
-          : "Could not save custom emoji. Ensure DB migration 0016 is applied."
+        formatSaveError(
+          err,
+          isId ? "Gagal menyimpan emoji" : "Could not save custom emoji"
+        )
       );
     } finally {
       setIsSaving(false);

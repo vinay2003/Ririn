@@ -150,6 +150,13 @@ export async function saveCustomStickerAction(
     .single();
 
   if (error || !data) {
+    // Prevent orphaned sticker files in private Storage if the DB insert fails
+    if (
+      parsed.data.storage_path &&
+      isSafeStoragePath(parsed.data.storage_path, "stickers/")
+    ) {
+      await supabase.storage.from("memories").remove([parsed.data.storage_path]);
+    }
     return { error: error?.message ?? "Could not save sticker" };
   }
 
