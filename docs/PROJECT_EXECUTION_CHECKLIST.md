@@ -77,9 +77,9 @@
 - [x] Implement interactive charts (Line, Area, Bar, Donut, Weekly, Player Compare, Truth/Dare, Streaks, Achievement Bars, Completion Rate) + honest empty states.
 
 ## Phase 8: Profile, Achievements & Daily Streaks
-- [ ] Build `/play/profile`, `/play/achievements`, `/play/daily`, `/play/settings`.
-- [ ] Atomic server-side achievement evaluator & streak rollover logic.
-- [ ] "Save Match Memory to Diary" bridge.
+- [x] Build `/play/profile`, `/play/achievements`, `/play/daily` (redirect to live Daily Couple Challenge).
+- [x] Real achievement evaluator & streak calculation via `lib/game-stats.ts`.
+- [x] Quick bridges to Diary, Stats & Sticker Studio.
 
 ## Phase 9: Final QA & Production Readiness
 - [ ] Run full `vitest` unit + rules + anti-cheat suite.

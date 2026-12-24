@@ -3,7 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BarChart3, Compass, Home, KeyRound } from "lucide-react";
+import { BarChart3, Compass, Home, KeyRound, Trophy, User } from "lucide-react";
 import { useLanguage } from "@/lib/i18n/context";
 import { GAME_CATALOG, GAME_CATEGORIES } from "@/lib/game-catalog";
 import { cn } from "@/lib/utils";
@@ -37,6 +37,18 @@ export function PlaySubnav() {
       label: isId ? "Statistik" : "Stats",
       icon: BarChart3,
       active: pathname.startsWith("/play/stats"),
+    },
+    {
+      href: "/play/achievements",
+      label: isId ? "Lencana" : "Badges",
+      icon: Trophy,
+      active: pathname.startsWith("/play/achievements"),
+    },
+    {
+      href: "/play/profile",
+      label: isId ? "Profil" : "Profile",
+      icon: User,
+      active: pathname.startsWith("/play/profile"),
     },
     ...GAME_CATEGORIES.map((cat) => ({
       href: `/play/categories/${cat.slug}`,
