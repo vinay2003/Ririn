@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
-import { resolvePersonFromEmail } from "@/lib/author";
+import { getCurrentCoupleId } from "@/lib/supabase/couple";
+import { getCoupleStoragePrefix, resolvePersonFromEmail } from "@/lib/author";
 import { isSafeStoragePath, logSecurityEvent } from "@/lib/security";
 import { sendPushToPerson } from "@/lib/push";
 import { inferCountryFromCoords, type CountryCode } from "@/lib/delivery-apps";
@@ -448,7 +449,7 @@ export async function createTreatPhotoUploadUrlAction(
   if (!user) return { error: "Unauthorized" };
 
   const cleanExt = parsed.data === "jpeg" ? "jpg" : parsed.data;
-  const path = `treats/${crypto.randomUUID()}.${cleanExt}`;
+  const path = `${getCoupleStoragePrefix(user.email, "treats")}${crypto.randomUUID()}.${cleanExt}`;
   const { data, error } = await supabase.storage
     .from("memories")
     .createSignedUploadUrl(path);
@@ -464,8 +465,7 @@ export async function attachTreatPhotoAction(
   storagePath: string
 ): Promise<{ signedPhotoUrl?: string; galleryPhotoId?: string | null; error?: string }> {
   const validId = z.string().uuid().safeParse(id);
-  if (!validId.success || !isSafeStoragePath(storagePath, "treats/")) {
-    logSecurityEvent("storage.invalid_path", { table: "treat_orders" });
+  if (!validId.success) {
     return { error: "Invalid input" };
   }
 
@@ -474,6 +474,12 @@ export async function attachTreatPhotoAction(
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { error: "Unauthorized" };
+
+  const treatsPrefix = getCoupleStoragePrefix(user.email, "treats");
+  if (!isSafeStoragePath(storagePath, treatsPrefix)) {
+    logSecurityEvent("storage.invalid_path", { table: "treat_orders" });
+    return { error: "Invalid input" };
+  }
 
   const authorKey = resolvePersonFromEmail(user.email);
 
@@ -592,10 +598,13 @@ export async function savePartnerPreferencesAction(
   } = await supabase.auth.getUser();
   if (!user) return { error: "Unauthorized" };
 
+  const coupleId = await getCurrentCoupleId(supabase, user.id);
+
   const { data, error } = await supabase
     .from("partner_preferences")
     .upsert(
       {
+        ...(coupleId ? { couple_id: coupleId } : {}),
         person_key: parsed.data.person_key,
         country_code: parsed.data.country_code.toUpperCase(),
         fav_food_drinks: parsed.data.fav_food_drinks,
@@ -606,7 +615,7 @@ export async function savePartnerPreferencesAction(
         updated_by: user.id,
         updated_at: new Date().toISOString(),
       },
-      { onConflict: "person_key" }
+      { onConflict: coupleId ? "couple_id,person_key" : "person_key" }
     )
     .select()
     .single();

@@ -368,7 +368,7 @@ export function DiaryView({
                 key={m.key}
                 type="button"
                 onClick={() => setMoodFilter(m.key)}
-                title={lang === "en" ? m.labelEn : m.labelId}
+                title={lang === "id" ? m.labelId : m.labelEn}
                 className={cn(
                   "min-h-[30px] shrink-0 rounded-full border px-2 text-xs cursor-pointer",
                   moodFilter === m.key
@@ -413,7 +413,7 @@ export function DiaryView({
                   <div className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
                     <span>
                       {moodMeta.emoji}{" "}
-                      {lang === "en" ? moodMeta.labelEn : moodMeta.labelId}
+                      {lang === "id" ? moodMeta.labelId : moodMeta.labelEn}
                     </span>
                     <span className="tabular-nums">
                       {formatFriendlyDate(entry.entry_date, lang)}
@@ -511,9 +511,9 @@ export function DiaryView({
               <div className="flex flex-wrap items-center gap-2.5">
                 <span className="rounded-full bg-card px-3 py-1 text-xs font-medium text-espresso">
                   {getMoodMeta(selectedEntry.mood).emoji}{" "}
-                  {lang === "en"
-                    ? getMoodMeta(selectedEntry.mood).labelEn
-                    : getMoodMeta(selectedEntry.mood).labelId}
+                  {lang === "id"
+                    ? getMoodMeta(selectedEntry.mood).labelId
+                    : getMoodMeta(selectedEntry.mood).labelEn}
                 </span>
                 <span className="inline-flex items-center gap-1 font-hand text-xl text-muted-foreground">
                   <Calendar className="h-3.5 w-3.5 text-amber-gold" />
@@ -651,7 +651,7 @@ export function DiaryView({
                     >
                       <span>{m.emoji}</span>
                       <span className="hidden sm:inline">
-                        {lang === "en" ? m.labelEn : m.labelId}
+                        {lang === "id" ? m.labelId : m.labelEn}
                       </span>
                     </button>
                   ))}

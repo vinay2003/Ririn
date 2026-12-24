@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { getCoupleStoragePrefix } from "@/lib/author";
 import { isSafeHttpUrl, isSafeStoragePath, logSecurityEvent } from "@/lib/security";
 import type { SignedSong, SongRow } from "@/lib/types";
 
@@ -34,7 +35,7 @@ export async function createSongUploadUrlAction(
   } = await supabase.auth.getUser();
   if (!user) return { error: "Please sign in again before uploading." };
 
-  const path = `tracks/${crypto.randomUUID()}.${parsed.data.ext}`;
+  const path = `${getCoupleStoragePrefix(user.email, "tracks")}${crypto.randomUUID()}.${parsed.data.ext}`;
   const { data, error } = await supabase.storage
     .from("songs")
     .createSignedUploadUrl(path);
@@ -103,7 +104,8 @@ export async function createSongAction(
 
   if (
     parsed.data.source_type === "upload" &&
-    (!parsed.data.storage_path || !isSafeStoragePath(parsed.data.storage_path, "tracks/"))
+    (!parsed.data.storage_path ||
+      !isSafeStoragePath(parsed.data.storage_path, getCoupleStoragePrefix(user.email, "tracks")))
   ) {
     logSecurityEvent("storage.invalid_path", { table: "songs" });
     return { error: "Invalid audio file path" };

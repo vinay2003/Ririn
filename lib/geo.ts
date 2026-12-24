@@ -260,26 +260,44 @@ export function shouldAcceptGpsFix(
 
 export function formatRelativeAge(
   isoOrMs: string | number,
-  lang: "id" | "en",
+  lang: "id" | "en" | "tl",
   nowMs = Date.now()
 ): string {
   const ts = typeof isoOrMs === "number" ? isoOrMs : Date.parse(isoOrMs);
   if (!Number.isFinite(ts)) return "";
   const diffSec = Math.max(0, Math.floor((nowMs - ts) / 1000));
-  if (diffSec < 8) return lang === "id" ? "Baru saja" : "Just now";
+  if (diffSec < 8) {
+    return lang === "id" ? "Baru saja" : lang === "tl" ? "Ngayon lang" : "Just now";
+  }
   if (diffSec < 60) {
-    return lang === "id" ? `${diffSec} dtk lalu` : `${diffSec}s ago`;
+    return lang === "id"
+      ? `${diffSec} dtk lalu`
+      : lang === "tl"
+      ? `${diffSec} seg. ang nakalipas`
+      : `${diffSec}s ago`;
   }
   const diffMin = Math.floor(diffSec / 60);
   if (diffMin < 60) {
-    return lang === "id" ? `${diffMin} mnt lalu` : `${diffMin}m ago`;
+    return lang === "id"
+      ? `${diffMin} mnt lalu`
+      : lang === "tl"
+      ? `${diffMin} min. ang nakalipas`
+      : `${diffMin}m ago`;
   }
   const diffHr = Math.floor(diffMin / 60);
   if (diffHr < 24) {
-    return lang === "id" ? `${diffHr} jam lalu` : `${diffHr}h ago`;
+    return lang === "id"
+      ? `${diffHr} jam lalu`
+      : lang === "tl"
+      ? `${diffHr} oras ang nakalipas`
+      : `${diffHr}h ago`;
   }
   const diffDays = Math.floor(diffHr / 24);
-  return lang === "id" ? `${diffDays} hari lalu` : `${diffDays}d ago`;
+  return lang === "id"
+    ? `${diffDays} hari lalu`
+    : lang === "tl"
+    ? `${diffDays} araw ang nakalipas`
+    : `${diffDays}d ago`;
 }
 
 /**
@@ -289,7 +307,7 @@ export function formatRelativeAge(
 export async function reverseGeocodeLabel(
   lat: number,
   lng: number,
-  lang: "id" | "en"
+  lang: "id" | "en" | "tl"
 ): Promise<string | null> {
   try {
     const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(

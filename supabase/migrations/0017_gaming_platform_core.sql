@@ -27,7 +27,31 @@ create table if not exists public.couple_members (
 create index if not exists idx_couple_members_user_id
   on public.couple_members (user_id);
 
--- Helper function (SECURITY INVOKER, locked search_path)
+-- Helper schema & SECURITY DEFINER lookup (non-exposed schema) to prevent
+-- infinite RLS recursion on public.couple_members.
+create schema if not exists private;
+revoke all on schema private from public;
+revoke all on schema private from anon;
+grant usage on schema private to authenticated;
+
+create or replace function private.user_couple_ids()
+returns setof uuid
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select cm.couple_id
+  from public.couple_members cm
+  where (select auth.uid()) is not null
+    and cm.user_id = (select auth.uid());
+$$;
+
+revoke all on function private.user_couple_ids() from public;
+revoke all on function private.user_couple_ids() from anon;
+grant execute on function private.user_couple_ids() to authenticated;
+
+-- Helper function (SECURITY INVOKER, locked search_path, recursion-free)
 create or replace function public.is_member_of_couple(target_couple_id uuid)
 returns boolean
 language sql
@@ -35,13 +59,28 @@ stable
 security invoker
 set search_path = ''
 as $$
-  select exists (
-    select 1
-    from public.couple_members cm
-    where cm.couple_id = target_couple_id
-      and cm.user_id = (select auth.uid())
-  );
+  select
+    (select auth.uid()) is not null
+    and target_couple_id in (select private.user_couple_ids());
 $$;
+
+revoke all on function public.is_member_of_couple(uuid) from public;
+revoke all on function public.is_member_of_couple(uuid) from anon;
+grant execute on function public.is_member_of_couple(uuid) to authenticated;
+
+create or replace function public.current_couple_id()
+returns uuid
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  select id from (select private.user_couple_ids() as id) s limit 1;
+$$;
+
+revoke all on function public.current_couple_id() from public;
+revoke all on function public.current_couple_id() from anon;
+grant execute on function public.current_couple_id() to authenticated;
 
 alter table public.couples enable row level security;
 alter table public.couple_members enable row level security;

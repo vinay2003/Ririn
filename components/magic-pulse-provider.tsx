@@ -12,6 +12,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Heart, Moon, Sun, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { useLanguage } from "@/lib/i18n/context";
+import { useCoupleProfile } from "@/components/avatar-context";
 import { createClient as createBrowserClient } from "@/lib/supabase/client";
 import {
   getMagicBarStateAction,
@@ -49,9 +50,12 @@ export function MagicPulseProvider({
   children: React.ReactNode;
 }) {
   const { dict } = useLanguage();
+  const coupleProfile = useCoupleProfile();
   const partnerKey: "vinay" | "ririn" =
     currentPerson === "vinay" ? "ririn" : "vinay";
-  const partnerName = partnerKey === "ririn" ? "Ririn" : "Vinay";
+  const partnerName =
+    partnerKey === "ririn" ? coupleProfile.wifeName : coupleProfile.husbandName;
+  const magicChannelName = `${coupleProfile.channelPrefix}-magic-room`;
 
   const [todayCount, setTodayCount] = useState(0);
   const [sendingPulse, setSendingPulse] = useState(false);
@@ -91,13 +95,16 @@ export function MagicPulseProvider({
     });
 
     const supabase = createBrowserClient();
-    const channel = supabase.channel("untuk-ririn-magic-room", {
+    const channel = supabase.channel(magicChannelName, {
       config: { broadcast: { self: false } },
     });
 
     channel
       .on("broadcast", { event: "pulse" }, (payload) => {
-        const from = payload.payload?.from === "ririn" ? "Ririn" : "Vinay";
+        const from =
+          payload.payload?.from === "ririn"
+            ? coupleProfile.wifeName
+            : coupleProfile.husbandName;
         if (typeof payload.payload?.todayCount === "number") {
           setTodayCount(payload.payload.todayCount);
         } else {
@@ -131,7 +138,7 @@ export function MagicPulseProvider({
       channelRef.current = null;
       void supabase.removeChannel(channel);
     };
-  }, [dict.magic.pulseReceived, triggerRipple]);
+  }, [coupleProfile.husbandName, coupleProfile.wifeName, dict.magic.pulseReceived, magicChannelName, triggerRipple]);
 
   const sendPulse = useCallback(async () => {
     if (sendingPulse) return;

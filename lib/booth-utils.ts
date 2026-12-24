@@ -355,7 +355,7 @@ export async function renderBoothCanvas({
   frameKey: string;
   stampKey: string;
   caption: string;
-  lang: "id" | "en";
+  lang: "id" | "en" | "tl";
 }): Promise<string> {
   const activeFilter =
     BOOTH_FILTERS.find((f) => f.key === filterKey) ?? BOOTH_FILTERS[0];
@@ -482,7 +482,8 @@ export async function renderBoothCanvas({
     canvasW - pad * 2
   );
 
-  const dateText = new Intl.DateTimeFormat(lang === "id" ? "id-ID" : "en-US", {
+  const dateLocale = lang === "id" ? "id-ID" : lang === "tl" ? "fil-PH" : "en-US";
+  const dateText = new Intl.DateTimeFormat(dateLocale, {
     day: "numeric",
     month: "long",
     year: "numeric",

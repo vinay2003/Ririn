@@ -44,6 +44,7 @@ import { useLanguage } from "@/lib/i18n/context";
 import { loadAvPrefs } from "@/lib/av-prefs";
 import { decodeStickerMessage, encodeStickerMessage } from "@/lib/emojis";
 import { useStickers } from "@/components/sticker-context";
+import { useCoupleProfile } from "@/components/avatar-context";
 import { EmojiStickerPicker } from "@/components/stickers/emoji-sticker-picker";
 import type { SignedCustomSticker } from "@/lib/types";
 import { createClient as createBrowserClient } from "@/lib/supabase/client";
@@ -86,7 +87,6 @@ declare global {
   }
 }
 
-const CHANNEL_NAME = "untuk-ririn-watch-party-room";
 const RTC_CONFIG: RTCConfiguration = {
   iceServers: [
     { urls: "stun:stun.l.google.com:19302" },
@@ -132,13 +132,16 @@ export function WatchPartyPanel({
 }) {
   const { lang, dict } = useLanguage();
   const { stickers } = useStickers();
+  const coupleProfile = useCoupleProfile();
+  const watchPartyChannel = `${coupleProfile.channelPrefix}-watch-party-room`;
   const stickersRef = useRef<SignedCustomSticker[]>(stickers);
   useEffect(() => {
     stickersRef.current = stickers;
   }, [stickers]);
   const partnerKey: "vinay" | "ririn" =
     currentPerson === "vinay" ? "ririn" : "vinay";
-  const partnerName = partnerKey === "ririn" ? "Ririn" : "Vinay";
+  const partnerName =
+    partnerKey === "ririn" ? coupleProfile.wifeName : coupleProfile.husbandName;
 
   const [mode, setMode] = useState<PartyMode>("screen");
   const [partnerOnline, setPartnerOnline] = useState(false);
@@ -648,7 +651,7 @@ export function WatchPartyPanel({
   // Supabase Realtime channel (Presence + Playback Sync + WebRTC Signaling)
   useEffect(() => {
     const supabase = createBrowserClient();
-    const channel = supabase.channel(CHANNEL_NAME, {
+    const channel = supabase.channel(watchPartyChannel, {
       config: {
         presence: { key: currentPerson },
         broadcast: { self: false },
@@ -847,6 +850,7 @@ export function WatchPartyPanel({
     dict.watchParty.partnerSyncedToast,
     flushIceQueue,
     partnerName,
+    watchPartyChannel,
     sendOffer,
     spawnReaction,
     startSyncedCountdown,

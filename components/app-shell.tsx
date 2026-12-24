@@ -32,7 +32,7 @@ import { useLanguage } from "@/lib/i18n/context";
 import { useTheme, THEME_PALETTES } from "@/components/theme-context";
 import { ThemeCreatorModal } from "@/components/theme-creator-modal";
 import { useMusicPlayer } from "@/components/music-player-context";
-import { useAvatars } from "@/components/avatar-context";
+import { useAvatars, useCoupleProfile } from "@/components/avatar-context";
 import { StickerEmojiProvider, useStickers } from "@/components/sticker-context";
 import { SettingsModal } from "@/components/settings-modal";
 import { GlobalSearchDialog } from "@/components/global-search-dialog";
@@ -94,6 +94,9 @@ export function AppShell({
     useTheme();
   const { activeTrack, isPlaying, songs, togglePlayPause } = useMusicPlayer();
   const avatars = useAvatars();
+  const coupleProfile = useCoupleProfile();
+  const selfName =
+    currentPerson === "ririn" ? coupleProfile.wifeName : coupleProfile.husbandName;
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -156,7 +159,7 @@ export function AppShell({
                 src={
                   currentPerson === "ririn" ? avatars.ririn : avatars.vinay
                 }
-                alt={currentPerson === "ririn" ? "Ririn" : "Vinay"}
+                alt={selfName}
                 className="h-full w-full object-cover object-top"
               />
             ) : (
@@ -165,17 +168,24 @@ export function AppShell({
           </div>
           <div className="min-w-0">
             <p className="truncate font-serif text-base font-semibold leading-tight text-foreground">
-              {dict.common.siteShort}
+              {coupleProfile.key === "vin-may"
+                ? `${coupleProfile.shortTitle} ${coupleProfile.hobbyEmoji ?? ""}`
+                : dict.common.siteShort}
             </p>
             <p className="truncate text-[11px] text-muted-foreground">
               {currentPerson === "ririn"
                 ? lang === "id"
-                  ? "Halo, Ririn 💛"
-                  : "Hi, Ririn 💛"
+                  ? `Halo, ${selfName} ${coupleProfile.hobbyEmoji ?? "💛"}`
+                  : `Hi, ${selfName} ${coupleProfile.hobbyEmoji ?? "💛"}`
                 : lang === "id"
-                ? "Halo, Vinay 🤍"
-                : "Hi, Vinay 🤍"}
+                ? `Halo, ${selfName} ${coupleProfile.hobbyEmoji ?? "🤍"}`
+                : `Hi, ${selfName} ${coupleProfile.hobbyEmoji ?? "🤍"}`}
             </p>
+            {coupleProfile.hobby && (
+              <span className="mt-1 inline-flex items-center gap-1 rounded-full border border-amber-gold/40 bg-amber-gold/15 px-2 py-0.5 text-[9.5px] font-semibold text-foreground">
+                {coupleProfile.hobbyEmoji} {coupleProfile.hobby} Duo
+              </span>
+            )}
           </div>
         </Link>
 
@@ -358,8 +368,8 @@ export function AppShell({
                   key={t.id}
                   type="button"
                   onClick={() => setPalette(t.id)}
-                  title={lang === "en" ? t.labelEn : t.labelId}
-                  aria-label={lang === "en" ? t.labelEn : t.labelId}
+                  title={lang === "id" ? t.labelId : t.labelEn}
+                  aria-label={lang === "id" ? t.labelId : t.labelEn}
                   aria-pressed={active}
                   className={cn(
                     "relative flex h-6 w-6 items-center justify-center rounded-full border-2 transition-transform cursor-pointer hover:scale-105",

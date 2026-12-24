@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
-import { resolvePersonFromEmail } from "@/lib/author";
+import { getCoupleStoragePrefix, resolvePersonFromEmail } from "@/lib/author";
 import { isSafeStoragePath, logSecurityEvent } from "@/lib/security";
 import type { CustomStickerRow, SignedCustomSticker } from "@/lib/types";
 
@@ -24,11 +24,14 @@ function isMissingCustomStickersTable(err: { code?: string; message?: string } |
   );
 }
 
-async function signStickers(rows: CustomStickerRow[]): Promise<SignedCustomSticker[]> {
+async function signStickers(
+  rows: CustomStickerRow[],
+  storagePrefix = "stickers/"
+): Promise<SignedCustomSticker[]> {
   if (rows.length === 0) return [];
   const paths = rows
     .map((r) => r.storage_path)
-    .filter((p): p is string => Boolean(p) && isSafeStoragePath(p, "stickers/"));
+    .filter((p): p is string => Boolean(p) && isSafeStoragePath(p, storagePrefix));
 
   const urlMap = new Map<string, string>();
   if (paths.length > 0) {
@@ -76,7 +79,12 @@ export async function listCustomStickersAction(): Promise<{
     }
     return { stickers: [], error: error.message };
   }
-  return { stickers: await signStickers((data ?? []) as CustomStickerRow[]) };
+  return {
+    stickers: await signStickers(
+      (data ?? []) as CustomStickerRow[],
+      getCoupleStoragePrefix(user.email, "stickers")
+    ),
+  };
 }
 
 export async function createStickerUploadUrlAction(
@@ -106,7 +114,7 @@ export async function createStickerUploadUrlAction(
   }
 
   const cleanExt = parsed.data === "jpeg" ? "jpg" : parsed.data;
-  const path = `stickers/${crypto.randomUUID()}.${cleanExt}`;
+  const path = `${getCoupleStoragePrefix(user.email, "stickers")}${crypto.randomUUID()}.${cleanExt}`;
 
   const { data, error } = await supabase.storage
     .from("memories")
@@ -143,8 +151,9 @@ export async function saveCustomStickerAction(
   } = await supabase.auth.getUser();
   if (!user) return { error: "Unauthorized" };
 
+  const stickerPrefix = getCoupleStoragePrefix(user.email, "stickers");
   const rawPath =
-    typeof input?.storage_path === "string" && isSafeStoragePath(input.storage_path, "stickers/")
+    typeof input?.storage_path === "string" && isSafeStoragePath(input.storage_path, stickerPrefix)
       ? input.storage_path
       : null;
 
@@ -158,7 +167,7 @@ export async function saveCustomStickerAction(
 
   if (
     parsed.data.storage_path &&
-    !isSafeStoragePath(parsed.data.storage_path, "stickers/")
+    !isSafeStoragePath(parsed.data.storage_path, stickerPrefix)
   ) {
     logSecurityEvent("storage.invalid_path", { table: "custom_stickers" });
     return { error: "Invalid storage path" };
@@ -195,7 +204,7 @@ export async function saveCustomStickerAction(
     // Prevent orphaned sticker files in private Storage if the DB insert fails
     if (
       parsed.data.storage_path &&
-      isSafeStoragePath(parsed.data.storage_path, "stickers/")
+      isSafeStoragePath(parsed.data.storage_path, stickerPrefix)
     ) {
       await supabase.storage.from("memories").remove([parsed.data.storage_path]);
     }
@@ -205,7 +214,7 @@ export async function saveCustomStickerAction(
     return { error: error?.message ?? "Could not save sticker" };
   }
 
-  const [signed] = await signStickers([data as CustomStickerRow]);
+  const [signed] = await signStickers([data as CustomStickerRow], stickerPrefix);
   revalidatePath("/", "layout");
   return { data: signed };
 }
@@ -238,7 +247,7 @@ export async function deleteCustomStickerAction(
 
   if (
     existing?.storage_path &&
-    isSafeStoragePath(existing.storage_path, "stickers/")
+    isSafeStoragePath(existing.storage_path, getCoupleStoragePrefix(user.email, "stickers"))
   ) {
     await supabase.storage.from("memories").remove([existing.storage_path]);
   }

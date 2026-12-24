@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { getCurrentCoupleId } from "@/lib/supabase/couple";
 import type { ComfortNoteRow } from "@/lib/types";
 
 const comfortUpdateSchema = z.object({
@@ -27,10 +28,13 @@ export async function upsertComfortNoteAction(
   } = await supabase.auth.getUser();
   if (!user) return { error: "Unauthorized" };
 
+  const coupleId = await getCurrentCoupleId(supabase, user.id);
+
   const { data, error } = await supabase
     .from("comfort_notes")
     .upsert(
       {
+        ...(coupleId ? { couple_id: coupleId } : {}),
         mood_key: parsed.data.mood_key,
         title_id: parsed.data.title_id,
         body_id: parsed.data.body_id,
@@ -39,7 +43,7 @@ export async function upsertComfortNoteAction(
         updated_at: new Date().toISOString(),
         created_by: user.id,
       },
-      { onConflict: "mood_key" }
+      { onConflict: coupleId ? "couple_id,mood_key" : "mood_key" }
     )
     .select()
     .single();

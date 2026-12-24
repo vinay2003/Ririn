@@ -17,7 +17,7 @@ const diarySchema = z.object({
   body: z.string().trim().min(1, "Body is required").max(10000),
   mood: z.string().trim().min(1).max(32),
   entry_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Invalid date"),
-  language: z.enum(["id", "en"]),
+  language: z.enum(["id", "en", "tl"]),
 });
 
 const idSchema = z.string().uuid();
@@ -43,7 +43,7 @@ export async function createDiaryEntryAction(
       body: parsed.data.body,
       mood: parsed.data.mood,
       entry_date: parsed.data.entry_date,
-      language: parsed.data.language,
+      language: parsed.data.language === "tl" ? "en" : parsed.data.language,
       created_by: user.id,
       author_key: resolvePersonFromEmail(user.email),
     })
@@ -82,7 +82,7 @@ export async function updateDiaryEntryAction(
       body: parsed.data.body,
       mood: parsed.data.mood,
       entry_date: parsed.data.entry_date,
-      language: parsed.data.language,
+      language: parsed.data.language === "tl" ? "en" : parsed.data.language,
     })
     .eq("id", validId.data)
     .select()

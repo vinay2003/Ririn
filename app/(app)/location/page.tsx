@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { resolvePersonFromEmail } from "@/lib/author";
 import type { SharedLocationRow } from "@/lib/types";
 import { LocationView } from "@/components/location/location-view";
 
@@ -16,9 +17,7 @@ export default async function LocationPage() {
         .order("updated_at", { ascending: false }),
     ]);
 
-    if ((userData.user?.email ?? "").toLowerCase() === "wife@untukririn.app") {
-      defaultIdentity = "ririn";
-    }
+    defaultIdentity = resolvePersonFromEmail(userData.user?.email);
     if (data) {
       initialSharedPins = data as SharedLocationRow[];
     }

@@ -29,7 +29,7 @@ interface LeafletMapProps {
   routePoints: Array<[number, number]>;
   routeMode: "air" | "road";
   avatarUrls: { vinay: string; ririn: string };
-  lang: "id" | "en";
+  lang: "id" | "en" | "tl";
 }
 
 const DEFAULT_CENTER: [number, number] = [5.0, 95.0]; // Framed gracefully between India & Indonesia

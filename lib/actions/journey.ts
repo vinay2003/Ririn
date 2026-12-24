@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
-import { resolvePersonFromEmail } from "@/lib/author";
+import { getCoupleStoragePrefix, resolvePersonFromEmail } from "@/lib/author";
 import { isSafeStoragePath, logSecurityEvent } from "@/lib/security";
 import type {
   CoupleReminderRow,
@@ -182,7 +182,7 @@ export async function createMomentPhotoUploadUrlAction(
   if (!user) return { error: "Unauthorized" };
 
   const cleanExt = parsed.data === "jpeg" ? "jpg" : parsed.data;
-  const path = `journey/${crypto.randomUUID()}.${cleanExt}`;
+  const path = `${getCoupleStoragePrefix(user.email, "journey")}${crypto.randomUUID()}.${cleanExt}`;
   const { data, error } = await supabase.storage
     .from("memories")
     .createSignedUploadUrl(path);
@@ -196,8 +196,7 @@ export async function attachMomentPhotoAction(
   storagePath: string
 ): Promise<{ signedPhotoUrl?: string; galleryPhotoId?: string | null; error?: string }> {
   const validId = z.string().uuid().safeParse(id);
-  if (!validId.success || !isSafeStoragePath(storagePath, "journey/")) {
-    logSecurityEvent("storage.invalid_path", { table: "life_moments" });
+  if (!validId.success) {
     return { error: "Invalid input" };
   }
 
@@ -206,6 +205,11 @@ export async function attachMomentPhotoAction(
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { error: "Unauthorized" };
+
+  if (!isSafeStoragePath(storagePath, getCoupleStoragePrefix(user.email, "journey"))) {
+    logSecurityEvent("storage.invalid_path", { table: "life_moments" });
+    return { error: "Invalid input" };
+  }
 
   const authorKey = resolvePersonFromEmail(user.email);
 

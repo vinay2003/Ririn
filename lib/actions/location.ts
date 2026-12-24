@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { getCurrentCoupleId } from "@/lib/supabase/couple";
 import type { SharedLocationRow } from "@/lib/types";
 
 const sharedLocationSchema = z.object({
@@ -52,10 +53,13 @@ export async function saveSharedLocationAction(
   } = await supabase.auth.getUser();
   if (!user) return { error: "Unauthorized" };
 
+  const coupleId = await getCurrentCoupleId(supabase, user.id);
+
   const { data, error } = await supabase
     .from("shared_locations")
     .upsert(
       {
+        ...(coupleId ? { couple_id: coupleId } : {}),
         person_key: parsed.data.person_key,
         display_name: parsed.data.display_name,
         lat: parsed.data.lat,
@@ -64,7 +68,7 @@ export async function saveSharedLocationAction(
         place_label: parsed.data.place_label ?? "",
         updated_at: new Date().toISOString(),
       },
-      { onConflict: "person_key" }
+      { onConflict: coupleId ? "couple_id,person_key" : "person_key" }
     )
     .select()
     .single();

@@ -6,12 +6,16 @@ export const COUPLE_CONFIG = {
   title: "Untuk Ririn, Istriku Tersayang 💛",
 } as const;
 
-export function getDaysTogetherInfo(now = new Date()): {
+export function getDaysTogetherInfo(
+  now = new Date(),
+  anniversaryIso: string = COUPLE_CONFIG.anniversaryIso,
+  displayDate: string = COUPLE_CONFIG.displayDate
+): {
   days: number;
   labelId: string;
   labelEn: string;
 } {
-  const [y, m, d] = COUPLE_CONFIG.anniversaryIso.split("-").map(Number);
+  const [y, m, d] = anniversaryIso.split("-").map(Number);
   const startUtc = Date.UTC(y, m - 1, d);
   const todayUtc = Date.UTC(
     now.getUTCFullYear(),
@@ -37,7 +41,7 @@ export function getDaysTogetherInfo(now = new Date()): {
   const remain = Math.abs(diffDays);
   return {
     days: remain,
-    labelId: `${remain} hari menuju 16 Nov 2026 💛`,
-    labelEn: `${remain} days to 16 Nov 2026 💛`,
+    labelId: `${remain} hari menuju ${displayDate} 💛`,
+    labelEn: `${remain} days to ${displayDate} 💛`,
   };
 }

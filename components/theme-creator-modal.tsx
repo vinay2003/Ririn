@@ -183,7 +183,7 @@ export function ThemeCreatorModal({
                       }}
                     />
                     <span className="truncate">
-                      {lang === "en" ? info.labelEn : info.labelId}
+                      {lang === "id" ? info.labelId : info.labelEn}
                     </span>
                   </button>
                 );

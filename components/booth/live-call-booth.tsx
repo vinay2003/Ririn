@@ -36,7 +36,7 @@ import {
   createPhotoUploadUrlsAction,
   savePhotoRecordsAction,
 } from "@/lib/actions/photos";
-import { useCurrentPerson } from "@/components/avatar-context";
+import { useCoupleProfile, useCurrentPerson } from "@/components/avatar-context";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -57,7 +57,6 @@ const RTC_CONFIG: RTCConfiguration = {
   ],
 };
 
-const CHANNEL_NAME = "untuk-ririn-live-booth-room";
 
 function drawVideoCover(
   ctx: CanvasRenderingContext2D,
@@ -105,7 +104,10 @@ export function LiveCallBooth({ soundEnabled }: { soundEnabled: boolean }) {
   const router = useRouter();
   const prefersReduced = useReducedMotion();
   const currentPerson = useCurrentPerson();
-  const partnerName = currentPerson === "ririn" ? "Vinay" : "Ririn";
+  const coupleProfile = useCoupleProfile();
+  const liveBoothChannel = `${coupleProfile.channelPrefix}-live-booth-room`;
+  const partnerName =
+    currentPerson === "ririn" ? coupleProfile.wifeName : coupleProfile.husbandName;
 
   const localVideoRef = useRef<HTMLVideoElement>(null);
   const remoteVideoRef = useRef<HTMLVideoElement>(null);
@@ -482,7 +484,7 @@ export function LiveCallBooth({ soundEnabled }: { soundEnabled: boolean }) {
     });
 
     const supabase = createClient();
-    const channel = supabase.channel(CHANNEL_NAME, {
+    const channel = supabase.channel(liveBoothChannel, {
       config: {
         presence: { key: currentPerson },
         broadcast: { self: false },

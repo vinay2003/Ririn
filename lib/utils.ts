@@ -5,12 +5,13 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-export function formatFriendlyDate(dateStr: string, lang: "id" | "en"): string {
+export function formatFriendlyDate(dateStr: string, lang: "id" | "en" | "tl"): string {
   if (!dateStr) return "";
   const [year, month, day] = dateStr.split("-").map(Number);
   const date = year && month && day ? new Date(year, month - 1, day) : new Date(dateStr);
   if (Number.isNaN(date.getTime())) return dateStr;
-  return new Intl.DateTimeFormat(lang === "id" ? "id-ID" : "en-US", {
+  const locale = lang === "id" ? "id-ID" : lang === "tl" ? "fil-PH" : "en-US";
+  return new Intl.DateTimeFormat(locale, {
     day: "numeric",
     month: "long",
     year: "numeric",

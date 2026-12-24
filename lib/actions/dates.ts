@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
-import { resolvePersonFromEmail } from "@/lib/author";
+import { getCurrentCoupleId } from "@/lib/supabase/couple";
+import { getCoupleStoragePrefix, resolvePersonFromEmail } from "@/lib/author";
 import { isSafeStoragePath } from "@/lib/security";
 import type {
   CheckinMood,
@@ -127,7 +128,7 @@ export async function createVoiceUploadUrlAction(
   } = await supabase.auth.getUser();
   if (!user) return { error: "Unauthorized" };
 
-  const path = `voice-notes/${crypto.randomUUID()}.${parsed.data}`;
+  const path = `${getCoupleStoragePrefix(user.email, "voice-notes")}${crypto.randomUUID()}.${parsed.data}`;
   const { data, error } = await supabase.storage
     .from("songs")
     .createSignedUploadUrl(path);
@@ -144,7 +145,7 @@ const createVoiceSchema = z.object({
   storage_path: z
     .string()
     .max(300)
-    .refine((p) => isSafeStoragePath(p, "voice-notes/"), "Invalid audio path"),
+    .refine((p) => isSafeStoragePath(p), "Invalid audio path"),
   duration_sec: z.number().int().min(0).max(600).nullable().optional(),
 });
 
@@ -412,18 +413,20 @@ export async function saveMoodCheckinAction(
   if (!user) return { error: "Unauthorized" };
 
   const personKey = resolvePersonFromEmail(user.email);
+  const coupleId = await getCurrentCoupleId(supabase, user.id);
 
   const { data, error } = await supabase
     .from("mood_checkins")
     .upsert(
       {
+        ...(coupleId ? { couple_id: coupleId } : {}),
         person_key: personKey,
         mood_key: parsed.data.mood_key as CheckinMood,
         note: parsed.data.note,
         updated_by: user.id,
         updated_at: new Date().toISOString(),
       },
-      { onConflict: "person_key" }
+      { onConflict: coupleId ? "couple_id,person_key" : "person_key" }
     )
     .select()
     .single();

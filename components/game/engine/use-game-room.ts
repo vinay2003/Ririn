@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/client";
 import { useStickers } from "@/components/sticker-context";
+import { useCoupleProfile } from "@/components/avatar-context";
 import type { SignedCustomSticker } from "@/lib/types";
 import type { FloatingReactionItem } from "./types";
 
@@ -27,6 +28,7 @@ export function useGameRoom({
   const partnerKey: "vinay" | "ririn" =
     currentPerson === "vinay" ? "ririn" : "vinay";
   const { stickers } = useStickers();
+  const coupleProfile = useCoupleProfile();
 
   const [partnerOnline, setPartnerOnline] = useState(false);
   const [connected, setConnected] = useState(false);
@@ -62,7 +64,7 @@ export function useGameRoom({
 
   useEffect(() => {
     const supabase = createClient();
-    const channel = supabase.channel(`game:${channelKey}`, {
+    const channel = supabase.channel(`game:${coupleProfile.channelPrefix}:${channelKey}`, {
       config: {
         presence: { key: currentPerson },
         broadcast: { self: false },
@@ -115,7 +117,7 @@ export function useGameRoom({
       void channel.unsubscribe();
       channelRef.current = null;
     };
-  }, [channelKey, currentPerson, partnerKey, spawnReaction]);
+  }, [channelKey, coupleProfile.channelPrefix, currentPerson, partnerKey, spawnReaction]);
 
   const sendEvent = useCallback(
     (subEvent: string, data: Record<string, unknown> = {}) => {

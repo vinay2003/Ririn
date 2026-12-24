@@ -16,8 +16,12 @@ import type { Language } from "@/lib/types";
 
 // Username -> internal Supabase Auth email mapping (never shown to users)
 const USERNAME_TO_EMAIL: Record<string, string> = {
+  // Couple #1: Vinay & Ririn
   "ririn is my wife": "husband@untukririn.app",
   "vinay is my husband": "wife@untukririn.app",
+  // Couple #2: Vin & May (Table Tennis Duo — isolated couple workspace)
+  "may is my wife": "vin@untukmay.app",
+  "vin is my husband": "may@untukmay.app",
 };
 
 const RATE_COOKIE_NAME = "ririn_auth_cd";
@@ -214,7 +218,7 @@ export async function logoutAction(): Promise<void> {
 }
 
 export async function setLanguageAction(lang: Language): Promise<void> {
-  const valid = lang === "en" ? "en" : "id";
+  const valid: Language = lang === "en" ? "en" : lang === "tl" ? "tl" : "id";
   const cookieStore = await cookies();
   cookieStore.set(LANG_COOKIE_NAME, valid, {
     path: "/",

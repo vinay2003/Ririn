@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
-import { resolvePersonFromEmail } from "@/lib/author";
+import { getCoupleStoragePrefix, resolvePersonFromEmail } from "@/lib/author";
 import { isSafeStoragePath } from "@/lib/security";
 import { getDefaultOwnersForSharedLayout } from "@/lib/booth-utils";
 import type {
@@ -136,11 +136,12 @@ export async function createBoothSlotUploadUrlAction(
   if (!user) return { error: "Unauthorized" };
 
   const now = new Date();
-  const folder = `booth-drafts/${now.getFullYear()}/${String(
-    now.getMonth() + 1
-  ).padStart(2, "0")}`;
+  const folder = getCoupleStoragePrefix(
+    user.email,
+    `booth-drafts/${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, "0")}`
+  );
   const cleanExt = parsed.data === "jpeg" ? "jpg" : parsed.data;
-  const path = `${folder}/${crypto.randomUUID()}.${cleanExt}`;
+  const path = `${folder}${crypto.randomUUID()}.${cleanExt}`;
 
   const { data, error } = await supabase.storage
     .from("memories")
@@ -223,7 +224,7 @@ const saveSlotSchema = z.object({
     .trim()
     .min(1)
     .max(400)
-    .refine((p) => isSafeStoragePath(p, "booth-drafts/"), "Invalid storage path"),
+    .refine((p) => isSafeStoragePath(p), "Invalid storage path"),
 });
 
 export async function saveBoothSlotAction(

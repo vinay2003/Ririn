@@ -29,6 +29,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { useLanguage } from "@/lib/i18n/context";
+import { useCoupleProfile } from "@/components/avatar-context";
 import { createClient as createBrowserClient } from "@/lib/supabase/client";
 import { compressImageFile } from "@/lib/image-compression";
 import {
@@ -183,9 +184,11 @@ export function TreatsView({
   }, [dict.treats.liveUpdated]);
 
   // Real-time broadcast sync between both phones
+  const coupleProfile = useCoupleProfile();
+  const treatsChannelName = `${coupleProfile.channelPrefix}-treats-room`;
   useEffect(() => {
     const supabase = createBrowserClient();
-    const channel = supabase.channel("untuk-ririn-treats-room", {
+    const channel = supabase.channel(treatsChannelName, {
       config: { broadcast: { self: false } },
     });
 
@@ -202,7 +205,7 @@ export function TreatsView({
       channelRef.current = null;
       void supabase.removeChannel(channel);
     };
-  }, [refreshLive]);
+  }, [refreshLive, treatsChannelName]);
 
   const emitSync = useCallback(() => {
     void channelRef.current?.send({

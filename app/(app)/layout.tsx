@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import { signSongRows } from "@/lib/actions/songs";
 import { getSignedAvatars } from "@/lib/avatars";
-import { resolvePersonFromEmail } from "@/lib/author";
+import { resolveCoupleKeyFromEmail, resolvePersonFromEmail } from "@/lib/author";
 import { getServerLanguage } from "@/lib/i18n/server";
 import type {
   ActivityFeedItem,
@@ -36,6 +36,7 @@ export default async function ProtectedLayout({
 
   const lang = await getServerLanguage();
   const currentPerson = resolvePersonFromEmail(user.email);
+  const coupleKey = resolveCoupleKeyFromEmail(user.email);
 
   let initialSongs: SignedSong[] = [];
   let entryCount = 0;
@@ -246,10 +247,10 @@ export default async function ProtectedLayout({
   activityPool.sort((a, b) => b.created_at.localeCompare(a.created_at));
   const recentActivity = activityPool.slice(0, 6);
 
-  const avatars = await getSignedAvatars();
+  const avatars = await getSignedAvatars(coupleKey);
 
   return (
-    <AvatarProvider avatars={avatars} currentPerson={currentPerson}>
+    <AvatarProvider avatars={avatars} currentPerson={currentPerson} coupleKey={coupleKey}>
       <MusicProvider initialSongs={initialSongs}>
         <LocationSyncAgent defaultPerson={currentPerson} />
         <FloatingParticles />

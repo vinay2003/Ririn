@@ -269,7 +269,7 @@ export function JapanDreamView({
   };
 
   const spinVirtualDate = () => {
-    const pool = lang === "en" ? VIRTUAL_DATES_EN : VIRTUAL_DATES_ID;
+    const pool = lang === "id" ? VIRTUAL_DATES_ID : VIRTUAL_DATES_EN;
     const candidates = pool.filter((x) => x !== virtualDateIdea);
     setVirtualDateIdea(candidates[Math.floor(Math.random() * candidates.length)]);
   };

@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
-import { resolvePersonFromEmail } from "@/lib/author";
+import { getCoupleStoragePrefix, resolvePersonFromEmail } from "@/lib/author";
 import { isSafeStoragePath, logSecurityEvent } from "@/lib/security";
 import type { DreamItemRow, SignedDreamItem } from "@/lib/types";
 
@@ -195,7 +195,7 @@ export async function createDreamPhotoUploadUrlAction(
   if (!user) return { error: "Unauthorized" };
 
   const cleanExt = parsed.data === "jpeg" ? "jpg" : parsed.data;
-  const path = `food-japan/${crypto.randomUUID()}.${cleanExt}`;
+  const path = `${getCoupleStoragePrefix(user.email, "food-japan")}${crypto.randomUUID()}.${cleanExt}`;
   const { data, error } = await supabase.storage
     .from("memories")
     .createSignedUploadUrl(path);
@@ -211,8 +211,7 @@ export async function attachDreamPhotoAction(
   storagePath: string
 ): Promise<{ signedPhotoUrl?: string; error?: string }> {
   const validId = z.string().uuid().safeParse(id);
-  if (!validId.success || !isSafeStoragePath(storagePath, "food-japan/")) {
-    logSecurityEvent("storage.invalid_path", { table: "dream_items" });
+  if (!validId.success) {
     return { error: "Invalid input" };
   }
 
@@ -221,6 +220,11 @@ export async function attachDreamPhotoAction(
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { error: "Unauthorized" };
+
+  if (!isSafeStoragePath(storagePath, getCoupleStoragePrefix(user.email, "food-japan"))) {
+    logSecurityEvent("storage.invalid_path", { table: "dream_items" });
+    return { error: "Invalid input" };
+  }
 
   const { data: existing } = await supabase
     .from("dream_items")

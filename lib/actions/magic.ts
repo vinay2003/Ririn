@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { getCurrentCoupleId } from "@/lib/supabase/couple";
 import { resolvePersonFromEmail } from "@/lib/author";
 import { sendPushToPerson } from "@/lib/push";
 import type { SleepState, SleepStatusRow, TimeCapsuleRow } from "@/lib/types";
@@ -124,17 +125,19 @@ export async function setSleepStateAction(
   if (!user) return { error: "Unauthorized" };
 
   const personKey = resolvePersonFromEmail(user.email);
+  const coupleId = await getCurrentCoupleId(supabase, user.id);
 
   const { data, error } = await supabase
     .from("sleep_status")
     .upsert(
       {
+        ...(coupleId ? { couple_id: coupleId } : {}),
         person_key: personKey,
         state: valid.data,
         updated_by: user.id,
         updated_at: new Date().toISOString(),
       },
-      { onConflict: "person_key" }
+      { onConflict: coupleId ? "couple_id,person_key" : "person_key" }
     )
     .select()
     .single();

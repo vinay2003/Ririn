@@ -92,6 +92,7 @@ export interface Database {
       comfort_notes: {
         Row: {
           id: string;
+          couple_id?: string;
           mood_key: string;
           title_id: string;
           body_id: string;
@@ -102,6 +103,7 @@ export interface Database {
         };
         Insert: {
           id?: string;
+          couple_id?: string;
           mood_key: string;
           title_id: string;
           body_id: string;
@@ -161,6 +163,7 @@ export interface Database {
       shared_locations: {
         Row: {
           id: string;
+          couple_id?: string;
           person_key: string;
           display_name: string;
           lat: number;
@@ -171,6 +174,7 @@ export interface Database {
         };
         Insert: {
           id?: string;
+          couple_id?: string;
           person_key: string;
           display_name: string;
           lat: number;
@@ -729,6 +733,7 @@ export interface Database {
       };
       mood_checkins: {
         Row: {
+          couple_id?: string;
           person_key: "vinay" | "ririn";
           mood_key: "calm" | "happy" | "tired" | "overthinking" | "missing" | "craving";
           note: string;
@@ -736,6 +741,7 @@ export interface Database {
           updated_at: string;
         };
         Insert: {
+          couple_id?: string;
           person_key: "vinay" | "ririn";
           mood_key?: "calm" | "happy" | "tired" | "overthinking" | "missing" | "craving";
           note?: string;
@@ -780,12 +786,14 @@ export interface Database {
       };
       sleep_status: {
         Row: {
+          couple_id?: string;
           person_key: "vinay" | "ririn";
           state: "awake" | "sleepy" | "asleep";
           updated_by: string | null;
           updated_at: string;
         };
         Insert: {
+          couple_id?: string;
           person_key: "vinay" | "ririn";
           state?: "awake" | "sleepy" | "asleep";
           updated_by?: string | null;
@@ -1196,6 +1204,7 @@ export interface Database {
       };
       partner_preferences: {
         Row: {
+          couple_id?: string;
           person_key: "vinay" | "ririn";
           country_code: string;
           fav_food_drinks: string;
@@ -1207,6 +1216,7 @@ export interface Database {
           updated_at: string;
         };
         Insert: {
+          couple_id?: string;
           person_key: "vinay" | "ririn";
           country_code?: string;
           fav_food_drinks?: string;

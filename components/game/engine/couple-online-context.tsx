@@ -2,9 +2,7 @@
 
 import React, { createContext, useContext, useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { useCurrentPerson } from "@/components/avatar-context";
-
-const GLOBAL_GAMES_PRESENCE_CHANNEL = "untuk-ririn-games-presence";
+import { useCoupleProfile, useCurrentPerson } from "@/components/avatar-context";
 
 interface CoupleOnlineState {
   currentPerson: "vinay" | "ririn";
@@ -22,16 +20,19 @@ export function CoupleOnlineProvider({
   children: React.ReactNode;
 }) {
   const currentPerson = useCurrentPerson();
+  const profile = useCoupleProfile();
   const partnerKey: "vinay" | "ririn" =
     currentPerson === "vinay" ? "ririn" : "vinay";
-  const partnerName = partnerKey === "ririn" ? "Ririn" : "Vinay";
+  const partnerName =
+    partnerKey === "ririn" ? profile.wifeName : profile.husbandName;
+  const presenceChannel = `${profile.channelPrefix}-games-presence`;
 
   const [partnerOnline, setPartnerOnline] = useState(false);
   const [connected, setConnected] = useState(false);
 
   useEffect(() => {
     const supabase = createClient();
-    const channel = supabase.channel(GLOBAL_GAMES_PRESENCE_CHANNEL, {
+    const channel = supabase.channel(presenceChannel, {
       config: { presence: { key: currentPerson } },
     });
 
@@ -64,7 +65,7 @@ export function CoupleOnlineProvider({
       document.removeEventListener("visibilitychange", handleVisibility);
       void channel.unsubscribe();
     };
-  }, [currentPerson, partnerKey]);
+  }, [currentPerson, partnerKey, presenceChannel]);
 
   return (
     <CoupleOnlineContext.Provider
@@ -84,13 +85,15 @@ export function CoupleOnlineProvider({
 export function useCoupleOnline(): CoupleOnlineState {
   const ctx = useContext(CoupleOnlineContext);
   const currentPerson = useCurrentPerson();
+  const profile = useCoupleProfile();
   const partnerKey: "vinay" | "ririn" =
     currentPerson === "vinay" ? "ririn" : "vinay";
   if (ctx) return ctx;
   return {
     currentPerson,
     partnerKey,
-    partnerName: partnerKey === "ririn" ? "Ririn" : "Vinay",
+    partnerName:
+      partnerKey === "ririn" ? profile.wifeName : profile.husbandName,
     partnerOnline: false,
     connected: false,
   };

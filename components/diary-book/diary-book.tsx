@@ -387,14 +387,14 @@ export function DiaryBook({
 
   const currentNote = comfortNotes.find((n) => n.mood_key === activeComfort);
   const noteTitle = currentNote
-    ? lang === "en"
-      ? currentNote.title_en
-      : currentNote.title_id
+    ? lang === "id"
+      ? currentNote.title_id
+      : currentNote.title_en
     : dict.comfort.tabs[activeComfort].title;
   const noteBody = currentNote
-    ? lang === "en"
-      ? currentNote.body_en
-      : currentNote.body_id
+    ? lang === "id"
+      ? currentNote.body_id
+      : currentNote.body_en
     : dict.comfort.tabs[activeComfort].body;
 
   const headerStamp = (label: string, dateNote: string) => (
@@ -523,7 +523,7 @@ export function DiaryBook({
                 </p>
                 <span className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-amber-gold/35 bg-white/[0.06] px-3 py-1 text-[11px] font-medium text-[#ffe3a3]">
                   <Heart className="h-3 w-3 fill-amber-gold text-amber-gold" />
-                  {lang === "en" ? daysInfo.labelEn : daysInfo.labelId}
+                  {lang === "id" ? daysInfo.labelId : daysInfo.labelEn}
                 </span>
               </div>
             </div>
@@ -534,7 +534,7 @@ export function DiaryBook({
             <div className="paper-ruled book-page-surface flex flex-col px-5 py-4 sm:px-7 sm:py-5">
               {headerStamp(
                 dict.letter.eyebrow,
-                lang === "en" ? daysInfo.labelEn : daysInfo.labelId
+                lang === "id" ? daysInfo.labelId : daysInfo.labelEn
               )}
               <div className="margin-line pl-3.5 sm:pl-4 flex-1">
                 <p className="font-hand text-xl text-amber-gold">
@@ -1006,7 +1006,7 @@ export function DiaryBook({
                           <div className="flex items-center justify-between text-[10px] text-muted-foreground">
                             <span>
                               {mood.emoji}{" "}
-                              {lang === "en" ? mood.labelEn : mood.labelId}
+                              {lang === "id" ? mood.labelId : mood.labelEn}
                             </span>
                             <span className="inline-flex items-center gap-1">
                               <Calendar className="h-2.5 w-2.5 text-amber-gold" />

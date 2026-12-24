@@ -30,7 +30,7 @@ import {
   recordGameRoundAction,
 } from "@/lib/actions/game";
 import { useLanguage } from "@/lib/i18n/context";
-import { useAvatars, useCurrentPerson } from "@/components/avatar-context";
+import { useAvatars, useCoupleProfile, useCurrentPerson } from "@/components/avatar-context";
 import { formatRelativeAge } from "@/lib/geo";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -66,7 +66,6 @@ interface SyncPayload {
 }
 
 const SOUND_PREF_KEY = "ririn_game_sound";
-const CHANNEL_NAME = "untuk-ririn-play-room";
 
 function detectSecondsInPrompt(text: string): number | null {
   const match = text.match(/(\d{1,3})\s*(?:second|sec|detik|dtk)/i);
@@ -229,10 +228,13 @@ export function TruthOrDareView({
     []
   );
 
+  const coupleProfile = useCoupleProfile();
+  const playChannelName = `${coupleProfile.channelPrefix}-play-room`;
+
   // Realtime room: presence + exact dish spin sync + locked card sync + alternating turn sync
   useEffect(() => {
     const supabase = createClient();
-    const channel = supabase.channel(CHANNEL_NAME, {
+    const channel = supabase.channel(playChannelName, {
       config: {
         presence: { key: currentPerson },
         broadcast: { self: false },
@@ -357,7 +359,7 @@ export function TruthOrDareView({
       void channel.unsubscribe();
       channelRef.current = null;
     };
-  }, [currentPerson, partnerKey]);
+  }, [currentPerson, partnerKey, playChannelName]);
 
   const combinedDeck = useMemo<ActiveCard[]>(() => {
     const builtins: ActiveCard[] = BUILTIN_GAME_DECK.map((c) => ({
@@ -365,7 +367,7 @@ export function TruthOrDareView({
       kind: c.kind,
       level: c.level,
       audience: c.audience ?? "both",
-      text: lang === "en" ? c.textEn : c.textId,
+      text: lang === "id" ? c.textId : c.textEn,
       isCustom: false,
     }));
     const customs: ActiveCard[] = customPrompts.map((c) => ({
@@ -373,7 +375,7 @@ export function TruthOrDareView({
       kind: c.kind,
       level: c.level,
       audience: "both",
-      text: lang === "en" ? c.text_en || c.text_id : c.text_id,
+      text: lang === "id" ? c.text_id : c.text_en || c.text_id,
       isCustom: true,
     }));
     return [...customs, ...builtins];
@@ -1069,7 +1071,7 @@ export function TruthOrDareView({
                       {cp.author_key === "ririn" ? "Ririn" : "Vinay"}
                     </span>
                     <p className="text-[11.5px] text-foreground">
-                      {lang === "en" ? cp.text_en || cp.text_id : cp.text_id}
+                      {lang === "id" ? cp.text_id : cp.text_en || cp.text_id}
                     </p>
                   </div>
                   <button

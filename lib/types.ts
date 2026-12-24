@@ -1,4 +1,4 @@
-export type Language = "id" | "en";
+export type Language = "id" | "en" | "tl";
 
 export type MoodKey = "calm" | "happy" | "tired" | "missing" | "grateful" | "worried";
 

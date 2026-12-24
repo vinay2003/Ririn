@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
-import { resolvePersonFromEmail } from "@/lib/author";
+import { getCoupleStoragePrefix, resolvePersonFromEmail } from "@/lib/author";
 import { isSafeStoragePath, logSecurityEvent } from "@/lib/security";
 import { isValidReactionEmoji } from "@/lib/emojis";
 import {
@@ -43,15 +43,15 @@ export async function createPhotoUploadUrlsAction(
   if (!user) return { error: "Please sign in again before uploading." };
 
   const now = new Date();
-  const folder = `${now.getFullYear()}/${String(now.getMonth() + 1).padStart(
-    2,
-    "0"
-  )}`;
+  const folder = getCoupleStoragePrefix(
+    user.email,
+    `${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, "0")}`
+  );
 
   const results: Array<{ path: string; token: string }> = [];
   for (const file of parsed.data) {
     const ext = file.ext === "jpeg" ? "jpg" : file.ext;
-    const path = `${folder}/${crypto.randomUUID()}.${ext}`;
+    const path = `${folder}${crypto.randomUUID()}.${ext}`;
     const { data, error } = await supabase.storage
       .from("memories")
       .createSignedUploadUrl(path);
