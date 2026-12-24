@@ -1,10 +1,31 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
-import { BookHeart, Eye, EyeOff, Loader2, ShieldCheck, Video } from "lucide-react";
+import React, { useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import {
+  BookHeart,
+  Camera,
+  Eye,
+  EyeOff,
+  Loader2,
+  ShieldCheck,
+  Trash2,
+  Video,
+} from "lucide-react";
 import { toast } from "sonner";
 import { useLanguage } from "@/lib/i18n/context";
 import { changePasswordAction } from "@/lib/actions/auth";
+import {
+  createAvatarUploadUrlAction,
+  refreshMyAvatarUrlAction,
+  removeMyAvatarAction,
+} from "@/lib/actions/avatars";
+import { createClient as createBrowserClient } from "@/lib/supabase/client";
+import {
+  useAvatars,
+  useCoupleProfile,
+  useUpdateAvatar,
+} from "@/components/avatar-context";
 import { AvCheckPanel } from "@/components/av-check-panel";
 import { BackupBookPanel } from "@/components/backup-book-panel";
 import { PushSettingsPanel } from "@/components/push-settings-panel";
@@ -31,6 +52,42 @@ function getPasswordStrength(pw: string): 0 | 1 | 2 | 3 {
   return Math.min(3, Math.max(1, score)) as 1 | 2 | 3;
 }
 
+/**
+ * Center-crops and compresses any image file to a crisp 512x512 square JPEG blob.
+ */
+async function cropToAvatarBlob(file: File): Promise<Blob> {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error("Could not read image"));
+      el.src = url;
+    });
+    const size = 512;
+    const canvas = document.createElement("canvas");
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("Canvas unavailable");
+
+    const iw = img.naturalWidth || img.width;
+    const ih = img.naturalHeight || img.height;
+    const side = Math.min(iw, ih);
+    const sx = (iw - side) / 2;
+    const sy = (ih - side) / 2;
+    ctx.drawImage(img, sx, sy, side, side, 0, 0, size, size);
+
+    const blob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob(resolve, "image/jpeg", 0.88)
+    );
+    if (!blob) throw new Error("Could not encode avatar");
+    return blob;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
 export function SettingsModal({
   open,
   onOpenChange,
@@ -40,14 +97,27 @@ export function SettingsModal({
   onOpenChange: (open: boolean) => void;
   currentPerson: "vinay" | "ririn";
 }) {
+  const router = useRouter();
   const { lang, dict } = useLanguage();
+  const isId = lang === "id";
+  const isTl = lang === "tl";
+  const profile = useCoupleProfile();
+  const avatars = useAvatars();
+  const updateAvatar = useUpdateAvatar();
+
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [settingsTab, setSettingsTab] = useState<"av" | "backup" | "security">("av");
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPasswords, setShowPasswords] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const myName =
+    currentPerson === "ririn" ? profile.wifeName : profile.husbandName;
+  const myAvatar = avatars[currentPerson] ?? "";
 
   const strength = useMemo(
     () => getPasswordStrength(newPassword),
@@ -59,6 +129,82 @@ export function SettingsModal({
     setNewPassword("");
     setConfirmPassword("");
     setError(null);
+  };
+
+  const handleAvatarSelected = async (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      toast.error(
+        isId
+          ? "Pilih file gambar saja ya."
+          : isTl
+          ? "Pumili ng file ng larawan lamang."
+          : "Please choose an image file."
+      );
+      return;
+    }
+
+    setIsUploadingAvatar(true);
+    try {
+      const blob = await cropToAvatarBlob(file);
+      const tokenRes = await createAvatarUploadUrlAction();
+      if (tokenRes.error || !tokenRes.path || !tokenRes.token) {
+        throw new Error(tokenRes.error ?? "Upload token failed");
+      }
+
+      const supabase = createBrowserClient();
+      const { error: upErr } = await supabase.storage
+        .from("memories")
+        .uploadToSignedUrl(tokenRes.path, tokenRes.token, blob, {
+          contentType: "image/jpeg",
+          upsert: true,
+        });
+      if (upErr) throw upErr;
+
+      const refreshed = await refreshMyAvatarUrlAction();
+      if (refreshed.url && refreshed.slot) {
+        updateAvatar(refreshed.slot, refreshed.url);
+      }
+      router.refresh();
+      toast.success(
+        isId
+          ? "Foto profil berhasil diperbarui 💛"
+          : isTl
+          ? "Na-update na ang profile photo mo 💛"
+          : "Profile picture updated 💛"
+      );
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Upload failed";
+      toast.error(msg);
+    } finally {
+      setIsUploadingAvatar(false);
+    }
+  };
+
+  const handleRemoveAvatar = async () => {
+    if (isUploadingAvatar || !myAvatar) return;
+    setIsUploadingAvatar(true);
+    try {
+      const res = await removeMyAvatarAction();
+      if (res.error) throw new Error(res.error);
+      updateAvatar(currentPerson, "");
+      router.refresh();
+      toast.success(
+        isId
+          ? "Foto profil dihapus."
+          : isTl
+          ? "Natanggal ang profile photo."
+          : "Profile picture removed."
+      );
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not remove photo");
+    } finally {
+      setIsUploadingAvatar(false);
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -122,14 +268,88 @@ export function SettingsModal({
           <DialogDescription>{dict.settings.subtitle}</DialogDescription>
         </DialogHeader>
 
-        <div className="flex items-center gap-2 rounded-2xl border border-border bg-paper-cream/75 px-3.5 py-2.5 text-xs">
-          <ShieldCheck className="h-4 w-4 shrink-0 text-amber-gold" />
-          <span className="text-muted-foreground">
-            {dict.settings.signedInAs}:{" "}
-            <strong className="text-foreground capitalize">
-              {currentPerson === "ririn" ? "Ririn 💛" : "Vinay 🤍"}
-            </strong>
-          </span>
+        {/* Account Identity & Profile Picture Uploader */}
+        <div className="flex items-center gap-3 rounded-2xl border border-border bg-paper-cream/75 px-3.5 py-3">
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={(e) => void handleAvatarSelected(e)}
+          />
+          <button
+            type="button"
+            disabled={isUploadingAvatar}
+            onClick={() => fileInputRef.current?.click()}
+            aria-label={isId ? "Ganti foto profil" : isTl ? "Palitan ang larawan" : "Change profile photo"}
+            className="group relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-amber-gold/75 bg-espresso text-base font-bold text-ivory shadow-sm cursor-pointer"
+          >
+            {myAvatar ? (
+              /* eslint-disable-next-line @next/next/no-img-element */
+              <img
+                src={myAvatar}
+                alt={myName}
+                className="h-full w-full object-cover object-top"
+              />
+            ) : (
+              <span>{myName[0]}</span>
+            )}
+            <span className="absolute inset-0 flex items-center justify-center bg-black/45 opacity-0 transition-opacity group-hover:opacity-100">
+              {isUploadingAvatar ? (
+                <Loader2 className="h-4 w-4 animate-spin text-white" />
+              ) : (
+                <Camera className="h-4 w-4 text-white" />
+              )}
+            </span>
+          </button>
+
+          <div className="min-w-0 flex-1 text-xs">
+            <p className="text-muted-foreground">
+              {dict.settings.signedInAs}:{" "}
+              <strong className="text-foreground">
+                {myName} {profile.hobbyEmoji ?? "💛"}
+              </strong>
+            </p>
+            <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={isUploadingAvatar}
+                onClick={() => fileInputRef.current?.click()}
+                className="h-7 rounded-full px-2.5 text-[11px]"
+              >
+                {isUploadingAvatar ? (
+                  <Loader2 className="h-3 w-3 animate-spin" />
+                ) : (
+                  <Camera className="h-3 w-3" />
+                )}
+                {myAvatar
+                  ? isId
+                    ? "Ganti Foto"
+                    : isTl
+                    ? "Palitan"
+                    : "Change Photo"
+                  : isId
+                  ? "Tambah Foto"
+                  : isTl
+                  ? "Magdagdag ng Foto"
+                  : "Add Photo"}
+              </Button>
+              {myAvatar && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  disabled={isUploadingAvatar}
+                  onClick={() => void handleRemoveAvatar()}
+                  className="h-7 rounded-full px-2 text-[11px] text-muted-foreground hover:text-destructive"
+                >
+                  <Trash2 className="h-3 w-3" />
+                </Button>
+              )}
+            </div>
+          </div>
         </div>
 
         {/* Settings Tabs: Video & Voice Check | Backup & Book | Security */}
@@ -158,7 +378,7 @@ export function SettingsModal({
             )}
           >
             <BookHeart className="h-3.5 w-3.5 shrink-0" />
-            <span className="truncate">{lang === "id" ? "Buku/Backup" : "Backup"}</span>
+            <span className="truncate">{isId ? "Buku/Backup" : "Backup"}</span>
           </button>
           <button
             type="button"

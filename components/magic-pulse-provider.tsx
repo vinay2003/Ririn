@@ -267,11 +267,13 @@ export function MagicHeaderPulseButton() {
 export function MagicSidebarWidget() {
   const ctx = useMagicPulse();
   const { dict } = useLanguage();
+  const coupleProfile = useCoupleProfile();
   if (!ctx) return null;
 
   const partnerKey: "vinay" | "ririn" =
     ctx.currentPerson === "vinay" ? "ririn" : "vinay";
-  const partnerName = partnerKey === "ririn" ? "Ririn" : "Vinay";
+  const partnerName =
+    partnerKey === "ririn" ? coupleProfile.wifeName : coupleProfile.husbandName;
   const partnerState = ctx.sleep[partnerKey].state;
   const myState = ctx.sleep[ctx.currentPerson].state;
 

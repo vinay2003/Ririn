@@ -183,10 +183,14 @@ export function DiaryBook({
       }
 
       const mobileView = stageW < 820;
-      const targetH = Math.max(400, Math.min(680, stageH - 12));
-      const targetPageW = mobileView
-        ? Math.max(280, Math.min(500, stageW - 12))
-        : Math.max(360, Math.min(520, Math.floor((stageW - 24) / 2)));
+      const maxPageH = Math.max(380, Math.min(700, stageH - 20));
+      const maxPageWByWidth = mobileView
+        ? Math.max(280, Math.min(500, stageW - 20))
+        : Math.max(320, Math.min(500, Math.floor((stageW - 44) / 2)));
+      // Keep authentic portrait hardcover ratio (~3:4) so covers/pages never look squished or cut
+      const pageWByHeight = Math.round(maxPageH * 0.76);
+      const targetPageW = Math.max(260, Math.min(maxPageWByWidth, pageWByHeight));
+      const targetH = Math.max(360, Math.min(maxPageH, Math.round(targetPageW / 0.76)));
 
       // Guarantee explicit dimensions before PageFlip reads them
       bookEl.style.width = `${mobileView ? targetPageW : targetPageW * 2}px`;
@@ -197,10 +201,10 @@ export function DiaryBook({
           width: targetPageW,
           height: targetH,
           size: "stretch",
-          minWidth: 280,
-          maxWidth: 560,
-          minHeight: 380,
-          maxHeight: 720,
+          minWidth: 260,
+          maxWidth: 520,
+          minHeight: 360,
+          maxHeight: 700,
           drawShadow: true,
           maxShadowOpacity: 0.45,
           flippingTime: prefersReduced ? 120 : 880,
@@ -469,13 +473,25 @@ export function DiaryBook({
       {/* ===== STPAGEFLIP PHYSICAL BOOK STAGE ===== */}
       <div
         ref={stageRef}
-        className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden"
+        className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden p-2 sm:p-3"
       >
         <div
-          ref={bookElRef}
-          className="mx-auto select-none"
-          aria-label="Our Keepsake Diary Book"
+          className="flex h-full w-full items-center justify-center transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+          style={{
+            transform: isPortrait
+              ? "translateX(0%)"
+              : pageIdx === 0
+              ? "translateX(-25%)"
+              : pageIdx >= totalPages - 1 && totalPages > 1
+              ? "translateX(25%)"
+              : "translateX(0%)",
+          }}
         >
+          <div
+            ref={bookElRef}
+            className="mx-auto select-none"
+            aria-label="Our Keepsake Diary Book"
+          >
           {/* PAGE 0: HARDCOVER FRONT COVER */}
           <div
             data-density="hard"
@@ -1157,6 +1173,7 @@ export function DiaryBook({
             </div>
           </div>
         </div>
+        </div>
       </div>
 
       {/* Bottom Page-Turner Controls */}
@@ -1180,7 +1197,7 @@ export function DiaryBook({
             className="min-h-[36px] rounded-full px-3 text-xs font-medium text-muted-foreground hover:bg-card hover:text-foreground cursor-pointer"
           >
             {pageLabelText}
-            {totalPages > 0 && pageIdx > 0 && pageIdx < 11
+            {totalPages > 0 && pageIdx > 0 && pageIdx < totalPages - 1
               ? ` · ${dict.book.closeBook}`
               : ""}
           </button>

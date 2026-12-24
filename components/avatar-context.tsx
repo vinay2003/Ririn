@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext } from "react";
+import React, { createContext, useCallback, useContext, useState } from "react";
 import {
   COUPLE_PROFILES,
   type CoupleKey,
@@ -14,13 +14,16 @@ export interface CoupleAvatarUrls {
 }
 
 const AvatarContext = createContext<CoupleAvatarUrls>({ vinay: "", ririn: "" });
+const AvatarUpdateContext = createContext<
+  (slot: CouplePerson, url: string) => void
+>(() => {});
 const CurrentPersonContext = createContext<CouplePerson>("vinay");
 const CoupleProfileContext = createContext<CoupleProfile>(
   COUPLE_PROFILES["vinay-ririn"]
 );
 
 export function AvatarProvider({
-  avatars,
+  avatars: initialAvatars,
   currentPerson = "vinay",
   coupleKey = "vinay-ririn",
   children,
@@ -30,20 +33,32 @@ export function AvatarProvider({
   coupleKey?: CoupleKey;
   children: React.ReactNode;
 }) {
+  const [avatars, setAvatars] = useState<CoupleAvatarUrls>(initialAvatars);
   const profile = COUPLE_PROFILES[coupleKey] ?? COUPLE_PROFILES["vinay-ririn"];
+
+  const setAvatarUrl = useCallback((slot: CouplePerson, url: string) => {
+    setAvatars((prev) => ({ ...prev, [slot]: url }));
+  }, []);
+
   return (
     <AvatarContext.Provider value={avatars}>
-      <CurrentPersonContext.Provider value={currentPerson}>
-        <CoupleProfileContext.Provider value={profile}>
-          {children}
-        </CoupleProfileContext.Provider>
-      </CurrentPersonContext.Provider>
+      <AvatarUpdateContext.Provider value={setAvatarUrl}>
+        <CurrentPersonContext.Provider value={currentPerson}>
+          <CoupleProfileContext.Provider value={profile}>
+            {children}
+          </CoupleProfileContext.Provider>
+        </CurrentPersonContext.Provider>
+      </AvatarUpdateContext.Provider>
     </AvatarContext.Provider>
   );
 }
 
 export function useAvatars(): CoupleAvatarUrls {
   return useContext(AvatarContext);
+}
+
+export function useUpdateAvatar(): (slot: CouplePerson, url: string) => void {
+  return useContext(AvatarUpdateContext);
 }
 
 export function useCurrentPerson(): CouplePerson {
