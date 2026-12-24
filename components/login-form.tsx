@@ -17,6 +17,7 @@ export function LoginForm({ nextPath = "/" }: { nextPath?: string }) {
   const { dict } = useLanguage();
   const [state, formAction, isPending] = useActionState(loginAction, INITIAL_STATE);
   const [showPassword, setShowPassword] = useState(false);
+  const [username, setUsername] = useState("");
 
   return (
     <main className="candle-glow relative flex min-h-screen flex-col items-center justify-center px-4 py-10">
@@ -81,6 +82,8 @@ export function LoginForm({ nextPath = "/" }: { nextPath?: string }) {
                   id="username"
                   name="username"
                   type="text"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
                   autoComplete="username"
                   autoCapitalize="none"
                   autoCorrect="off"

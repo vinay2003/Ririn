@@ -50,17 +50,23 @@ async function main() {
   loadEnvLocal();
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const serviceRoleKey =
+    process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY;
+  const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   const seedPassword = process.env.SEED_USER_PASSWORD;
 
   if (!supabaseUrl || !serviceRoleKey) {
-    console.error("Missing NEXT_PUBLIC_SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY.");
+    console.error(
+      "Missing NEXT_PUBLIC_SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY (or SUPABASE_SECRET_KEY)."
+    );
     process.exit(1);
   }
   if (!seedPassword || seedPassword.length < 6) {
     console.error("Missing or too-short SEED_USER_PASSWORD (min 6 chars).");
     process.exit(1);
   }
+
+  console.log(`Target Supabase project: ${new URL(supabaseUrl).hostname}`);
 
   const supabase = createClient(supabaseUrl, serviceRoleKey, {
     auth: { autoRefreshToken: false, persistSession: false },
@@ -172,6 +178,24 @@ async function main() {
   }
 
   console.log(`\nLinked Vin & May to isolated couple workspace (${coupleId}) — Table Tennis Duo 🏓`);
+
+  // Verify sign-in immediately with the publishable key (never prints password)
+  if (publishableKey) {
+    const anonClient = createClient(supabaseUrl, publishableKey, {
+      auth: { autoRefreshToken: false, persistSession: false },
+    });
+    for (const acc of ACCOUNTS) {
+      const { error: verifyErr } = await anonClient.auth.signInWithPassword({
+        email: acc.email,
+        password: seedPassword,
+      });
+      if (verifyErr) {
+        console.error(`Verify login FAILED for ${acc.displayName} (${acc.email}):`, verifyErr.message);
+      } else {
+        console.log(`Verify login OK for ${acc.displayName} -> username: "${acc.username}"`);
+      }
+    }
+  }
 }
 
 main().catch((err) => {
