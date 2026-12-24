@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import type { Language } from "@/lib/types";
 import { useLanguage } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
 
@@ -51,7 +52,35 @@ export function PhilippinesFlagSvg({ className = "h-4 w-6" }: { className?: stri
   );
 }
 
-const LANG_ORDER = ["id", "en", "tl"] as const;
+const LANG_META: Record<
+  Language,
+  { code: string; country: string; native: string; title: string }
+> = {
+  id: {
+    code: "ID",
+    country: "Indonesia",
+    native: "Bahasa",
+    title: "Indonesia · Bahasa",
+  },
+  en: {
+    code: "EN",
+    country: "India",
+    native: "English",
+    title: "India · English",
+  },
+  tl: {
+    code: "TL",
+    country: "Pilipinas",
+    native: "Filipino",
+    title: "Pilipinas · Filipino (Tagalog)",
+  },
+};
+
+function renderFlag(code: Language, className: string) {
+  if (code === "id") return <IndonesiaFlagSvg className={className} />;
+  if (code === "en") return <IndiaFlagSvg className={className} />;
+  return <PhilippinesFlagSvg className={className} />;
+}
 
 export function LanguageSwitcher({
   variant = "full",
@@ -60,33 +89,24 @@ export function LanguageSwitcher({
   variant?: "full" | "compact";
   darkSurface?: boolean;
 }) {
-  const { lang, setLanguage } = useLanguage();
+  const { lang, allowedLanguages, setLanguage } = useLanguage();
+  const options = allowedLanguages.length > 0 ? allowedLanguages : (["id", "en"] as const);
+  const currentIdx = Math.max(0, options.indexOf(lang));
+  const nextLang = options[(currentIdx + 1) % options.length];
+  const currentMeta = LANG_META[lang];
+  const nextMeta = LANG_META[nextLang];
 
   if (variant === "compact") {
-    const nextLang = LANG_ORDER[(LANG_ORDER.indexOf(lang) + 1) % LANG_ORDER.length];
-    const meta =
-      lang === "id"
-        ? { code: "ID", title: "Indonesia · Bahasa", next: "India · English" }
-        : lang === "en"
-        ? { code: "EN", title: "India · English", next: "Pilipinas · Filipino" }
-        : { code: "TL", title: "Pilipinas · Filipino (Tagalog)", next: "Indonesia · Bahasa" };
-
     return (
       <button
         type="button"
         onClick={() => setLanguage(nextLang)}
-        aria-label={`Switch to ${meta.next}`}
-        title={meta.title}
+        aria-label={`Switch to ${nextMeta.title}`}
+        title={currentMeta.title}
         className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-border/80 bg-paper/85 px-2 text-xs font-semibold text-foreground cursor-pointer"
       >
-        {lang === "id" ? (
-          <IndonesiaFlagSvg className="h-3.5 w-5" />
-        ) : lang === "en" ? (
-          <IndiaFlagSvg className="h-3.5 w-5" />
-        ) : (
-          <PhilippinesFlagSvg className="h-3.5 w-5" />
-        )}
-        <span>{meta.code}</span>
+        {renderFlag(lang, "h-3.5 w-5")}
+        <span>{currentMeta.code}</span>
       </button>
     );
   }
@@ -96,101 +116,56 @@ export function LanguageSwitcher({
       role="group"
       aria-label="Language"
       className={cn(
-        "grid grid-cols-3 gap-1 rounded-xl border p-1",
+        "grid gap-1 rounded-xl border p-1",
+        options.length === 3 ? "grid-cols-3" : "grid-cols-2",
         darkSurface
           ? "border-amber-gold/30 bg-[#1c1614]/80 backdrop-blur-md"
           : "border-border bg-paper/80"
       )}
     >
-      <button
-        type="button"
-        onClick={() => setLanguage("id")}
-        aria-pressed={lang === "id"}
-        title="Indonesia · Bahasa"
-        className={cn(
-          "flex min-h-[42px] flex-col items-center justify-center gap-0.5 rounded-lg px-2 py-1 text-center transition-colors cursor-pointer sm:flex-row sm:gap-1.5 sm:text-left",
-          lang === "id"
-            ? darkSurface
-              ? "bg-amber-gold text-[#1b1410] shadow-sm"
-              : "bg-espresso text-ivory shadow-sm"
-            : darkSurface
-            ? "text-[#faf6f0]/75 hover:text-[#faf6f0]"
-            : "text-muted-foreground hover:bg-card hover:text-foreground"
-        )}
-      >
-        <IndonesiaFlagSvg className="h-3.5 w-5" />
-        <span className="flex flex-col leading-none">
-          <span className="text-[10px] font-semibold">ID</span>
-          <span
+      {options.map((code) => {
+        const meta = LANG_META[code];
+        const active = lang === code;
+        const isTwo = options.length === 2;
+        return (
+          <button
+            key={code}
+            type="button"
+            onClick={() => setLanguage(code)}
+            aria-pressed={active}
+            title={meta.title}
             className={cn(
-              "mt-0.5 hidden text-[8.5px] sm:inline",
-              lang === "id" ? "opacity-85" : "opacity-70"
+              "flex min-h-[40px] items-center justify-center rounded-lg px-2 py-1 transition-colors cursor-pointer",
+              isTwo
+                ? "gap-1.5 text-left"
+                : "flex-col gap-0.5 text-center sm:flex-row sm:gap-1.5 sm:text-left",
+              active
+                ? darkSurface
+                  ? "bg-amber-gold text-[#1b1410] shadow-sm"
+                  : "bg-espresso text-ivory shadow-sm"
+                : darkSurface
+                ? "text-[#faf6f0]/75 hover:text-[#faf6f0]"
+                : "text-muted-foreground hover:bg-card hover:text-foreground"
             )}
           >
-            Bahasa
-          </span>
-        </span>
-      </button>
-
-      <button
-        type="button"
-        onClick={() => setLanguage("en")}
-        aria-pressed={lang === "en"}
-        title="India · English"
-        className={cn(
-          "flex min-h-[42px] flex-col items-center justify-center gap-0.5 rounded-lg px-2 py-1 text-center transition-colors cursor-pointer sm:flex-row sm:gap-1.5 sm:text-left",
-          lang === "en"
-            ? darkSurface
-              ? "bg-amber-gold text-espresso shadow-sm"
-              : "bg-espresso text-ivory shadow-sm"
-            : darkSurface
-            ? "text-ivory/75 hover:text-ivory"
-            : "text-muted-foreground hover:bg-card hover:text-foreground"
-        )}
-      >
-        <IndiaFlagSvg className="h-3.5 w-5" />
-        <span className="flex flex-col leading-none">
-          <span className="text-[10px] font-semibold">EN</span>
-          <span
-            className={cn(
-              "mt-0.5 hidden text-[8.5px] sm:inline",
-              lang === "en" ? "opacity-85" : "opacity-70"
-            )}
-          >
-            English
-          </span>
-        </span>
-      </button>
-
-      <button
-        type="button"
-        onClick={() => setLanguage("tl")}
-        aria-pressed={lang === "tl"}
-        title="Pilipinas · Filipino (Tagalog)"
-        className={cn(
-          "flex min-h-[42px] flex-col items-center justify-center gap-0.5 rounded-lg px-2 py-1 text-center transition-colors cursor-pointer sm:flex-row sm:gap-1.5 sm:text-left",
-          lang === "tl"
-            ? darkSurface
-              ? "bg-amber-gold text-espresso shadow-sm"
-              : "bg-espresso text-ivory shadow-sm"
-            : darkSurface
-            ? "text-ivory/75 hover:text-ivory"
-            : "text-muted-foreground hover:bg-card hover:text-foreground"
-        )}
-      >
-        <PhilippinesFlagSvg className="h-3.5 w-5" />
-        <span className="flex flex-col leading-none">
-          <span className="text-[10px] font-semibold">TL</span>
-          <span
-            className={cn(
-              "mt-0.5 hidden text-[8.5px] sm:inline",
-              lang === "tl" ? "opacity-85" : "opacity-70"
-            )}
-          >
-            Filipino
-          </span>
-        </span>
-      </button>
+            {renderFlag(code, "h-3.5 w-5")}
+            <span className="flex flex-col leading-none">
+              <span className={cn("font-semibold", isTwo ? "text-[11px]" : "text-[10px]")}>
+                {isTwo ? meta.native : meta.code}
+              </span>
+              <span
+                className={cn(
+                  "mt-0.5 text-[8.5px]",
+                  isTwo ? "inline" : "hidden sm:inline",
+                  active ? "opacity-85" : "opacity-70"
+                )}
+              >
+                {isTwo ? meta.code : meta.native}
+              </span>
+            </span>
+          </button>
+        );
+      })}
     </div>
   );
 }

@@ -4,6 +4,7 @@ import {
   COUPLE_PROFILES,
   getCoupleStoragePrefix,
   getDisplayNameForSlot,
+  resolveAllowedLanguage,
   resolveCoupleKeyFromEmail,
   resolvePersonFromEmail,
 } from "@/lib/author";
@@ -53,5 +54,24 @@ describe("multi-couple isolation helpers", () => {
     expect(COUPLE_PROFILES["vin-may"].channelPrefix).not.toBe(
       COUPLE_PROFILES["vinay-ririn"].channelPrefix
     );
+  });
+
+  it("restricts allowed languages per couple", () => {
+    expect(COUPLE_PROFILES["vinay-ririn"].allowedLanguages).toEqual(["id", "en"]);
+    expect(COUPLE_PROFILES["vin-may"].allowedLanguages).toEqual(["en", "tl"]);
+    expect(
+      resolveAllowedLanguage(
+        "tl",
+        COUPLE_PROFILES["vinay-ririn"].allowedLanguages,
+        COUPLE_PROFILES["vinay-ririn"].defaultLanguage
+      )
+    ).toBe("id");
+    expect(
+      resolveAllowedLanguage(
+        "id",
+        COUPLE_PROFILES["vin-may"].allowedLanguages,
+        COUPLE_PROFILES["vin-may"].defaultLanguage
+      )
+    ).toBe("en");
   });
 });

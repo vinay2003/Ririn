@@ -2,8 +2,14 @@ import { redirect } from "next/navigation";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import { signSongRows } from "@/lib/actions/songs";
 import { getSignedAvatars } from "@/lib/avatars";
-import { resolveCoupleKeyFromEmail, resolvePersonFromEmail } from "@/lib/author";
+import {
+  COUPLE_PROFILES,
+  resolveAllowedLanguage,
+  resolveCoupleKeyFromEmail,
+  resolvePersonFromEmail,
+} from "@/lib/author";
 import { getServerLanguage } from "@/lib/i18n/server";
+import { LanguageProvider } from "@/lib/i18n/context";
 import type {
   ActivityFeedItem,
   CalendarMemoryItem,
@@ -34,9 +40,15 @@ export default async function ProtectedLayout({
     redirect("/login");
   }
 
-  const lang = await getServerLanguage();
+  const rawLang = await getServerLanguage();
   const currentPerson = resolvePersonFromEmail(user.email);
   const coupleKey = resolveCoupleKeyFromEmail(user.email);
+  const coupleProfile = COUPLE_PROFILES[coupleKey];
+  const lang = resolveAllowedLanguage(
+    rawLang,
+    coupleProfile.allowedLanguages,
+    coupleProfile.defaultLanguage
+  );
 
   let initialSongs: SignedSong[] = [];
   let entryCount = 0;
@@ -250,21 +262,26 @@ export default async function ProtectedLayout({
   const avatars = await getSignedAvatars(coupleKey);
 
   return (
-    <AvatarProvider avatars={avatars} currentPerson={currentPerson} coupleKey={coupleKey}>
-      <MusicProvider initialSongs={initialSongs}>
-        <LocationSyncAgent defaultPerson={currentPerson} />
-        <FloatingParticles />
-        <AppShell
-          entryCount={entryCount}
-          photoCount={photoCount}
-          calendarMemories={calendarMemories}
-          recentActivity={recentActivity}
-          currentPerson={currentPerson}
-        >
-          {children}
-        </AppShell>
-        <MiniMusicBar />
-      </MusicProvider>
-    </AvatarProvider>
+    <LanguageProvider
+      initialLang={lang}
+      allowedLanguages={coupleProfile.allowedLanguages}
+    >
+      <AvatarProvider avatars={avatars} currentPerson={currentPerson} coupleKey={coupleKey}>
+        <MusicProvider initialSongs={initialSongs}>
+          <LocationSyncAgent defaultPerson={currentPerson} />
+          <FloatingParticles />
+          <AppShell
+            entryCount={entryCount}
+            photoCount={photoCount}
+            calendarMemories={calendarMemories}
+            recentActivity={recentActivity}
+            currentPerson={currentPerson}
+          >
+            {children}
+          </AppShell>
+          <MiniMusicBar />
+        </MusicProvider>
+      </AvatarProvider>
+    </LanguageProvider>
   );
 }

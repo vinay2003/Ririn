@@ -11,6 +11,7 @@ import {
   clearLoginAttempts,
   recordFailedLogin,
 } from "@/lib/rate-limit";
+import { getCoupleProfileFromEmail, resolveAllowedLanguage } from "@/lib/author";
 import { getSafeRedirectPath, logSecurityEvent } from "@/lib/security";
 import type { Language } from "@/lib/types";
 
@@ -218,7 +219,25 @@ export async function logoutAction(): Promise<void> {
 }
 
 export async function setLanguageAction(lang: Language): Promise<void> {
-  const valid: Language = lang === "en" ? "en" : lang === "tl" ? "tl" : "id";
+  let valid: Language = lang === "en" ? "en" : lang === "tl" ? "tl" : "id";
+  if (isSupabaseConfigured()) {
+    try {
+      const supabase = await createClient();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (user?.email) {
+        const profile = getCoupleProfileFromEmail(user.email);
+        valid = resolveAllowedLanguage(
+          valid,
+          profile.allowedLanguages,
+          profile.defaultLanguage
+        );
+      }
+    } catch {
+      // Fall back to requested valid language on login page / transient errors
+    }
+  }
   const cookieStore = await cookies();
   cookieStore.set(LANG_COOKIE_NAME, valid, {
     path: "/",

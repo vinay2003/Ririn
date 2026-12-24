@@ -1,5 +1,6 @@
 export type CouplePerson = "vinay" | "ririn";
 export type CoupleKey = "vinay-ririn" | "vin-may";
+export type AppLanguage = "id" | "en" | "tl";
 
 export interface CoupleProfile {
   key: CoupleKey;
@@ -13,6 +14,8 @@ export interface CoupleProfile {
   hobbyEmoji?: string;
   storagePrefix: string; // "" for legacy Couple #1, "couples/vin-may/" for Couple #2
   channelPrefix: string;
+  allowedLanguages: readonly AppLanguage[];
+  defaultLanguage: AppLanguage;
 }
 
 export const COUPLE_PROFILES: Record<CoupleKey, CoupleProfile> = {
@@ -26,6 +29,8 @@ export const COUPLE_PROFILES: Record<CoupleKey, CoupleProfile> = {
     displayDate: "16 Nov 2026",
     storagePrefix: "",
     channelPrefix: "untuk-ririn",
+    allowedLanguages: ["id", "en"],
+    defaultLanguage: "id",
   },
   "vin-may": {
     key: "vin-may",
@@ -39,8 +44,18 @@ export const COUPLE_PROFILES: Record<CoupleKey, CoupleProfile> = {
     hobbyEmoji: "🏓",
     storagePrefix: "couples/vin-may/",
     channelPrefix: "vin-may",
+    allowedLanguages: ["en", "tl"],
+    defaultLanguage: "en",
   },
 };
+
+export function resolveAllowedLanguage(
+  lang: AppLanguage,
+  allowed: readonly AppLanguage[],
+  fallback: AppLanguage = allowed[0] ?? "en"
+): AppLanguage {
+  return allowed.includes(lang) ? lang : fallback;
+}
 
 export function resolveCoupleKeyFromEmail(email?: string | null): CoupleKey {
   const normalized = (email ?? "").toLowerCase().trim();
