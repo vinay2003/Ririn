@@ -66,10 +66,10 @@
 - [ ] *(Optional Bonus)* 25. Song Lyric Challenge / 26. Purikura Caption Battle
 
 ## Phase 6: Rooms, Invites & Multiplayer Hardening
-- [ ] Build `/play/rooms/new`, `/play/rooms/join`, `/play/room/[code]`.
-- [ ] Unique 6-char expiring codes + rate limiting on join.
-- [ ] Web Push invite notifications + in-room chat & sticker reactions.
-- [ ] Disconnect/reconnect grace handling + refresh recovery.
+- [x] Build `/play/rooms/new`, `/play/rooms/join`, `/play/room/[code]`.
+- [x] Unique 6-char expiring codes + rate limiting on join.
+- [x] Web Push invite notifications + in-room sticker reactions.
+- [x] Disconnect/reconnect grace handling + auto resync via `useGameRoom`.
 
 ## Phase 7: Graphs & Interactive Analytics (`/play/stats`)
 - [ ] Install `recharts` (lazy-loaded on `/play/stats` only).

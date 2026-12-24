@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { resolvePersonFromEmail } from "@/lib/author";
+import { sendPushToPerson } from "@/lib/push";
 import { checkLoginRateLimit, recordFailedLogin } from "@/lib/rate-limit";
 import {
   generateRoomCode,
@@ -150,4 +151,32 @@ export async function logGameSessionSummaryAction(
   if (error) return { error: error.message };
   revalidatePath("/play");
   return { ok: true };
+}
+
+export async function sendRoomInvitePushAction(
+  code: string,
+  gameTitle: string
+): Promise<{ sent: number; configured: boolean; error?: string }> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { sent: 0, configured: false, error: "Unauthorized" };
+
+  const cleanCode = normalizeRoomCode(code);
+  if (!isValidRoomCode(cleanCode)) {
+    return { sent: 0, configured: false, error: "Invalid room code" };
+  }
+
+  const fromPerson = resolvePersonFromEmail(user.email);
+  const toPerson: "vinay" | "ririn" = fromPerson === "vinay" ? "ririn" : "vinay";
+  const fromName = fromPerson === "vinay" ? "Vinay" : "Ririn";
+
+  const res = await sendPushToPerson(toPerson, {
+    title: `${fromName} invited you to play! 🎮`,
+    body: `${gameTitle.slice(0, 60)} · Room code: ${cleanCode}`,
+    url: `/play/room/${cleanCode}`,
+    tag: `room-invite-${cleanCode}`,
+  });
+  return res;
 }

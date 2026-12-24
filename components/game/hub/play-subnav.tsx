@@ -3,7 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Compass, Home } from "lucide-react";
+import { Compass, Home, KeyRound } from "lucide-react";
 import { useLanguage } from "@/lib/i18n/context";
 import { GAME_CATALOG, GAME_CATEGORIES } from "@/lib/game-catalog";
 import { cn } from "@/lib/utils";
@@ -25,6 +25,12 @@ export function PlaySubnav() {
       label: `${isId ? "Jelajah" : "Explore"} (${GAME_CATALOG.length})`,
       icon: Compass,
       active: pathname.startsWith("/play/explore"),
+    },
+    {
+      href: "/play/rooms/new",
+      label: isId ? "Ruang" : "Rooms",
+      icon: KeyRound,
+      active: pathname.startsWith("/play/room"),
     },
     ...GAME_CATEGORIES.map((cat) => ({
       href: `/play/categories/${cat.slug}`,
