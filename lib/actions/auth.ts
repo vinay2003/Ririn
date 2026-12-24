@@ -77,6 +77,11 @@ export async function loginAction(
   }
 
   const normalizedUser = parsed.data.username.toLowerCase().replace(/\s+/g, " ");
+  // Vin & May never use Indonesian — fall back to English if /login was on ID
+  const isVinMayAttempt =
+    normalizedUser === "may is my wife" || normalizedUser === "vin is my husband";
+  const effectiveDict = isVinMayAttempt && lang === "id" ? t("en") : dict;
+
   const rateKey = await getClientRateKey(normalizedUser);
   const cookieStore = await cookies();
 
@@ -92,7 +97,7 @@ export async function loginAction(
   if (waitSec > 0) {
     logSecurityEvent("auth.rate_limited", { retryAfterSec: waitSec });
     return {
-      error: dict.login.errorRateLimited.replace("{seconds}", String(waitSec)),
+      error: effectiveDict.login.errorRateLimited.replace("{seconds}", String(waitSec)),
     };
   }
 
@@ -108,13 +113,13 @@ export async function loginAction(
         maxAge: retryAfterSec,
       });
       return {
-        error: dict.login.errorRateLimited.replace(
+        error: effectiveDict.login.errorRateLimited.replace(
           "{seconds}",
           String(retryAfterSec)
         ),
       };
     }
-    return { error: dict.login.errorInvalid };
+    return { error: effectiveDict.login.errorInvalid };
   };
 
   const internalEmail = USERNAME_TO_EMAIL[normalizedUser];
@@ -131,7 +136,13 @@ export async function loginAction(
   if (error) {
     const msg = (error.message ?? "").toLowerCase();
     if (msg.includes("invalid api key") || msg.includes("fetch failed")) {
-      return { error: dict.login.errorConfig };
+      return { error: effectiveDict.login.errorConfig };
+    }
+    if (msg.includes("email not confirmed")) {
+      return {
+        error:
+          "This account email is not confirmed yet. Enable Auto Confirm User in Supabase Authentication -> Users.",
+      };
     }
     return handleFailure(error.code ?? "invalid_credentials");
   }

@@ -207,10 +207,10 @@ export const en: Dictionary = {
     passwordPlaceholder: "Enter password",
     submit: "Open Our Space 💛",
     submitting: "Opening gently...",
-    errorInvalid: "Wrong username or password, sayang 💛",
-    errorEmpty: "Please enter both username and password, sayang 💛",
+    errorInvalid: "Wrong username or password. Please try again.",
+    errorEmpty: "Please enter both username and password.",
     errorRateLimited:
-      "Too many attempts. Please wait {seconds} seconds, sayang 💛",
+      "Too many attempts. Please wait {seconds} seconds and try again.",
     errorConfig: "Connection settings are missing. Please check .env.local.",
     footnote: "Made patiently by your husband, Vinay.",
   },
