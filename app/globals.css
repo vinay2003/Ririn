@@ -372,6 +372,43 @@ body {
   padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
 }
 
+.pl-safe {
+  padding-left: env(safe-area-inset-left);
+}
+
+.pr-safe {
+  padding-right: env(safe-area-inset-right);
+}
+
+.px-safe {
+  padding-left: max(0.5rem, env(safe-area-inset-left));
+  padding-right: max(0.5rem, env(safe-area-inset-right));
+}
+
+/* Watch Party TRUE mobile & desktop cinema fullscreen — bypasses parent z-index/overflow traps */
+body[data-watch-fs="1"] {
+  overflow: hidden !important;
+  overscroll-behavior: none !important;
+  background-color: #110d0b !important;
+}
+
+body[data-watch-fs="1"] [data-app-chrome="mobile"] {
+  display: none !important;
+}
+
+body[data-watch-fs="1"] [data-app-chrome="sidebar"] {
+  display: none !important;
+}
+
+body[data-watch-fs="1"] main[data-app-main="1"] {
+  z-index: auto !important;
+  overflow: visible !important;
+}
+
+body[data-watch-fs="1"] [data-watch-scroll="1"] {
+  overflow: visible !important;
+}
+
 /* Focus rings */
 :focus-visible {
   outline: 2px solid #c88f2e;

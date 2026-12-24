@@ -4,8 +4,8 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { resolvePersonFromEmail } from "@/lib/author";
+import { isValidReactionEmoji } from "@/lib/emojis";
 import {
-  PHOTO_REACTION_EMOJIS,
   type DiaryEntry,
   type DiaryEntryWithPhotos,
   type EntryComment,
@@ -182,10 +182,7 @@ export async function toggleEntryReactionAction(
   error?: string;
 }> {
   const validId = idSchema.safeParse(entryId);
-  if (
-    !validId.success ||
-    !(PHOTO_REACTION_EMOJIS as readonly string[]).includes(emoji)
-  ) {
+  if (!validId.success || !isValidReactionEmoji(emoji)) {
     return { error: "Invalid reaction" };
   }
 

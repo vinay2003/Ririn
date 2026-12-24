@@ -469,7 +469,13 @@ export function DatesView({
     partnerMood.mood_key === "overthinking";
 
   return (
-    <div className="h-full min-h-0 overflow-y-auto px-3 py-4 pb-28 sm:px-6 sm:py-5 lg:pb-20">
+    <div
+      data-watch-scroll="1"
+      className={cn(
+        "h-full min-h-0 overflow-y-auto pb-28 lg:pb-20",
+        tab === "party" ? "px-2 py-2.5 sm:px-5 sm:py-4" : "px-3 py-4 sm:px-6 sm:py-5"
+      )}
+    >
       <input
         ref={audioInputRef}
         type="file"

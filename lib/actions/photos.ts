@@ -5,8 +5,8 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { resolvePersonFromEmail } from "@/lib/author";
 import { isSafeStoragePath, logSecurityEvent } from "@/lib/security";
+import { isValidReactionEmoji } from "@/lib/emojis";
 import {
-  PHOTO_REACTION_EMOJIS,
   type PhotoComment,
   type PhotoReaction,
   type PhotoRow,
@@ -326,10 +326,7 @@ export async function togglePhotoReactionAction(
   error?: string;
 }> {
   const validId = z.string().uuid().safeParse(photoId);
-  if (
-    !validId.success ||
-    !(PHOTO_REACTION_EMOJIS as readonly string[]).includes(emoji)
-  ) {
+  if (!validId.success || !isValidReactionEmoji(emoji)) {
     return { error: "Invalid reaction" };
   }
 

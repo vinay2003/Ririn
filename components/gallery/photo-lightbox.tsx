@@ -8,10 +8,13 @@ import {
   Download,
   Loader2,
   MessageCircle,
+  Plus,
   Send,
+  Smile,
   Trash2,
   X,
 } from "lucide-react";
+import { EmojiStickerPicker } from "@/components/stickers/emoji-sticker-picker";
 import { toast } from "sonner";
 import {
   PHOTO_REACTION_EMOJIS,
@@ -63,6 +66,8 @@ export function PhotoLightbox({
   const [deletingCommentId, setDeletingCommentId] = useState<string | null>(null);
   const [isInputFocused, setIsInputFocused] = useState(false);
   const [vvBox, setVvBox] = useState<{ top: number; height: number } | null>(null);
+  const [reactPickerOpen, setReactPickerOpen] = useState(false);
+  const [commentEmojiOpen, setCommentEmojiOpen] = useState(false);
 
   const isOpen = activeIndex !== null && photos[activeIndex] !== undefined;
   const activePhoto = isOpen ? photos[activeIndex] : null;
@@ -452,14 +457,19 @@ export function PhotoLightbox({
         )}
 
         {/* Reactions strip — horizontally scrollable on narrow 320px screens */}
-        <div className="shrink-0 border-b border-border/80 px-4 py-2.5">
+        <div className="relative shrink-0 border-b border-border/80 px-4 py-2.5">
           {!isKeyboardOpen && (
             <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
               {dict.gallery.reactionsTitle}
             </p>
           )}
           <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5 lg:flex-wrap lg:overflow-x-visible">
-            {PHOTO_REACTION_EMOJIS.map((emoji) => {
+            {Array.from(
+              new Set([
+                ...PHOTO_REACTION_EMOJIS.slice(0, 8),
+                ...reactions.map((r) => r.emoji),
+              ])
+            ).map((emoji) => {
               const list = groupedReactions.get(emoji) ?? [];
               const mine = list.some((r) => r.author_key === currentPerson);
               return (
@@ -510,7 +520,27 @@ export function PhotoLightbox({
                 </button>
               );
             })}
+            <button
+              type="button"
+              onClick={() => setReactPickerOpen((o) => !o)}
+              aria-label="More emojis"
+              className="inline-flex min-h-[36px] w-[36px] shrink-0 items-center justify-center rounded-full border border-dashed border-border bg-paper-cream/60 text-muted-foreground hover:border-amber-gold hover:text-amber-gold cursor-pointer"
+            >
+              <Plus className="h-3.5 w-3.5" />
+            </button>
           </div>
+          {reactPickerOpen && (
+            <div className="absolute left-3 top-full z-40 mt-1">
+              <EmojiStickerPicker
+                showStickers={false}
+                onClose={() => setReactPickerOpen(false)}
+                onPickEmoji={(em) => {
+                  setReactPickerOpen(false);
+                  void handleToggleReaction(em);
+                }}
+              />
+            </div>
+          )}
           {!isKeyboardOpen && reactions.length > 0 && (
             <p className="mt-1.5 text-[10.5px] text-muted-foreground">
               {reactions
@@ -609,10 +639,28 @@ export function PhotoLightbox({
         <form
           onSubmit={handleSendComment}
           className={cn(
-            "flex shrink-0 items-center gap-2 border-t border-border/80 bg-paper px-3 pt-2.5",
+            "relative flex shrink-0 items-center gap-2 border-t border-border/80 bg-paper px-3 pt-2.5",
             isKeyboardOpen ? "pb-2.5" : "pb-safe"
           )}
         >
+          {commentEmojiOpen && (
+            <div className="absolute bottom-full left-2 z-40 mb-2">
+              <EmojiStickerPicker
+                showStickers={false}
+                onClose={() => setCommentEmojiOpen(false)}
+                onPickEmoji={(em) => setCommentText((prev) => `${prev}${em}`)}
+              />
+            </div>
+          )}
+          <button
+            type="button"
+            onClick={() => setCommentEmojiOpen((o) => !o)}
+            aria-label="Emoji picker"
+            onPointerDown={(e) => e.preventDefault()}
+            className="inline-flex h-11 w-10 shrink-0 items-center justify-center rounded-full border border-input bg-paper-cream/65 text-muted-foreground hover:text-amber-gold cursor-pointer"
+          >
+            <Smile className="h-4 w-4" />
+          </button>
           <input
             ref={inputRef}
             type="text"

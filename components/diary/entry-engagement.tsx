@@ -1,13 +1,14 @@
 "use client";
 
 import React, { useState } from "react";
-import { Loader2, MessageCircle, Send, Trash2 } from "lucide-react";
+import { Loader2, MessageCircle, Plus, Send, Smile, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import {
   PHOTO_REACTION_EMOJIS,
   type EntryComment,
   type EntryReaction,
 } from "@/lib/types";
+import { EmojiStickerPicker } from "@/components/stickers/emoji-sticker-picker";
 import {
   addEntryCommentAction,
   deleteEntryCommentAction,
@@ -40,6 +41,8 @@ export function EntryEngagement({
   const [commentText, setCommentText] = useState("");
   const [isSending, setIsSending] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [reactPickerOpen, setReactPickerOpen] = useState(false);
+  const [commentEmojiOpen, setCommentEmojiOpen] = useState(false);
 
   const grouped = new Map<string, EntryReaction[]>();
   for (const r of reactions) {
@@ -95,12 +98,17 @@ export function EntryEngagement({
   return (
     <div className="mt-8 space-y-4 border-t border-border/80 pt-5">
       {/* Reactions */}
-      <div>
+      <div className="relative">
         <p className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
           {dict.diary.reactionsTitle}
         </p>
         <div className="flex flex-wrap items-center gap-1.5">
-          {PHOTO_REACTION_EMOJIS.map((emoji) => {
+          {Array.from(
+            new Set([
+              ...PHOTO_REACTION_EMOJIS.slice(0, 8),
+              ...reactions.map((r) => r.emoji),
+            ])
+          ).map((emoji) => {
             const list = grouped.get(emoji) ?? [];
             const mine = list.some((r) => r.author_key === currentPerson);
             return (
@@ -151,7 +159,27 @@ export function EntryEngagement({
               </button>
             );
           })}
+          <button
+            type="button"
+            onClick={() => setReactPickerOpen((o) => !o)}
+            aria-label="More emojis"
+            className="inline-flex min-h-[34px] w-[34px] items-center justify-center rounded-full border border-dashed border-border bg-paper text-muted-foreground hover:border-amber-gold hover:text-amber-gold cursor-pointer"
+          >
+            <Plus className="h-3.5 w-3.5" />
+          </button>
         </div>
+        {reactPickerOpen && (
+          <div className="absolute left-0 top-full z-30 mt-2">
+            <EmojiStickerPicker
+              showStickers={false}
+              onClose={() => setReactPickerOpen(false)}
+              onPickEmoji={(em) => {
+                setReactPickerOpen(false);
+                void handleReact(em);
+              }}
+            />
+          </div>
+        )}
         {reactions.length > 0 && (
           <p className="mt-1.5 text-[11px] text-muted-foreground">
             {reactions
@@ -234,7 +262,24 @@ export function EntryEngagement({
           </div>
         )}
 
-        <form onSubmit={handleAddComment} className="flex items-center gap-2 pt-1">
+        <form onSubmit={handleAddComment} className="relative flex items-center gap-2 pt-1">
+          {commentEmojiOpen && (
+            <div className="absolute bottom-full left-0 z-30 mb-2">
+              <EmojiStickerPicker
+                showStickers={false}
+                onClose={() => setCommentEmojiOpen(false)}
+                onPickEmoji={(em) => setCommentText((prev) => `${prev}${em}`)}
+              />
+            </div>
+          )}
+          <button
+            type="button"
+            onClick={() => setCommentEmojiOpen((o) => !o)}
+            aria-label="Emoji picker"
+            className="inline-flex h-11 w-10 shrink-0 items-center justify-center rounded-full border border-input bg-paper text-muted-foreground hover:text-amber-gold cursor-pointer"
+          >
+            <Smile className="h-4 w-4" />
+          </button>
           <input
             type="text"
             value={commentText}

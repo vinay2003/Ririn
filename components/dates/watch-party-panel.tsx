@@ -9,6 +9,8 @@ import React, {
 import { AnimatePresence, motion } from "framer-motion";
 import {
   Clapperboard,
+  Eye,
+  EyeOff,
   Headphones,
   Maximize2,
   MessageCircle,
@@ -25,17 +27,25 @@ import {
   Play,
   RefreshCw,
   RotateCcw,
+  RotateCw,
   Send,
+  Smile,
+  SwitchCamera,
   Timer,
   Tv,
   Upload,
   Video,
   VideoOff,
   Wifi,
+  X,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useLanguage } from "@/lib/i18n/context";
 import { loadAvPrefs } from "@/lib/av-prefs";
+import { decodeStickerMessage, encodeStickerMessage } from "@/lib/emojis";
+import { useStickers } from "@/components/sticker-context";
+import { EmojiStickerPicker } from "@/components/stickers/emoji-sticker-picker";
+import type { SignedCustomSticker } from "@/lib/types";
 import { createClient as createBrowserClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -83,7 +93,7 @@ const RTC_CONFIG: RTCConfiguration = {
     { urls: "stun:stun1.l.google.com:19302" },
   ],
 };
-const REACTION_EMOJIS = ["💛", "😂", "😭", "🥹", "🍿", "❤️"] as const;
+const REACTION_EMOJIS = ["💛", "🥰", "😂", "😭", "🥹", "🍿", "❤️", "🔥"] as const;
 
 function extractYouTubeId(input: string): string | null {
   const trimmed = input.trim();
@@ -121,6 +131,11 @@ export function WatchPartyPanel({
   initialTitleHint?: string;
 }) {
   const { lang, dict } = useLanguage();
+  const { stickers } = useStickers();
+  const stickersRef = useRef<SignedCustomSticker[]>(stickers);
+  useEffect(() => {
+    stickersRef.current = stickers;
+  }, [stickers]);
   const partnerKey: "vinay" | "ririn" =
     currentPerson === "vinay" ? "ririn" : "vinay";
   const partnerName = partnerKey === "ririn" ? "Ririn" : "Vinay";
@@ -128,7 +143,16 @@ export function WatchPartyPanel({
   const [mode, setMode] = useState<PartyMode>("screen");
   const [partnerOnline, setPartnerOnline] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [isCompactViewport, setIsCompactViewport] = useState(false);
+  const [hudHidden, setHudHidden] = useState(false);
+  const [fsSourceOpen, setFsSourceOpen] = useState(false);
+  const [vvStyle, setVvStyle] = useState<React.CSSProperties | undefined>(undefined);
+  const [isLandscapeLocked, setIsLandscapeLocked] = useState(false);
+  const [facing, setFacing] = useState<"user" | "environment">("user");
+  const [canShareScreen, setCanShareScreen] = useState(true);
   const [showSideStrip, setShowSideStrip] = useState(true);
+  const [dockPickerOpen, setDockPickerOpen] = useState(false);
+  const [chatPickerOpen, setChatPickerOpen] = useState(false);
   const theatreRef = useRef<HTMLDivElement>(null);
 
   // YouTube state
@@ -151,9 +175,9 @@ export function WatchPartyPanel({
   const [timerRunning, setTimerRunning] = useState(false);
   const [timerSec, setTimerSec] = useState(0);
 
-  // Floating reactions
+  // Floating reactions (emojis + custom sticker PNGs!)
   const [reactions, setReactions] = useState<
-    Array<{ id: number; emoji: string; left: number }>
+    Array<{ id: number; emoji: string; imageUrl?: string; left: number }>
   >([]);
 
   // Live In-Call Text Chat (Google Meet style — visible right away, toggleable anytime!)
@@ -229,17 +253,17 @@ export function WatchPartyPanel({
     }
   }, []);
 
-  const spawnReaction = useCallback((emoji: string) => {
+  const spawnReaction = useCallback((emoji: string, imageUrl?: string) => {
     const prefersReduced =
       typeof window !== "undefined" &&
       window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     if (prefersReduced) return;
     const id = Date.now() + Math.floor(Math.random() * 1000);
-    const left = 15 + Math.floor(Math.random() * 70);
-    setReactions((prev) => [...prev.slice(-10), { id, emoji, left }]);
+    const left = 12 + Math.floor(Math.random() * 72);
+    setReactions((prev) => [...prev.slice(-12), { id, emoji, imageUrl, left }]);
     window.setTimeout(() => {
       setReactions((prev) => prev.filter((r) => r.id !== id));
-    }, 2200);
+    }, 2300);
   }, []);
 
   const broadcast = useCallback(
@@ -547,6 +571,56 @@ export function WatchPartyPanel({
     });
   };
 
+  const flipCamera = async () => {
+    if (!localStreamRef.current || !navigator.mediaDevices?.getUserMedia) return;
+    const nextFacing = facing === "user" ? "environment" : "user";
+    try {
+      const nextStream = await navigator.mediaDevices.getUserMedia({
+        video: {
+          facingMode: nextFacing,
+          width: { ideal: 480 },
+          height: { ideal: 360 },
+        },
+        audio: false,
+      });
+      const newTrack = nextStream.getVideoTracks()[0];
+      if (!newTrack) return;
+      const oldTrack = localStreamRef.current.getVideoTracks()[0];
+      if (oldTrack) {
+        localStreamRef.current.removeTrack(oldTrack);
+        oldTrack.stop();
+      }
+      localStreamRef.current.addTrack(newTrack);
+      const sender = pcRef.current
+        ?.getSenders()
+        .find((s) => s.track?.kind === "video");
+      if (sender) await sender.replaceTrack(newTrack);
+      setFacing(nextFacing);
+      setCamOn(true);
+      attachAllMedia();
+    } catch {
+      toast.error(
+        lang === "id"
+          ? "Gagal membalik kamera di perangkat ini."
+          : "Could not flip camera on this device."
+      );
+    }
+  };
+
+  const reconnectCall = useCallback(async () => {
+    if (!inCallRef.current) {
+      await joinCall();
+      return;
+    }
+    setCallStatus("connecting");
+    if (currentPerson === "vinay") {
+      await sendOffer();
+    } else {
+      broadcast("call-ready", {});
+    }
+    toast.success(lang === "id" ? "Menyambungkan ulang..." : "Reconnecting call...");
+  }, [broadcast, currentPerson, joinCall, lang, sendOffer]);
+
   const startSyncedCountdown = useCallback(() => {
     setCountdown(3);
     setTimerRunning(false);
@@ -588,6 +662,13 @@ export function WatchPartyPanel({
         setPartnerOnline(others.length > 0);
       })
       .on("broadcast", { event: "reaction" }, ({ payload }) => {
+        if (typeof payload?.stickerId === "string") {
+          const found = stickersRef.current.find((s) => s.id === payload.stickerId);
+          if (found?.signedUrl) {
+            spawnReaction(found.emoji_char || "💛", found.signedUrl);
+            return;
+          }
+        }
         if (typeof payload?.emoji === "string") spawnReaction(payload.emoji);
       })
       .on("broadcast", { event: "chat" }, ({ payload }) => {
@@ -863,6 +944,63 @@ export function WatchPartyPanel({
     };
   }, [localUrl]);
 
+  // Track viewport size & screen-share capability cleanly for mobile cinema UX
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const syncViewport = () => {
+      setIsCompactViewport(window.innerWidth < 1024);
+      setCanShareScreen(Boolean(navigator.mediaDevices?.getDisplayMedia));
+    };
+    const rafId = window.requestAnimationFrame(syncViewport);
+    window.addEventListener("resize", syncViewport);
+    window.addEventListener("orientationchange", syncViewport);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      window.removeEventListener("resize", syncViewport);
+      window.removeEventListener("orientationchange", syncViewport);
+    };
+  }, []);
+
+  // Bypass AppShell mobile chrome & parent z-index/overflow traps while fullscreen!
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    if (isFullscreen) {
+      document.body.dataset.watchFs = "1";
+    } else {
+      delete document.body.dataset.watchFs;
+    }
+    return () => {
+      delete document.body.dataset.watchFs;
+    };
+  }, [isFullscreen]);
+
+  // Keep fullscreen sized to actual visualViewport on mobile (handles iOS URL bar + keyboard!)
+  useEffect(() => {
+    if (!isFullscreen || typeof window === "undefined") return;
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const syncVv = () => {
+      setVvStyle({
+        top: `${vv.offsetTop}px`,
+        left: `${vv.offsetLeft}px`,
+        height: `${vv.height}px`,
+        width: `${vv.width}px`,
+      });
+    };
+    const rafId = window.requestAnimationFrame(syncVv);
+    vv.addEventListener("resize", syncVv);
+    vv.addEventListener("scroll", syncVv);
+    window.addEventListener("resize", syncVv);
+    window.addEventListener("orientationchange", syncVv);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      vv.removeEventListener("resize", syncVv);
+      vv.removeEventListener("scroll", syncVv);
+      window.removeEventListener("resize", syncVv);
+      window.removeEventListener("orientationchange", syncVv);
+    };
+  }, [isFullscreen]);
+
   // Native Fullscreen listener + Escape key exit
   useEffect(() => {
     const onFsChange = () => {
@@ -870,10 +1008,23 @@ export function WatchPartyPanel({
         document.fullscreenElement ||
         (document as Document & { webkitFullscreenElement?: Element | null })
           .webkitFullscreenElement;
-      if (!fsEl) setIsFullscreen(false);
+      if (!fsEl) {
+        setIsFullscreen(false);
+        setIsLandscapeLocked(false);
+        setHudHidden(false);
+        setFsSourceOpen(false);
+        setVvStyle(undefined);
+      }
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setIsFullscreen(false);
+      if (e.key === "Escape") {
+        setIsFullscreen(false);
+        setHudHidden(false);
+        setFsSourceOpen(false);
+        setVvStyle(undefined);
+        setDockPickerOpen(false);
+        setChatPickerOpen(false);
+      }
     };
     document.addEventListener("fullscreenchange", onFsChange);
     document.addEventListener("webkitfullscreenchange", onFsChange);
@@ -885,21 +1036,95 @@ export function WatchPartyPanel({
     };
   }, []);
 
+  const toggleLandscapeLock = useCallback(async () => {
+    const orientation = window.screen?.orientation as
+      | (ScreenOrientation & { lock?: (mode: string) => Promise<void>; unlock?: () => void })
+      | undefined;
+    if (!orientation?.lock) {
+      toast.info(
+        lang === "id"
+          ? "Putar HP kamu ke samping untuk layar lebih lebar ya 📱"
+          : "Rotate your phone sideways for full landscape cinema 📱"
+      );
+      return;
+    }
+    try {
+      if (!isLandscapeLocked) {
+        await orientation.lock("landscape");
+        setIsLandscapeLocked(true);
+      } else {
+        orientation.unlock?.();
+        setIsLandscapeLocked(false);
+      }
+    } catch {
+      toast.info(
+        lang === "id"
+          ? "Putar HP kamu ke samping (auto-rotate) untuk mode landscape 📱"
+          : "Turn on auto-rotate & tilt your phone sideways 📱"
+      );
+    }
+  }, [isLandscapeLocked, lang]);
+
+  const enterNativeVideoFs = useCallback(() => {
+    const vid = (
+      mode === "local" ? localVideoRef.current : screenVideoRef.current
+    ) as (HTMLVideoElement & { webkitEnterFullscreen?: () => void }) | null;
+    if (!vid) return;
+    try {
+      if (vid.webkitEnterFullscreen) {
+        vid.webkitEnterFullscreen();
+      } else if (vid.requestFullscreen) {
+        void vid.requestFullscreen();
+      }
+    } catch {
+      // fallback already handled by CSS cinema fullscreen
+    }
+  }, [mode]);
+
   const toggleFullscreen = useCallback(async () => {
     const next = !isFullscreen;
     setIsFullscreen(next);
+    setDockPickerOpen(false);
+    setChatPickerOpen(false);
+    if (!next) {
+      setHudHidden(false);
+      setFsSourceOpen(false);
+      setVvStyle(undefined);
+    } else if (window.innerWidth < 1024) {
+      // On phones, start fullscreen with chat collapsed so the movie gets 100% of the screen!
+      setChatOpen(false);
+    }
     const el = theatreRef.current as
-      | (HTMLDivElement & { webkitRequestFullscreen?: () => Promise<void> })
+      | (HTMLDivElement & {
+          requestFullscreen?: (opts?: FullscreenOptions) => Promise<void>;
+          webkitRequestFullscreen?: () => Promise<void>;
+        })
       | null;
     try {
       if (next && el) {
-        if (el.requestFullscreen) await el.requestFullscreen();
-        else if (el.webkitRequestFullscreen) await el.webkitRequestFullscreen();
-      } else if (!next && document.fullscreenElement) {
-        await document.exitFullscreen();
+        // Avoid calling element.requestFullscreen on iOS where it breaks nested controls
+        const isIos = /iPad|iPhone|iPod/.test(navigator.userAgent);
+        if (!isIos && el.requestFullscreen) {
+          await el.requestFullscreen({ navigationUI: "hide" });
+        } else if (!isIos && el.webkitRequestFullscreen) {
+          await el.webkitRequestFullscreen();
+        }
+      } else if (!next) {
+        const fsEl =
+          document.fullscreenElement ||
+          (document as Document & { webkitFullscreenElement?: Element | null })
+            .webkitFullscreenElement;
+        if (fsEl && document.exitFullscreen) {
+          await document.exitFullscreen();
+        }
+        const orientation = window.screen?.orientation as
+          | (ScreenOrientation & { unlock?: () => void })
+          | undefined;
+        orientation?.unlock?.();
+        setIsLandscapeLocked(false);
       }
     } catch {
-      // iOS Safari falls back smoothly to fixed inset-0 Google Meet cinema room!
+      // iOS Safari & webviews smoothly use full-viewport fixed inset-0 cinema mode!
     }
   }, [isFullscreen]);
 
@@ -945,6 +1170,28 @@ export function WatchPartyPanel({
     broadcast("reaction", { emoji });
   };
 
+  const sendStickerReaction = (sticker: SignedCustomSticker) => {
+    if (sticker.kind === "sticker" && sticker.signedUrl) {
+      spawnReaction(sticker.emoji_char || "💛", sticker.signedUrl);
+      broadcast("reaction", {
+        emoji: sticker.emoji_char || "💛",
+        stickerId: sticker.id,
+      });
+    } else if (sticker.emoji_char) {
+      sendReaction(sticker.emoji_char);
+    }
+  };
+
+  const sendChatSticker = (sticker: SignedCustomSticker) => {
+    if (sticker.kind === "sticker" && sticker.signedUrl) {
+      sendChatMessage(encodeStickerMessage(sticker.id));
+      sendStickerReaction(sticker);
+    } else if (sticker.emoji_char) {
+      sendChatMessage(sticker.emoji_char);
+    }
+    setChatPickerOpen(false);
+  };
+
   const sendChatMessage = (rawText?: string) => {
     const text = (rawText ?? chatInput).trim();
     if (!text) return;
@@ -984,27 +1231,30 @@ export function WatchPartyPanel({
 
   const hasActiveScreen = isSharingScreen || Boolean(remoteScreenOwner);
   const myName = currentPerson === "ririn" ? "Ririn" : "Vinay";
+  const isMobileFs = isFullscreen && isCompactViewport;
 
   return (
     <div
       ref={theatreRef}
+      style={isFullscreen ? vvStyle : undefined}
       className={cn(
-        "flex flex-col gap-2.5",
+        "flex flex-col",
         isFullscreen
-          ? "fixed inset-0 z-[90] h-[100dvh] w-[100dvw] bg-[#14100e] p-2.5 sm:p-3 text-[#faf6f0]"
-          : "w-full min-h-[calc(100dvh-145px)]"
+          ? "fixed inset-0 z-[120] h-[100dvh] w-[100dvw] gap-1.5 bg-[#0e0a09] pt-safe pb-safe px-safe text-[#faf6f0] overflow-hidden"
+          : "w-full gap-2.5 min-h-[calc(100dvh-145px)]"
       )}
     >
-      {/* ── Top Bar: Modes + Status ───────────────────────────────────────── */}
+      {/* ── Top Bar: Modes + Status (auto-hideable in fullscreen!) ───────── */}
+      {!(isFullscreen && hudHidden) && (
       <div
         className={cn(
-          "flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-2xl border px-3 py-2",
+          "flex shrink-0 items-center justify-between gap-2 rounded-2xl border px-2.5 py-1.5 sm:px-3 sm:py-2",
           isFullscreen
-            ? "border-white/10 bg-[#1f1916]/90 text-white backdrop-blur-md"
-            : "border-border bg-card/95"
+            ? "border-white/10 bg-[#1a1412]/90 text-white backdrop-blur-md"
+            : "flex-wrap border-border bg-card/95"
         )}
       >
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="no-scrollbar flex min-w-0 items-center gap-1.5 overflow-x-auto">
           {(
             [
               { key: "screen", label: dict.watchParty.modeScreen, icon: MonitorUp },
@@ -1021,7 +1271,7 @@ export function WatchPartyPanel({
                 broadcast("mode", { mode: key });
               }}
               className={cn(
-                "inline-flex min-h-[34px] items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-colors cursor-pointer",
+                "inline-flex min-h-[32px] shrink-0 items-center gap-1.5 rounded-full border px-2.5 text-[11px] font-semibold transition-colors cursor-pointer sm:min-h-[34px] sm:px-3 sm:text-xs",
                 mode === key
                   ? isFullscreen
                     ? "border-amber-gold bg-amber-gold text-[#1b1410]"
@@ -1032,13 +1282,13 @@ export function WatchPartyPanel({
               )}
             >
               <Icon className="h-3.5 w-3.5" />
-              {label}
+              <span>{label}</span>
             </button>
           ))}
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5">
-          {hasActiveScreen && (
+        <div className="flex shrink-0 items-center gap-1.5">
+          {hasActiveScreen && !isMobileFs && (
             <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-gold/25 px-2.5 py-1 text-[11px] font-semibold text-amber-300">
               <MonitorUp className="h-3 w-3" />
               {dict.watchParty.screenSharingBadge.replace(
@@ -1048,11 +1298,51 @@ export function WatchPartyPanel({
             </span>
           )}
 
+          {isFullscreen && (mode === "youtube" || mode === "local") && (
+            <button
+              type="button"
+              onClick={() => setFsSourceOpen((o) => !o)}
+              className="inline-flex h-8 items-center gap-1 rounded-full border border-white/20 bg-white/10 px-2.5 text-[11px] font-semibold text-white hover:bg-white/20 cursor-pointer"
+            >
+              {mode === "youtube" ? <Tv className="h-3.5 w-3.5 text-amber-gold" /> : <Upload className="h-3.5 w-3.5 text-amber-gold" />}
+              <span className="hidden sm:inline">{lang === "id" ? "Ganti" : "Source"}</span>
+            </button>
+          )}
+
+          {isFullscreen && (
+            <button
+              type="button"
+              onClick={() => void toggleLandscapeLock()}
+              aria-label="Rotate landscape"
+              title="Rotate landscape"
+              className={cn(
+                "inline-flex h-8 w-8 items-center justify-center rounded-full border cursor-pointer lg:hidden",
+                isLandscapeLocked
+                  ? "border-amber-gold bg-amber-gold text-[#1b1410]"
+                  : "border-white/20 bg-white/10 text-white"
+              )}
+            >
+              <RotateCw className="h-3.5 w-3.5" />
+            </button>
+          )}
+
+          {isFullscreen && (
+            <button
+              type="button"
+              onClick={() => setHudHidden(true)}
+              aria-label="Hide controls"
+              title="Hide controls"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white hover:bg-white/20 cursor-pointer"
+            >
+              <EyeOff className="h-3.5 w-3.5" />
+            </button>
+          )}
+
           <button
             type="button"
             onClick={() => setShowSideStrip((s) => !s)}
             className={cn(
-              "inline-flex min-h-[32px] items-center gap-1 rounded-full border px-2.5 text-[11px] font-semibold cursor-pointer",
+              "inline-flex min-h-[32px] items-center gap-1 rounded-full border px-2 text-[11px] font-semibold cursor-pointer sm:px-2.5",
               isFullscreen
                 ? "border-white/20 bg-white/10 text-white/90 hover:bg-white/20"
                 : "border-border bg-paper-cream text-foreground/85"
@@ -1068,89 +1358,166 @@ export function WatchPartyPanel({
             </span>
           </button>
 
-          <span
-            className={cn(
-              "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold",
-              partnerOnline
-                ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
-                : isFullscreen
-                ? "bg-white/10 text-white/70"
-                : "bg-muted text-muted-foreground"
-            )}
-          >
-            <Wifi className="h-3 w-3" />
-            {partnerOnline
-              ? dict.watchParty.bothOnline
-              : dict.watchParty.waitingPartner.replace("{name}", partnerName)}
-          </span>
+          {!isMobileFs && (
+            <span
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold",
+                partnerOnline
+                  ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                  : isFullscreen
+                  ? "bg-white/10 text-white/70"
+                  : "bg-muted text-muted-foreground"
+              )}
+            >
+              <Wifi className="h-3 w-3" />
+              {partnerOnline
+                ? dict.watchParty.bothOnline
+                : dict.watchParty.waitingPartner.replace("{name}", partnerName)}
+            </span>
+          )}
+
+          {isFullscreen && (
+            <button
+              type="button"
+              onClick={() => void toggleFullscreen()}
+              aria-label="Exit fullscreen"
+              className="inline-flex h-8 items-center gap-1 rounded-full bg-rose-600 px-2.5 text-[11px] font-semibold text-white hover:bg-rose-700 cursor-pointer"
+            >
+              <Minimize2 className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">{lang === "id" ? "Keluar" : "Exit"}</span>
+            </button>
+          )}
         </div>
       </div>
+      )}
 
-      {/* Inline Source Picker (only outside Fullscreen for YouTube / Local) */}
-      {!isFullscreen && mode === "youtube" && (
-        <form onSubmit={handleLoadYt} className="flex shrink-0 flex-col gap-2 sm:flex-row">
+      {/* Inline Source Picker (also toggleable inside Fullscreen via Source button!) */}
+      {(!isFullscreen || fsSourceOpen) && mode === "youtube" && (
+        <form
+          onSubmit={(e) => {
+            handleLoadYt(e);
+            setFsSourceOpen(false);
+          }}
+          className="flex shrink-0 flex-col gap-2 sm:flex-row"
+        >
           <input
             type="text"
             value={ytInput}
             onChange={(e) => setYtInput(e.target.value)}
             placeholder={dict.watchParty.ytPlaceholder}
-            className="min-h-[40px] flex-1 rounded-xl border border-border bg-card px-3.5 text-base text-foreground focus:border-amber-gold focus:outline-none sm:text-sm"
+            className={cn(
+              "min-h-[40px] flex-1 rounded-xl border px-3.5 text-base focus:border-amber-gold focus:outline-none sm:text-sm",
+              isFullscreen
+                ? "border-white/20 bg-[#1e1815] text-white placeholder:text-white/50"
+                : "border-border bg-card text-foreground"
+            )}
           />
           <Button
             type="submit"
-            className="min-h-[40px] rounded-xl bg-espresso text-ivory hover:bg-espresso/90"
+            className={cn(
+              "min-h-[40px] rounded-xl",
+              isFullscreen
+                ? "bg-amber-gold text-[#1b1410] hover:bg-amber-gold/90"
+                : "bg-espresso text-ivory hover:bg-espresso/90"
+            )}
           >
             {dict.watchParty.ytLoadBtn}
           </Button>
         </form>
       )}
 
-      {!isFullscreen && mode === "local" && (
-        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-2xl border border-border bg-card/90 px-3.5 py-2.5">
+      {(!isFullscreen || fsSourceOpen) && mode === "local" && (
+        <div
+          className={cn(
+            "flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-2xl border px-3.5 py-2.5",
+            isFullscreen
+              ? "border-white/15 bg-[#1e1815] text-white"
+              : "border-border bg-card/90"
+          )}
+        >
           <input
             ref={localInputRef}
             type="file"
             accept="video/*"
             className="hidden"
-            onChange={handlePickLocalFile}
+            onChange={(e) => {
+              handlePickLocalFile(e);
+              setFsSourceOpen(false);
+            }}
           />
           <div className="flex items-center gap-2">
             <Button
               type="button"
               size="sm"
               onClick={() => localInputRef.current?.click()}
-              className="rounded-full bg-espresso text-ivory hover:bg-espresso/90"
+              className="rounded-full bg-amber-gold text-[#1b1410] hover:bg-amber-gold/90"
             >
               <Upload className="h-3.5 w-3.5" />
               {dict.watchParty.localPickBtn}
             </Button>
             {localFileName && (
-              <span className="max-w-[200px] truncate text-xs text-muted-foreground">
+              <span className="max-w-[180px] truncate text-xs opacity-75">
                 {localFileName}
               </span>
             )}
           </div>
-          <p className="text-[11px] text-muted-foreground">
-            {dict.watchParty.localHint}
-          </p>
+          <p className="text-[11px] opacity-70">{dict.watchParty.localHint}</p>
         </div>
       )}
 
       {/* ── Google Meet Main Stage + Right Vertical Strip (Cams + Chat) ───── */}
       <div
         className={cn(
-          "grid min-h-0 flex-1 gap-3",
-          showSideStrip || chatOpen
-            ? "grid-cols-1 lg:grid-cols-[minmax(0,1fr)_300px]"
-            : "grid-cols-1"
+          "relative min-h-0 flex-1",
+          isMobileFs
+            ? "flex flex-col"
+            : cn(
+                "grid gap-3",
+                showSideStrip || chatOpen
+                  ? "grid-cols-1 lg:grid-cols-[minmax(0,1fr)_300px]"
+                  : "grid-cols-1"
+              )
         )}
       >
         {/* Main Presentation / Movie Stage (double-click toggles Fullscreen!) */}
         <div
           onDoubleClick={() => void toggleFullscreen()}
           title={dict.watchParty.doubleClickFs}
-          className="relative flex min-h-[280px] flex-1 items-center justify-center overflow-hidden rounded-3xl border border-white/10 bg-[#110d0b] shadow-paper sm:min-h-[420px]"
+          className={cn(
+            "relative flex flex-1 items-center justify-center overflow-hidden bg-[#110d0b]",
+            isMobileFs
+              ? "min-h-0 h-full w-full rounded-2xl border border-white/10"
+              : "min-h-[280px] rounded-3xl border border-white/10 shadow-paper sm:min-h-[420px]"
+          )}
         >
+          {/* Floating restore-controls pill when user hid HUD in fullscreen */}
+          {isFullscreen && hudHidden && (
+            <button
+              type="button"
+              onClick={() => setHudHidden(false)}
+              className="absolute right-3 top-3 z-30 inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-black/65 px-3 py-1.5 text-[11px] font-semibold text-white backdrop-blur-md cursor-pointer"
+            >
+              <Eye className="h-3.5 w-3.5 text-amber-gold" />
+              {lang === "id" ? "Kontrol" : "Controls"}
+            </button>
+          )}
+
+          {/* Native iOS video player fullscreen shortcut for Local MP4 / Active Screen Share */}
+          {((mode === "local" && Boolean(localUrl)) ||
+            (mode === "screen" && hasActiveScreen)) &&
+            isFullscreen &&
+            !hudHidden && (
+              <button
+                type="button"
+                onClick={enterNativeVideoFs}
+                title="Native player fullscreen"
+                className="absolute bottom-3 right-3 z-20 inline-flex items-center gap-1 rounded-full border border-white/25 bg-black/65 px-2.5 py-1 text-[10.5px] font-semibold text-white backdrop-blur-md hover:bg-black/80 cursor-pointer lg:hidden"
+              >
+                <Maximize2 className="h-3 w-3 text-amber-gold" />
+                {lang === "id" ? "Full Video" : "Native Full"}
+              </button>
+            )}
+
           {/* SCREEN SHARE MODE (Google Meet style!) */}
           {mode === "screen" && (
             <div className="relative flex h-full w-full items-center justify-center bg-[#110d0b]">
@@ -1165,24 +1532,69 @@ export function WatchPartyPanel({
                 )}
               />
               {!hasActiveScreen && (
-                <div className="flex max-w-md flex-col items-center gap-3 px-6 text-center text-[#faf6f0]">
-                  <div className="flex h-16 w-16 items-center justify-center rounded-full border border-amber-gold/45 bg-amber-gold/15">
-                    <MonitorUp className="h-8 w-8 text-amber-gold" />
+                <div className="flex max-w-md flex-col items-center gap-3 px-5 text-center text-[#faf6f0]">
+                  <div className="flex h-14 w-14 items-center justify-center rounded-full border border-amber-gold/45 bg-amber-gold/15 sm:h-16 sm:w-16">
+                    <MonitorUp className="h-7 w-7 text-amber-gold sm:h-8 sm:w-8" />
                   </div>
-                  <p className="font-serif text-xl font-bold">
+                  <p className="font-serif text-lg font-bold sm:text-xl">
                     {dict.watchParty.modeScreen}
                   </p>
                   <p className="text-xs leading-relaxed text-[#faf6f0]/75">
-                    {dict.watchParty.screenHint}
+                    {canShareScreen
+                      ? dict.watchParty.screenHint
+                      : dict.watchParty.screenUnsupported}
                   </p>
-                  <Button
-                    type="button"
-                    onClick={() => void startScreenShare()}
-                    className="mt-1 rounded-full bg-amber-gold px-6 font-semibold text-[#1b1410] hover:bg-amber-gold/90"
-                  >
-                    <MonitorUp className="h-4 w-4" />
-                    {dict.watchParty.shareScreenBtn}
-                  </Button>
+                  {canShareScreen ? (
+                    <Button
+                      type="button"
+                      onClick={() => void startScreenShare()}
+                      className="mt-1 rounded-full bg-amber-gold px-6 font-semibold text-[#1b1410] hover:bg-amber-gold/90"
+                    >
+                      <MonitorUp className="h-4 w-4" />
+                      {dict.watchParty.shareScreenBtn}
+                    </Button>
+                  ) : (
+                    <div className="mt-1 flex flex-wrap justify-center gap-2">
+                      <Button
+                        type="button"
+                        size="sm"
+                        onClick={() => {
+                          setMode("youtube");
+                          broadcast("mode", { mode: "youtube" });
+                        }}
+                        className="rounded-full bg-amber-gold text-[#1b1410] hover:bg-amber-gold/90"
+                      >
+                        <Tv className="h-3.5 w-3.5" />
+                        YouTube
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => {
+                          setMode("local");
+                          broadcast("mode", { mode: "local" });
+                        }}
+                        className="rounded-full border-white/30 bg-white/10 text-white hover:bg-white/20"
+                      >
+                        <Clapperboard className="h-3.5 w-3.5" />
+                        {dict.watchParty.modeLocal}
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => {
+                          setMode("timer");
+                          broadcast("mode", { mode: "timer" });
+                        }}
+                        className="rounded-full border-white/30 bg-white/10 text-white hover:bg-white/20"
+                      >
+                        <Timer className="h-3.5 w-3.5" />
+                        3-2-1
+                      </Button>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -1302,43 +1714,64 @@ export function WatchPartyPanel({
             </div>
           )}
 
-          {/* Floating Reaction Hearts */}
-          <div className="pointer-events-none absolute inset-0 overflow-hidden">
+          {/* Floating Reaction Hearts & Custom Stickers */}
+          <div className="pointer-events-none absolute inset-0 overflow-hidden z-20">
             <AnimatePresence>
               {reactions.map((r) => (
-                <motion.span
+                <motion.div
                   key={r.id}
-                  initial={{ opacity: 0, y: 0, scale: 0.7 }}
-                  animate={{ opacity: [0, 1, 1, 0], y: -260, scale: 1.4 }}
+                  initial={{ opacity: 0, y: 0, scale: 0.65 }}
+                  animate={{ opacity: [0, 1, 1, 0], y: -260, scale: r.imageUrl ? 1.15 : 1.45 }}
                   exit={{ opacity: 0 }}
-                  transition={{ duration: 2.1, ease: "easeOut" }}
+                  transition={{ duration: 2.2, ease: "easeOut" }}
                   style={{ left: `${r.left}%`, bottom: "16px" }}
-                  className="absolute text-3xl drop-shadow-md"
+                  className="absolute drop-shadow-lg"
                 >
-                  {r.emoji}
-                </motion.span>
+                  {r.imageUrl ? (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img
+                      src={r.imageUrl}
+                      alt=""
+                      className="h-20 w-20 object-contain drop-shadow-[0_4px_12px_rgba(0,0,0,0.45)]"
+                    />
+                  ) : (
+                    <span className="text-3xl">{r.emoji}</span>
+                  )}
+                </motion.div>
               ))}
             </AnimatePresence>
           </div>
         </div>
 
-        {/* Google Meet Right Column: Participant Cams + Live In-Call Chat */}
+        {/* Google Meet Right Column (desktop) / Floating PIP Cams + Chat Sheet (mobile fullscreen!) */}
         {(showSideStrip || chatOpen) && (
-          <aside className="flex min-h-0 flex-col gap-2.5">
+          <aside
+            className={cn(
+              isMobileFs
+                ? "pointer-events-none absolute inset-0 z-30 flex flex-col justify-between p-2"
+                : "flex min-h-0 flex-col gap-2.5"
+            )}
+          >
             {showSideStrip && (
               <div
                 className={cn(
-                  "grid gap-2",
-                  chatOpen
-                    ? "grid-cols-2 shrink-0"
-                    : "grid-cols-2 lg:flex lg:flex-1 lg:flex-col"
+                  isMobileFs
+                    ? "pointer-events-auto ml-auto flex items-start gap-1.5"
+                    : cn(
+                        "grid gap-2",
+                        chatOpen
+                          ? "grid-cols-2 shrink-0"
+                          : "grid-cols-2 lg:flex lg:flex-1 lg:flex-col"
+                      )
                 )}
               >
                 {/* Partner Tile */}
                 <div
                   className={cn(
-                    "relative flex items-center justify-center overflow-hidden rounded-2xl border border-amber-gold/40 bg-[#1e1714] shadow-md",
-                    chatOpen
+                    "relative flex items-center justify-center overflow-hidden rounded-2xl border border-amber-gold/55 bg-[#1e1714] shadow-xl",
+                    isMobileFs
+                      ? "h-[74px] w-[108px] rounded-xl"
+                      : chatOpen
                       ? "aspect-video"
                       : "aspect-video lg:aspect-[4/3] lg:flex-1"
                   )}
@@ -1354,19 +1787,19 @@ export function WatchPartyPanel({
                       <span
                         className={cn(
                           "flex items-center justify-center rounded-full bg-amber-gold/20 font-serif font-bold text-amber-gold",
-                          chatOpen ? "h-8 w-8 text-sm" : "h-12 w-12 text-lg"
+                          chatOpen || isMobileFs ? "h-8 w-8 text-sm" : "h-12 w-12 text-lg"
                         )}
                       >
                         {partnerName[0]}
                       </span>
-                      {!chatOpen && (
+                      {!chatOpen && !isMobileFs && (
                         <span className="text-[11px] font-medium text-[#faf6f0]/75">
                           {inCall ? dict.watchParty.callConnecting : partnerName}
                         </span>
                       )}
                     </div>
                   )}
-                  <span className="absolute bottom-1.5 left-1.5 rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-semibold text-white backdrop-blur-sm">
+                  <span className="absolute bottom-1 left-1 rounded-full bg-black/65 px-1.5 py-0.5 text-[9.5px] font-semibold text-white backdrop-blur-sm">
                     {partnerName}
                   </span>
                 </div>
@@ -1374,8 +1807,10 @@ export function WatchPartyPanel({
                 {/* Local Self Tile */}
                 <div
                   className={cn(
-                    "relative flex items-center justify-center overflow-hidden rounded-2xl border border-white/15 bg-[#241c18] shadow-md",
-                    chatOpen
+                    "relative flex items-center justify-center overflow-hidden rounded-2xl border border-white/25 bg-[#241c18] shadow-xl",
+                    isMobileFs
+                      ? "h-[74px] w-[74px] rounded-xl"
+                      : chatOpen
                       ? "aspect-video"
                       : "aspect-video lg:aspect-[4/3] lg:flex-1"
                   )}
@@ -1386,7 +1821,8 @@ export function WatchPartyPanel({
                     muted
                     playsInline
                     className={cn(
-                      "h-full w-full -scale-x-100 object-cover",
+                      "h-full w-full object-cover",
+                      facing === "user" && "-scale-x-100",
                       (!inCall || !camOn) && "opacity-0"
                     )}
                   />
@@ -1395,19 +1831,19 @@ export function WatchPartyPanel({
                       <span
                         className={cn(
                           "flex items-center justify-center rounded-full bg-white/12 font-serif font-bold text-[#faf6f0]",
-                          chatOpen ? "h-8 w-8 text-sm" : "h-12 w-12 text-lg"
+                          chatOpen || isMobileFs ? "h-8 w-8 text-sm" : "h-12 w-12 text-lg"
                         )}
                       >
                         {myName[0]}
                       </span>
-                      {!chatOpen && (
+                      {!chatOpen && !isMobileFs && (
                         <span className="text-[11px] font-medium text-[#faf6f0]/70">
                           {inCall ? dict.watchParty.camOff : dict.watchParty.youBadge}
                         </span>
                       )}
                     </div>
                   )}
-                  <span className="absolute bottom-1.5 left-1.5 inline-flex items-center gap-1 rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-semibold text-white backdrop-blur-sm">
+                  <span className="absolute bottom-1 left-1 inline-flex items-center gap-0.5 rounded-full bg-black/65 px-1.5 py-0.5 text-[9.5px] font-semibold text-white backdrop-blur-sm">
                     {dict.watchParty.youBadge}
                     {inCall && !micOn && (
                       <MicOff className="h-2.5 w-2.5 text-rose-400" />
@@ -1417,10 +1853,17 @@ export function WatchPartyPanel({
               </div>
             )}
 
-            {/* Google Meet Live In-Call Chat Drawer */}
+            {/* Google Meet Live In-Call Chat Drawer (with Custom Sticker & Emoji Picker!) */}
             {chatOpen && (
-              <div className="flex min-h-[260px] flex-1 flex-col overflow-hidden rounded-2xl border border-white/15 bg-[#1b1512] text-[#faf6f0] shadow-lg">
-                <div className="flex shrink-0 items-center justify-between border-b border-white/10 px-3.5 py-2.5">
+              <div
+                className={cn(
+                  "pointer-events-auto flex flex-col overflow-hidden rounded-2xl border border-white/15 bg-[#1b1512]/95 text-[#faf6f0] shadow-2xl backdrop-blur-md",
+                  isMobileFs
+                    ? "mt-auto max-h-[58%] w-full min-h-[190px]"
+                    : "min-h-[260px] flex-1"
+                )}
+              >
+                <div className="flex shrink-0 items-center justify-between border-b border-white/10 px-3.5 py-2">
                   <p className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-gold">
                     <MessageCircle className="h-3.5 w-3.5" />
                     {dict.watchParty.chatTitle}
@@ -1428,21 +1871,26 @@ export function WatchPartyPanel({
                   <button
                     type="button"
                     onClick={toggleChat}
-                    className="text-[11px] text-white/60 hover:text-white cursor-pointer"
+                    aria-label="Close chat"
+                    className="inline-flex h-6 w-6 items-center justify-center rounded-full text-white/60 hover:bg-white/10 hover:text-white cursor-pointer"
                   >
-                    ✕
+                    <X className="h-3.5 w-3.5" />
                   </button>
                 </div>
 
                 {/* Messages List */}
-                <div className="flex-1 space-y-2 overflow-y-auto px-3 py-2.5">
+                <div className="pane-scroll flex-1 space-y-2 overflow-y-auto px-3 py-2">
                   {messages.length === 0 ? (
-                    <p className="py-6 text-center text-[11px] leading-relaxed text-white/50">
+                    <p className="py-5 text-center text-[11px] leading-relaxed text-white/50">
                       {dict.watchParty.chatEmpty.replace("{name}", partnerName)}
                     </p>
                   ) : (
                     messages.map((msg) => {
                       const isMe = msg.from === currentPerson;
+                      const stickerId = decodeStickerMessage(msg.text);
+                      const stickerObj = stickerId
+                        ? stickers.find((s) => s.id === stickerId)
+                        : null;
                       return (
                         <div
                           key={msg.id}
@@ -1451,16 +1899,27 @@ export function WatchPartyPanel({
                             isMe ? "items-end" : "items-start"
                           )}
                         >
-                          <div
-                            className={cn(
-                              "max-w-[85%] rounded-2xl px-3 py-1.5 text-xs leading-relaxed break-words",
-                              isMe
-                                ? "bg-amber-gold text-[#1b1410] rounded-br-sm"
-                                : "bg-white/12 text-[#faf6f0] rounded-bl-sm"
-                            )}
-                          >
-                            {msg.text}
-                          </div>
+                          {stickerObj?.signedUrl ? (
+                            <div className="rounded-2xl bg-white/5 p-1">
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img
+                                src={stickerObj.signedUrl}
+                                alt={stickerObj.label}
+                                className="h-24 w-24 object-contain drop-shadow-md"
+                              />
+                            </div>
+                          ) : (
+                            <div
+                              className={cn(
+                                "max-w-[85%] rounded-2xl px-3 py-1.5 text-xs leading-relaxed break-words",
+                                isMe
+                                  ? "bg-amber-gold text-[#1b1410] rounded-br-sm"
+                                  : "bg-white/12 text-[#faf6f0] rounded-bl-sm"
+                              )}
+                            >
+                              {stickerId ? "✨ Sticker" : msg.text}
+                            </div>
+                          )}
                           <span className="px-1 text-[9.5px] text-white/45">
                             {isMe ? dict.watchParty.youBadge : partnerName} · {msg.time}
                           </span>
@@ -1477,7 +1936,7 @@ export function WatchPartyPanel({
                 </div>
 
                 {/* Quick Chips */}
-                <div className="flex shrink-0 gap-1 overflow-x-auto px-2.5 pb-1.5">
+                <div className="no-scrollbar flex shrink-0 gap-1 overflow-x-auto px-2.5 pb-1.5">
                   {dict.watchParty.quickReplies.map((qr) => (
                     <button
                       key={qr}
@@ -1490,14 +1949,37 @@ export function WatchPartyPanel({
                   ))}
                 </div>
 
-                {/* Input Row (16px on mobile to prevent iOS Safari zoom!) */}
+                {/* Input Row with Emoji & Custom Sticker Picker! */}
                 <form
                   onSubmit={(e) => {
                     e.preventDefault();
                     sendChatMessage();
                   }}
-                  className="flex shrink-0 items-center gap-1.5 border-t border-white/10 p-2"
+                  className="relative flex shrink-0 items-center gap-1.5 border-t border-white/10 p-2"
                 >
+                  {chatPickerOpen && (
+                    <div className="absolute bottom-full left-1 z-50 mb-2">
+                      <EmojiStickerPicker
+                        darkSurface
+                        onClose={() => setChatPickerOpen(false)}
+                        onPickEmoji={(em) => setChatInput((prev) => `${prev}${em}`)}
+                        onPickSticker={sendChatSticker}
+                      />
+                    </div>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setChatPickerOpen((o) => !o)}
+                    aria-label="Emojis & Stickers"
+                    className={cn(
+                      "inline-flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-xl border transition-colors cursor-pointer",
+                      chatPickerOpen
+                        ? "border-amber-gold bg-amber-gold/20 text-amber-300"
+                        : "border-white/15 bg-white/8 text-white/80 hover:text-white"
+                    )}
+                  >
+                    <Smile className="h-4 w-4" />
+                  </button>
                   <input
                     type="text"
                     value={chatInput}
@@ -1519,7 +2001,7 @@ export function WatchPartyPanel({
               </div>
             )}
 
-            {!chatOpen && showSideStrip && (
+            {!chatOpen && showSideStrip && !isMobileFs && (
               <p className="hidden items-start gap-1.5 rounded-xl border border-border/40 bg-[#1c1614]/80 px-3 py-2 text-[10.5px] leading-relaxed text-[#faf6f0]/75 lg:flex">
                 <Headphones className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-gold" />
                 <span>{dict.watchParty.headphonesTip}</span>
@@ -1529,29 +2011,60 @@ export function WatchPartyPanel({
         )}
       </div>
 
-      {/* ── Google Meet Bottom Floating Control Dock ──────────────────────── */}
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/10 bg-[#1a1412] px-3 py-2 text-white shadow-lg">
-        {/* Left: Reactions */}
-        <div className="flex flex-wrap items-center gap-1">
-          {REACTION_EMOJIS.map((em) => (
+      {/* ── Google Meet Bottom Floating Control Dock (auto-hideable in FS!) ─ */}
+      {!(isFullscreen && hudHidden) && (
+      <div className="relative flex shrink-0 flex-wrap items-center justify-between gap-1.5 rounded-2xl border border-white/10 bg-[#1a1412]/95 px-2.5 py-1.5 text-white shadow-lg backdrop-blur-md sm:gap-2 sm:px-3 sm:py-2">
+        {/* Floating Reaction Emoji + Custom Sticker Picker Popover */}
+        {dockPickerOpen && (
+          <div className="absolute bottom-full left-1 z-50 mb-2">
+            <EmojiStickerPicker
+              darkSurface
+              onClose={() => setDockPickerOpen(false)}
+              onPickEmoji={(em) => sendReaction(em)}
+              onPickSticker={(st) => {
+                sendStickerReaction(st);
+                setDockPickerOpen(false);
+              }}
+            />
+          </div>
+        )}
+
+        {/* Left: Quick Reactions + More Emojis/Stickers Trigger */}
+        <div className="no-scrollbar flex max-w-full items-center gap-1 overflow-x-auto">
+          {REACTION_EMOJIS.slice(0, isMobileFs ? 4 : 8).map((em) => (
             <button
               key={em}
               type="button"
               onClick={() => sendReaction(em)}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-base transition-transform hover:scale-110 hover:bg-white/20 active:scale-95 cursor-pointer"
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/10 text-base transition-transform hover:scale-110 hover:bg-white/20 active:scale-95 cursor-pointer sm:h-9 sm:w-9"
             >
               {em}
             </button>
           ))}
+          <button
+            type="button"
+            onClick={() => setDockPickerOpen((o) => !o)}
+            aria-label="More emojis & stickers"
+            title="More emojis & stickers"
+            className={cn(
+              "inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-2 text-[11px] font-semibold transition-colors cursor-pointer sm:h-9 sm:px-2.5",
+              dockPickerOpen
+                ? "bg-amber-gold text-[#1b1410]"
+                : "bg-white/12 text-amber-300 hover:bg-white/20"
+            )}
+          >
+            <Smile className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">{lang === "id" ? "Stiker" : "More"}</span>
+          </button>
         </div>
 
         {/* Center: Google Meet Call & Screen Share Buttons */}
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
           {!inCall ? (
             <Button
               type="button"
               onClick={() => void joinCall()}
-              className="h-10 rounded-full bg-emerald-600 px-4 text-xs font-semibold text-white hover:bg-emerald-700"
+              className="h-9 rounded-full bg-emerald-600 px-3.5 text-xs font-semibold text-white hover:bg-emerald-700 sm:h-10 sm:px-4"
             >
               <Phone className="h-4 w-4" />
               {dict.watchParty.joinCall}
@@ -1563,7 +2076,7 @@ export function WatchPartyPanel({
                 onClick={toggleMic}
                 aria-label="Toggle mic"
                 className={cn(
-                  "inline-flex h-10 w-10 items-center justify-center rounded-full transition-colors cursor-pointer",
+                  "inline-flex h-9 w-9 items-center justify-center rounded-full transition-colors cursor-pointer sm:h-10 sm:w-10",
                   micOn
                     ? "bg-white/15 text-white hover:bg-white/25"
                     : "bg-rose-600 text-white hover:bg-rose-700"
@@ -1576,13 +2089,31 @@ export function WatchPartyPanel({
                 onClick={toggleCam}
                 aria-label="Toggle camera"
                 className={cn(
-                  "inline-flex h-10 w-10 items-center justify-center rounded-full transition-colors cursor-pointer",
+                  "inline-flex h-9 w-9 items-center justify-center rounded-full transition-colors cursor-pointer sm:h-10 sm:w-10",
                   camOn
                     ? "bg-white/15 text-white hover:bg-white/25"
                     : "bg-rose-600 text-white hover:bg-rose-700"
                 )}
               >
                 {camOn ? <Video className="h-4 w-4" /> : <VideoOff className="h-4 w-4" />}
+              </button>
+              <button
+                type="button"
+                onClick={() => void flipCamera()}
+                aria-label="Flip camera"
+                title="Flip camera"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25 cursor-pointer sm:h-10 sm:w-10 lg:hidden"
+              >
+                <SwitchCamera className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => void reconnectCall()}
+                aria-label="Reconnect call"
+                title="Reconnect call"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/12 text-amber-300 hover:bg-white/22 cursor-pointer sm:h-10 sm:w-10"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
               </button>
             </>
           )}
@@ -1689,6 +2220,7 @@ export function WatchPartyPanel({
           )}
         </div>
       </div>
+      )}
     </div>
   );
 }

@@ -24,6 +24,7 @@ import {
   Plus,
   Search,
   Settings,
+  Sparkles,
   Sun,
   X,
 } from "lucide-react";
@@ -32,6 +33,7 @@ import { useTheme, THEME_PALETTES } from "@/components/theme-context";
 import { ThemeCreatorModal } from "@/components/theme-creator-modal";
 import { useMusicPlayer } from "@/components/music-player-context";
 import { useAvatars } from "@/components/avatar-context";
+import { StickerEmojiProvider, useStickers } from "@/components/sticker-context";
 import { SettingsModal } from "@/components/settings-modal";
 import { GlobalSearchDialog } from "@/components/global-search-dialog";
 import { LanguageSwitcher } from "@/components/language-switcher";
@@ -53,6 +55,29 @@ interface AppShellProps {
   calendarMemories: CalendarMemoryItem[];
   recentActivity: ActivityFeedItem[];
   currentPerson?: "vinay" | "ririn";
+}
+
+function SidebarStickerLauncher({ onBeforeOpen }: { onBeforeOpen?: () => void }) {
+  const { lang } = useLanguage();
+  const { stickers, openMaker } = useStickers();
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        onBeforeOpen?.();
+        openMaker("photo");
+      }}
+      className="flex w-full items-center justify-between gap-2 rounded-xl border border-border/80 bg-paper/70 px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:border-amber-gold/60 hover:text-foreground cursor-pointer"
+    >
+      <span className="inline-flex items-center gap-2 truncate">
+        <Sparkles className="h-3.5 w-3.5 text-amber-gold" />
+        <span>{lang === "id" ? "Stiker & Emoji Kita" : "Stickers & Emojis"}</span>
+      </span>
+      <span className="rounded-full bg-amber-gold/15 px-1.5 py-0.5 text-[9.5px] font-semibold text-amber-gold tabular-nums">
+        {stickers.length}
+      </span>
+    </button>
+  );
 }
 
 export function AppShell({
@@ -154,23 +179,26 @@ export function AppShell({
           </div>
         </Link>
 
-        {/* Quick Memory Search (Ctrl+K / Cmd+K) */}
-        <button
-          type="button"
-          onClick={() => {
-            onNavigate?.();
-            setSearchOpen(true);
-          }}
-          className="flex w-full items-center justify-between gap-2 rounded-xl border border-border/80 bg-paper/70 px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:border-amber-gold/60 hover:text-foreground cursor-pointer"
-        >
-          <span className="inline-flex items-center gap-2 truncate">
-            <Search className="h-3.5 w-3.5 text-amber-gold" />
-            <span>{lang === "id" ? "Cari kenangan..." : "Search memories..."}</span>
-          </span>
-          <kbd className="hidden rounded border border-border bg-card px-1.5 py-0.5 text-[9px] font-semibold lg:inline">
-            ⌘K
-          </kbd>
-        </button>
+        {/* Quick Memory Search (Ctrl+K / Cmd+K) & Sticker Studio */}
+        <div className="space-y-1.5">
+          <button
+            type="button"
+            onClick={() => {
+              onNavigate?.();
+              setSearchOpen(true);
+            }}
+            className="flex w-full items-center justify-between gap-2 rounded-xl border border-border/80 bg-paper/70 px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:border-amber-gold/60 hover:text-foreground cursor-pointer"
+          >
+            <span className="inline-flex items-center gap-2 truncate">
+              <Search className="h-3.5 w-3.5 text-amber-gold" />
+              <span>{lang === "id" ? "Cari kenangan..." : "Search memories..."}</span>
+            </span>
+            <kbd className="hidden rounded border border-border bg-card px-1.5 py-0.5 text-[9px] font-semibold lg:inline">
+              ⌘K
+            </kbd>
+          </button>
+          <SidebarStickerLauncher onBeforeOpen={onNavigate} />
+        </div>
 
         {/* Grouped Journal Navigation */}
         <nav aria-label="Journal navigation" className="space-y-3">
@@ -416,10 +444,11 @@ export function AppShell({
   );
 
   return (
+    <StickerEmojiProvider>
     <MagicPulseProvider currentPerson={currentPerson}>
       <div className="desk-surface flex h-[100dvh] w-full overflow-hidden">
       {/* Desktop persistent left sidebar — fixed inside 100dvh, zero window scroll */}
-      <aside className="hidden lg:flex lg:h-[100dvh] lg:w-[248px] lg:shrink-0 lg:flex-col lg:border-r lg:border-border lg:bg-sidebar lg:overflow-y-auto pane-scroll">
+      <aside data-app-chrome="sidebar" className="hidden lg:flex lg:h-[100dvh] lg:w-[248px] lg:shrink-0 lg:flex-col lg:border-r lg:border-border lg:bg-sidebar lg:overflow-y-auto pane-scroll">
         {SidebarContent()}
       </aside>
 
@@ -449,7 +478,7 @@ export function AppShell({
       {/* Locked 100dvh Main Content Pane */}
       <div className="flex h-[100dvh] min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         {/* Compact Mobile/Tablet Header */}
-        <header className="shrink-0 z-30 flex items-center justify-between gap-2 border-b border-border/80 bg-sidebar/95 px-3 py-1.5 backdrop-blur-md pt-safe lg:hidden">
+        <header data-app-chrome="mobile" className="shrink-0 z-30 flex items-center justify-between gap-2 border-b border-border/80 bg-sidebar/95 px-3 py-1.5 backdrop-blur-md pt-safe lg:hidden">
           <button
             type="button"
             onClick={() => setDrawerOpen(true)}
@@ -510,12 +539,13 @@ export function AppShell({
           </div>
         </header>
 
-        <main className="relative z-10 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+        <main data-app-main="1" className="relative z-10 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
           {children}
         </main>
 
         {/* Thumb-friendly Mobile Bottom Navigation Bar */}
         <nav
+          data-app-chrome="mobile"
           aria-label="Mobile navigation"
           className="shrink-0 z-30 grid grid-cols-5 border-t border-border/85 bg-sidebar/95 backdrop-blur-md pb-safe lg:hidden"
         >
@@ -571,5 +601,6 @@ export function AppShell({
       />
     </div>
     </MagicPulseProvider>
+    </StickerEmojiProvider>
   );
 }
