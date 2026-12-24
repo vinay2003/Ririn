@@ -62,3 +62,6 @@ from (values
 where not exists (
   select 1 from public.custom_stickers s where s.shortcode = v.shortcode
 );
+
+-- Refresh PostgREST schema cache immediately so PGRST205 clears right away
+notify pgrst, 'reload schema';

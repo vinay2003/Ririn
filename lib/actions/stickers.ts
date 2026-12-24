@@ -8,6 +8,21 @@ import { isSafeStoragePath, logSecurityEvent } from "@/lib/security";
 import type { CustomStickerRow, SignedCustomSticker } from "@/lib/types";
 
 const SIGNED_TTL = 60 * 60 * 24;
+const MISSING_TABLE_CODE = "MISSING_CUSTOM_STICKERS_TABLE";
+
+function isMissingCustomStickersTable(err: { code?: string; message?: string } | null | undefined): boolean {
+  if (!err) return false;
+  const code = (err.code ?? "").toUpperCase();
+  const msg = (err.message ?? "").toLowerCase();
+  return (
+    code === "PGRST205" ||
+    code === "42P01" ||
+    (msg.includes("custom_stickers") &&
+      (msg.includes("does not exist") ||
+        msg.includes("schema cache") ||
+        msg.includes("could not find")))
+  );
+}
 
 async function signStickers(rows: CustomStickerRow[]): Promise<SignedCustomSticker[]> {
   if (rows.length === 0) return [];
@@ -37,6 +52,7 @@ async function signStickers(rows: CustomStickerRow[]): Promise<SignedCustomStick
 export async function listCustomStickersAction(): Promise<{
   stickers: SignedCustomSticker[];
   error?: string;
+  missingTable?: boolean;
 }> {
   const supabase = await createClient();
   const {
@@ -50,13 +66,22 @@ export async function listCustomStickersAction(): Promise<{
     .order("created_at", { ascending: false })
     .limit(120);
 
-  if (error) return { stickers: [], error: error.message };
+  if (error) {
+    if (isMissingCustomStickersTable(error)) {
+      return {
+        stickers: [],
+        error: MISSING_TABLE_CODE,
+        missingTable: true,
+      };
+    }
+    return { stickers: [], error: error.message };
+  }
   return { stickers: await signStickers((data ?? []) as CustomStickerRow[]) };
 }
 
 export async function createStickerUploadUrlAction(
   ext: string
-): Promise<{ path?: string; token?: string; error?: string }> {
+): Promise<{ path?: string; token?: string; error?: string; missingTable?: boolean }> {
   const parsed = z
     .string()
     .trim()
@@ -70,6 +95,15 @@ export async function createStickerUploadUrlAction(
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { error: "Unauthorized" };
+
+  // Pre-check table availability BEFORE issuing an upload URL to avoid orphan PNGs
+  const { error: probeError } = await supabase
+    .from("custom_stickers")
+    .select("id")
+    .limit(1);
+  if (isMissingCustomStickersTable(probeError)) {
+    return { error: MISSING_TABLE_CODE, missingTable: true };
+  }
 
   const cleanExt = parsed.data === "jpeg" ? "jpg" : parsed.data;
   const path = `stickers/${crypto.randomUUID()}.${cleanExt}`;
@@ -102,9 +136,23 @@ const createStickerSchema = z.object({
 
 export async function saveCustomStickerAction(
   input: z.input<typeof createStickerSchema>
-): Promise<{ data?: SignedCustomSticker; error?: string }> {
+): Promise<{ data?: SignedCustomSticker; error?: string; missingTable?: boolean }> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: "Unauthorized" };
+
+  const rawPath =
+    typeof input?.storage_path === "string" && isSafeStoragePath(input.storage_path, "stickers/")
+      ? input.storage_path
+      : null;
+
   const parsed = createStickerSchema.safeParse(input);
   if (!parsed.success) {
+    if (rawPath) {
+      await supabase.storage.from("memories").remove([rawPath]);
+    }
     return { error: parsed.error.issues[0]?.message ?? "Invalid sticker data" };
   }
 
@@ -119,12 +167,6 @@ export async function saveCustomStickerAction(
   if (parsed.data.kind === "sticker" && !parsed.data.storage_path) {
     return { error: "Sticker image is required." };
   }
-
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { error: "Unauthorized" };
 
   const authorKey = resolvePersonFromEmail(user.email);
 
@@ -156,6 +198,9 @@ export async function saveCustomStickerAction(
       isSafeStoragePath(parsed.data.storage_path, "stickers/")
     ) {
       await supabase.storage.from("memories").remove([parsed.data.storage_path]);
+    }
+    if (isMissingCustomStickersTable(error)) {
+      return { error: MISSING_TABLE_CODE, missingTable: true };
     }
     return { error: error?.message ?? "Could not save sticker" };
   }

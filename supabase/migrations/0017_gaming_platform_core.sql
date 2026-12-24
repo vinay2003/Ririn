@@ -211,6 +211,7 @@ create index if not exists idx_game_session_players_user_id on public.game_sessi
 alter table public.game_session_players enable row level security;
 drop policy if exists "Members read session players" on public.game_session_players;
 drop policy if exists "Users manage own ready state" on public.game_session_players;
+drop policy if exists "Users update own ready state" on public.game_session_players;
 create policy "Members read session players"
   on public.game_session_players for select to authenticated
   using (exists (
@@ -219,7 +220,29 @@ create policy "Members read session players"
   ));
 create policy "Users manage own ready state"
   on public.game_session_players for insert to authenticated
-  with check (user_id = (select auth.uid()));
+  with check (
+    user_id = (select auth.uid())
+    and exists (
+      select 1 from public.game_sessions gs
+      where gs.id = session_id and (select public.is_member_of_couple(gs.couple_id))
+    )
+  );
+create policy "Users update own ready state"
+  on public.game_session_players for update to authenticated
+  using (
+    user_id = (select auth.uid())
+    and exists (
+      select 1 from public.game_sessions gs
+      where gs.id = session_id and (select public.is_member_of_couple(gs.couple_id))
+    )
+  )
+  with check (
+    user_id = (select auth.uid())
+    and exists (
+      select 1 from public.game_sessions gs
+      where gs.id = session_id and (select public.is_member_of_couple(gs.couple_id))
+    )
+  );
 revoke all on table public.game_session_players from anon;
 grant select, insert, update on table public.game_session_players to authenticated;
 
@@ -251,7 +274,13 @@ create policy "Owner or revealed read secret"
   );
 create policy "Owner inserts own secret"
   on public.game_session_secrets for insert to authenticated
-  with check (user_id = (select auth.uid()));
+  with check (
+    user_id = (select auth.uid())
+    and exists (
+      select 1 from public.game_sessions gs
+      where gs.id = session_id and (select public.is_member_of_couple(gs.couple_id))
+    )
+  );
 revoke all on table public.game_session_secrets from anon;
 grant select, insert on table public.game_session_secrets to authenticated;
 
@@ -404,3 +433,6 @@ begin
     end if;
   end if;
 end $$;
+
+-- Refresh PostgREST schema cache immediately
+notify pgrst, 'reload schema';

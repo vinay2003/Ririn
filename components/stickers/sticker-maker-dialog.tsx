@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { Download, Loader2, Plus, Sparkles, Trash2, Upload } from "lucide-react";
+import { AlertCircle, Download, Loader2, Plus, RefreshCw, Sparkles, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { useLanguage } from "@/lib/i18n/context";
 import { useStickers } from "@/components/sticker-context";
@@ -75,7 +75,14 @@ export function StickerMakerDialog({
 }) {
   const { lang } = useLanguage();
   const isId = lang === "id";
-  const { stickers, addStickerLocal, deleteSticker } = useStickers();
+  const {
+    stickers,
+    setupRequired,
+    markSetupRequired,
+    refreshStickers,
+    addStickerLocal,
+    deleteSticker,
+  } = useStickers();
 
   const [tab, setTab] = useState<MakerTab>(initialTab);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -89,6 +96,7 @@ export function StickerMakerDialog({
   const [stickerLabel, setStickerLabel] = useState("MISS U");
   const [cornerEmoji, setCornerEmoji] = useState<string>("💛");
   const [isSaving, setIsSaving] = useState(false);
+  const [isRechecking, setIsRechecking] = useState(false);
 
   // Custom emoji badge state
   const [badgeLabel, setBadgeLabel] = useState("");
@@ -237,11 +245,13 @@ export function StickerMakerDialog({
     const raw = err instanceof Error ? err.message : String(err ?? "");
     const lower = raw.toLowerCase();
     const isMissingTable =
-      lower.includes("custom_stickers") &&
-      (lower.includes("does not exist") ||
-        lower.includes("schema cache") ||
-        lower.includes("not found"));
-    if (isMissingTable || lower.includes("pgrst205")) {
+      lower.includes("missing_custom_stickers_table") ||
+      lower.includes("pgrst205") ||
+      (lower.includes("custom_stickers") &&
+        (lower.includes("does not exist") ||
+          lower.includes("schema cache") ||
+          lower.includes("not found")));
+    if (isMissingTable) {
       return isId
         ? "Tabel custom_stickers belum ada di Supabase. Jalankan supabase/migrations/0016_custom_stickers.sql di SQL Editor."
         : "The custom_stickers table isn't created yet. Run supabase/migrations/0016_custom_stickers.sql in Supabase SQL Editor.";
@@ -249,13 +259,40 @@ export function StickerMakerDialog({
     return raw ? `${fallbackLabel}: ${raw}` : fallbackLabel;
   };
 
+  const handleRecheck = async () => {
+    if (isRechecking) return;
+    setIsRechecking(true);
+    try {
+      const ready = await refreshStickers();
+      if (ready) {
+        toast.success(
+          isId
+            ? "Tabel stiker sudah siap! Sekarang kamu bisa menyimpan. ✨"
+            : "Sticker table is ready! You can save stickers now. ✨"
+        );
+      } else {
+        toast.error(
+          isId
+            ? "Tabel custom_stickers masih belum ditemukan. Pastikan migrasi 0016 sudah dijalankan."
+            : "custom_stickers table still not found. Make sure migration 0016 was executed."
+        );
+      }
+    } finally {
+      setIsRechecking(false);
+    }
+  };
+
   const handleSavePhotoSticker = async () => {
-    if (!canvasRef.current || isSaving) return;
+    if (!canvasRef.current || isSaving || setupRequired) return;
     setIsSaving(true);
     try {
       const blob = await canvasToBlob(canvasRef.current, "image/png", 1);
 
       const tokenRes = await createStickerUploadUrlAction("png");
+      if (tokenRes.missingTable) {
+        markSetupRequired(true);
+        throw new Error("MISSING_CUSTOM_STICKERS_TABLE");
+      }
       if (tokenRes.error || !tokenRes.path || !tokenRes.token) {
         throw new Error(tokenRes.error ?? "Upload token failed");
       }
@@ -282,6 +319,10 @@ export function StickerMakerDialog({
         bg_color: borderHex,
       });
 
+      if (saveRes.missingTable) {
+        markSetupRequired(true);
+        throw new Error("MISSING_CUSTOM_STICKERS_TABLE");
+      }
       if (saveRes.error || !saveRes.data) {
         throw new Error(saveRes.error ?? "Save failed");
       }
@@ -317,7 +358,7 @@ export function StickerMakerDialog({
   const handleSaveBadge = async (e: React.FormEvent) => {
     e.preventDefault();
     const label = badgeLabel.trim();
-    if (!label || isSaving) return;
+    if (!label || isSaving || setupRequired) return;
     setIsSaving(true);
     try {
       const saveRes = await saveCustomStickerAction({
@@ -332,6 +373,10 @@ export function StickerMakerDialog({
         style_tag: "badge",
         bg_color: badgeBg,
       });
+      if (saveRes.missingTable) {
+        markSetupRequired(true);
+        throw new Error("MISSING_CUSTOM_STICKERS_TABLE");
+      }
       if (saveRes.error || !saveRes.data) {
         throw new Error(saveRes.error ?? "Save failed");
       }
@@ -402,6 +447,59 @@ export function StickerMakerDialog({
             </button>
           ))}
         </div>
+
+        {/* Setup required notice when migration 0016 hasn't been executed */}
+        {setupRequired && (
+          <div
+            role="alert"
+            className="flex flex-col gap-2 rounded-2xl border border-amber-gold/45 bg-amber-gold/10 p-3 text-xs text-foreground"
+          >
+            <div className="flex items-start gap-2">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-gold" />
+              <div className="space-y-1">
+                <p className="font-semibold">
+                  {isId
+                    ? "Pengaturan database diperlukan"
+                    : "Database setup required"}
+                </p>
+                <p className="text-muted-foreground">
+                  {isId ? (
+                    <>
+                      Tabel <code>custom_stickers</code> belum dibuat di Supabase.
+                      Jalankan{" "}
+                      <code>supabase/migrations/0016_custom_stickers.sql</code>{" "}
+                      di Supabase SQL Editor (kamu tetap bisa mengunduh PNG).
+                    </>
+                  ) : (
+                    <>
+                      The <code>custom_stickers</code> table isn&apos;t created
+                      in Supabase yet. Run{" "}
+                      <code>supabase/migrations/0016_custom_stickers.sql</code>{" "}
+                      in Supabase SQL Editor (PNG download still works).
+                    </>
+                  )}
+                </p>
+              </div>
+            </div>
+            <div>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={isRechecking}
+                onClick={() => void handleRecheck()}
+                className="h-7 rounded-full px-3 text-[11px]"
+              >
+                {isRechecking ? (
+                  <Loader2 className="h-3 w-3 animate-spin" />
+                ) : (
+                  <RefreshCw className="h-3 w-3" />
+                )}
+                {isId ? "Cek Ulang" : "Recheck"}
+              </Button>
+            </div>
+          </div>
+        )}
 
         {/* ── TAB 1: PHOTO STICKER MAKER ──────────────────────────────────── */}
         {tab === "photo" && (
@@ -569,7 +667,7 @@ export function StickerMakerDialog({
 
             <Button
               type="button"
-              disabled={isSaving}
+              disabled={isSaving || setupRequired}
               onClick={() => void handleSavePhotoSticker()}
               className="w-full rounded-full bg-[#2c2420] text-[#faf6f0] hover:bg-[#3d322c]"
             >
@@ -656,7 +754,7 @@ export function StickerMakerDialog({
 
             <Button
               type="submit"
-              disabled={isSaving || !badgeLabel.trim()}
+              disabled={isSaving || setupRequired || !badgeLabel.trim()}
               className="w-full rounded-full bg-[#2c2420] text-[#faf6f0] hover:bg-[#3d322c]"
             >
               {isSaving ? (

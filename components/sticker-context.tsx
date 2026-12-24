@@ -17,7 +17,9 @@ import { StickerMakerDialog } from "@/components/stickers/sticker-maker-dialog";
 interface StickerContextValue {
   stickers: SignedCustomSticker[];
   isLoading: boolean;
-  refreshStickers: () => Promise<void>;
+  setupRequired: boolean;
+  markSetupRequired: (value: boolean) => void;
+  refreshStickers: () => Promise<boolean>;
   addStickerLocal: (sticker: SignedCustomSticker) => void;
   deleteSticker: (id: string) => Promise<boolean>;
   openMaker: (initialTab?: "photo" | "badge" | "pack") => void;
@@ -32,17 +34,27 @@ export function StickerEmojiProvider({
 }) {
   const [stickers, setStickers] = useState<SignedCustomSticker[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [setupRequired, setSetupRequired] = useState(false);
   const [makerOpen, setMakerOpen] = useState(false);
   const [makerTab, setMakerTab] = useState<"photo" | "badge" | "pack">("photo");
 
   const refreshStickers = useCallback(async () => {
+    setIsLoading(true);
     try {
       const res = await listCustomStickersAction();
-      if (!res.error) {
-        setStickers(res.stickers);
+      if (res.missingTable) {
+        setSetupRequired(true);
+        setStickers([]);
+        return false;
       }
+      if (!res.error) {
+        setSetupRequired(false);
+        setStickers(res.stickers);
+        return true;
+      }
+      return false;
     } catch {
-      // Gracefully keep empty list if migration 0016 isn't applied yet
+      return false;
     } finally {
       setIsLoading(false);
     }
@@ -52,12 +64,17 @@ export function StickerEmojiProvider({
     let active = true;
     listCustomStickersAction()
       .then((res) => {
-        if (active && !res.error) {
+        if (!active) return;
+        if (res.missingTable) {
+          setSetupRequired(true);
+          setStickers([]);
+        } else if (!res.error) {
+          setSetupRequired(false);
           setStickers(res.stickers);
         }
       })
       .catch(() => {
-        // Gracefully keep empty list if migration 0016 isn't applied yet
+        // Keep current state cleanly on transient failures
       })
       .finally(() => {
         if (active) setIsLoading(false);
@@ -68,6 +85,7 @@ export function StickerEmojiProvider({
   }, []);
 
   const addStickerLocal = useCallback((sticker: SignedCustomSticker) => {
+    setSetupRequired(false);
     setStickers((prev) => [sticker, ...prev]);
   }, []);
 
@@ -88,6 +106,8 @@ export function StickerEmojiProvider({
       value={{
         stickers,
         isLoading,
+        setupRequired,
+        markSetupRequired: setSetupRequired,
         refreshStickers,
         addStickerLocal,
         deleteSticker,
@@ -111,7 +131,9 @@ export function useStickers() {
     return {
       stickers: [] as SignedCustomSticker[],
       isLoading: false,
-      refreshStickers: async () => {},
+      setupRequired: false,
+      markSetupRequired: () => {},
+      refreshStickers: async () => false,
       addStickerLocal: () => {},
       deleteSticker: async () => false,
       openMaker: () => {},
