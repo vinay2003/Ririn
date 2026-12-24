@@ -9,6 +9,7 @@ import {
   Camera,
   Check,
   Pencil,
+  Plane,
   Plus,
   Sparkles,
   Trash2,
@@ -31,10 +32,13 @@ import {
 import type {
   CoupleReminderRow,
   LifeChapter,
+  MeetupStepRow,
   ReminderCategory,
   ReminderRepeat,
+  SavingsGoalRow,
   SignedLifeMoment,
 } from "@/lib/types";
+import { MeetupPlannerPanel } from "@/components/journey/meetup-planner-panel";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -45,7 +49,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { cn, formatFriendlyDate } from "@/lib/utils";
 
-type JourneyTab = "story" | "reminders";
+type JourneyTab = "story" | "reminders" | "meetup";
 type ReminderFilter = "upcoming" | "recurring" | "done";
 
 const CHAPTER_LIST: LifeChapter[] = [
@@ -161,7 +165,15 @@ function downloadReminderIcs(r: CoupleReminderRow, nextIso: string) {
   URL.revokeObjectURL(url);
 }
 
-export function JourneyView({ initialData }: { initialData: JourneyPagePayload }) {
+export function JourneyView({
+  initialData,
+  initialMeetupSteps = [],
+  initialSavingsGoals = [],
+}: {
+  initialData: JourneyPagePayload;
+  initialMeetupSteps?: MeetupStepRow[];
+  initialSavingsGoals?: SavingsGoalRow[];
+}) {
   const { lang, dict } = useLanguage();
   const [tab, setTab] = useState<JourneyTab>("story");
   const [moments, setMoments] = useState<SignedLifeMoment[]>(initialData.moments);
@@ -432,15 +444,17 @@ export function JourneyView({ initialData }: { initialData: JourneyPagePayload }
               </p>
             </div>
 
-            <Button
-              onClick={() => (tab === "story" ? openAddMoment() : setRemOpen(true))}
-              className="w-full shrink-0 rounded-full bg-espresso text-ivory hover:bg-espresso/90 sm:w-auto"
-            >
-              <Plus className="h-4 w-4" />
-              {tab === "story"
-                ? dict.journey.addMomentBtn
-                : dict.journey.addReminderBtn}
-            </Button>
+            {tab !== "meetup" && (
+              <Button
+                onClick={() => (tab === "story" ? openAddMoment() : setRemOpen(true))}
+                className="w-full shrink-0 rounded-full bg-espresso text-ivory hover:bg-espresso/90 sm:w-auto"
+              >
+                <Plus className="h-4 w-4" />
+                {tab === "story"
+                  ? dict.journey.addMomentBtn
+                  : dict.journey.addReminderBtn}
+              </Button>
+            )}
           </div>
 
           {dueSoonCount > 0 && (
@@ -485,6 +499,19 @@ export function JourneyView({ initialData }: { initialData: JourneyPagePayload }
             >
               <Bell className="h-3.5 w-3.5" />
               {dict.journey.tabReminders} ({reminders.filter((r) => !r.is_done).length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab("meetup")}
+              className={cn(
+                "inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-semibold transition-all cursor-pointer",
+                tab === "meetup"
+                  ? "border-espresso bg-espresso text-ivory shadow-sm"
+                  : "border-border bg-card/85 text-foreground/80"
+              )}
+            >
+              <Plane className="h-3.5 w-3.5" />
+              {lang === "id" ? "Bertemu ✈️" : "Meetup ✈️"}
             </button>
           </div>
 
@@ -751,6 +778,14 @@ export function JourneyView({ initialData }: { initialData: JourneyPagePayload }
               </div>
             )}
           </div>
+        )}
+
+        {/* ── TAB 3: WHEN WE FINALLY MEET + SAVINGS JARS ──────────────────── */}
+        {tab === "meetup" && (
+          <MeetupPlannerPanel
+            initialSteps={initialMeetupSteps}
+            initialGoals={initialSavingsGoals}
+          />
         )}
       </div>
 

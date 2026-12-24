@@ -56,7 +56,30 @@ export interface SignedPhoto extends PhotoRow {
   comments?: PhotoComment[];
 }
 
-export const PHOTO_REACTION_EMOJIS = ["💛", "🥰", "🥹", "😍", "😭", "🤗"] as const;
+export const PHOTO_REACTION_EMOJIS = [
+  "💛", "🥰", "🥹", "😍", "😭", "🤗",
+  "❤️", "😘", "😂", "🫂", "💍", "🔥",
+  "🍿", "🍜", "🌸", "✨", "🫶", "😴",
+] as const;
+
+export type StickerKind = "sticker" | "emoji";
+
+export interface CustomStickerRow {
+  id: string;
+  kind: StickerKind;
+  label: string;
+  shortcode: string;
+  emoji_char: string | null;
+  storage_path: string | null;
+  style_tag: string;
+  bg_color: string;
+  author_key: "vinay" | "ririn";
+  created_at: string;
+}
+
+export interface SignedCustomSticker extends CustomStickerRow {
+  signedUrl: string;
+}
 
 export interface CalendarMemoryItem {
   id: string;
@@ -365,6 +388,36 @@ export interface CoupleReminderRow {
   is_done: boolean;
   last_done_date: string | null;
   author_key: "vinay" | "ririn";
+  created_at: string;
+}
+
+export type MeetupPhase = "prep" | "travel" | "first_day" | "dream";
+
+export interface MeetupStepRow {
+  id: string;
+  phase: MeetupPhase;
+  title: string;
+  note: string;
+  emoji: string;
+  is_done: boolean;
+  target_date: string | null;
+  sort_order: number;
+  author_key: "vinay" | "ririn";
+  created_at: string;
+}
+
+export type SavingsCurrency = "INR" | "IDR" | "USD" | "JPY";
+
+export interface SavingsGoalRow {
+  id: string;
+  title: string;
+  emoji: string;
+  currency: SavingsCurrency;
+  target_amount: number;
+  saved_amount: number;
+  note: string;
+  author_key: "vinay" | "ririn";
+  updated_at: string;
   created_at: string;
 }
 

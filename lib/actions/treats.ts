@@ -5,6 +5,7 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { resolvePersonFromEmail } from "@/lib/author";
 import { isSafeStoragePath, logSecurityEvent } from "@/lib/security";
+import { sendPushToPerson } from "@/lib/push";
 import { inferCountryFromCoords, type CountryCode } from "@/lib/delivery-apps";
 import type {
   DreamItemRow,
@@ -253,6 +254,20 @@ export async function createTreatOrderAction(
   if (error || !data) {
     return { error: error?.message ?? "Could not save order" };
   }
+
+  const fromName = fromPerson === "vinay" ? "Vinay" : "Ririn";
+  const isHiddenMystery =
+    parsed.data.is_mystery &&
+    parsed.data.status !== "delivered" &&
+    parsed.data.status !== "loved";
+  await sendPushToPerson(toPerson, {
+    title: isHiddenMystery ? "Mystery surprise incoming! 🎁" : "New surprise for you 🎁",
+    body: isHiddenMystery
+      ? `${fromName} just arranged a secret treat for you.`
+      : `${fromName} ordered: ${parsed.data.item_title}`,
+    url: "/treats",
+    tag: "treat-order",
+  });
 
   revalidatePath("/treats");
   revalidatePath("/", "layout");

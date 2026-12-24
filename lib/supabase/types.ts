@@ -942,6 +942,168 @@ export interface Database {
         };
         Relationships: [];
       };
+      meetup_steps: {
+        Row: {
+          id: string;
+          phase: "prep" | "travel" | "first_day" | "dream";
+          title: string;
+          note: string;
+          emoji: string;
+          is_done: boolean;
+          target_date: string | null;
+          sort_order: number;
+          author_key: "vinay" | "ririn";
+          created_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          phase?: "prep" | "travel" | "first_day" | "dream";
+          title: string;
+          note?: string;
+          emoji?: string;
+          is_done?: boolean;
+          target_date?: string | null;
+          sort_order?: number;
+          author_key: "vinay" | "ririn";
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          phase?: "prep" | "travel" | "first_day" | "dream";
+          title?: string;
+          note?: string;
+          emoji?: string;
+          is_done?: boolean;
+          target_date?: string | null;
+          sort_order?: number;
+          author_key?: "vinay" | "ririn";
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      savings_goals: {
+        Row: {
+          id: string;
+          title: string;
+          emoji: string;
+          currency: "INR" | "IDR" | "USD" | "JPY";
+          target_amount: number;
+          saved_amount: number;
+          note: string;
+          author_key: "vinay" | "ririn";
+          created_by: string | null;
+          updated_at: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          title: string;
+          emoji?: string;
+          currency?: "INR" | "IDR" | "USD" | "JPY";
+          target_amount: number;
+          saved_amount?: number;
+          note?: string;
+          author_key: "vinay" | "ririn";
+          created_by?: string | null;
+          updated_at?: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          title?: string;
+          emoji?: string;
+          currency?: "INR" | "IDR" | "USD" | "JPY";
+          target_amount?: number;
+          saved_amount?: number;
+          note?: string;
+          author_key?: "vinay" | "ririn";
+          created_by?: string | null;
+          updated_at?: string;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      push_subscriptions: {
+        Row: {
+          id: string;
+          user_id: string;
+          person_key: "vinay" | "ririn";
+          endpoint: string;
+          p256dh: string;
+          auth: string;
+          user_agent: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id?: string;
+          person_key: "vinay" | "ririn";
+          endpoint: string;
+          p256dh: string;
+          auth: string;
+          user_agent?: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          person_key?: "vinay" | "ririn";
+          endpoint?: string;
+          p256dh?: string;
+          auth?: string;
+          user_agent?: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      custom_stickers: {
+        Row: {
+          id: string;
+          kind: "sticker" | "emoji";
+          label: string;
+          shortcode: string;
+          emoji_char: string | null;
+          storage_path: string | null;
+          style_tag: string;
+          bg_color: string;
+          author_key: "vinay" | "ririn";
+          created_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          kind?: "sticker" | "emoji";
+          label: string;
+          shortcode?: string;
+          emoji_char?: string | null;
+          storage_path?: string | null;
+          style_tag?: string;
+          bg_color?: string;
+          author_key: "vinay" | "ririn";
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          kind?: "sticker" | "emoji";
+          label?: string;
+          shortcode?: string;
+          emoji_char?: string | null;
+          storage_path?: string | null;
+          style_tag?: string;
+          bg_color?: string;
+          author_key?: "vinay" | "ririn";
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       partner_preferences: {
         Row: {
           person_key: "vinay" | "ririn";

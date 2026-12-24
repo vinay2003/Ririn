@@ -7,6 +7,7 @@ import { useLanguage } from "@/lib/i18n/context";
 import { changePasswordAction } from "@/lib/actions/auth";
 import { AvCheckPanel } from "@/components/av-check-panel";
 import { BackupBookPanel } from "@/components/backup-book-panel";
+import { PushSettingsPanel } from "@/components/push-settings-panel";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -179,6 +180,8 @@ export function SettingsModal({
         ) : settingsTab === "backup" && open ? (
           <BackupBookPanel />
         ) : (
+        <div className="space-y-4">
+        <PushSettingsPanel />
         <form onSubmit={handleSubmit} className="space-y-3.5">
           <div className="flex items-center justify-between">
             <h3 className="font-serif text-base font-semibold text-foreground">
@@ -271,6 +274,7 @@ export function SettingsModal({
             </Button>
           </DialogFooter>
         </form>
+        </div>
         )}
       </DialogContent>
     </Dialog>

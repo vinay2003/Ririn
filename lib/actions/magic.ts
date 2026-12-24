@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { resolvePersonFromEmail } from "@/lib/author";
+import { sendPushToPerson } from "@/lib/push";
 import type { SleepState, SleepStatusRow, TimeCapsuleRow } from "@/lib/types";
 
 export interface MagicBarState {
@@ -95,6 +96,17 @@ export async function sendLovePulseAction(
     .from("love_pulses")
     .select("id", { count: "exact", head: true })
     .gte("created_at", startOfDay.toISOString());
+
+  const fromName = fromPerson === "vinay" ? "Vinay" : "Ririn";
+  const cleanMsg = message.trim().slice(0, 120);
+  await sendPushToPerson(toPerson, {
+    title: "Thinking of you 💛",
+    body: cleanMsg
+      ? `${fromName}: "${cleanMsg}"`
+      : `${fromName} sent you a warm pulse right now.`,
+    url: "/",
+    tag: "love-pulse",
+  });
 
   return { todayCount: count ?? 1, fromPerson };
 }
