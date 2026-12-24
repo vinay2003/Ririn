@@ -99,8 +99,8 @@ export function GamePreviewDialog({
             {game.status !== "playable" && (
               <p className="rounded-xl border border-dashed border-amber-gold/45 bg-amber-gold/10 px-3 py-2 text-xs leading-relaxed text-foreground/85">
                 {isId
-                  ? `Game ini masuk roadmap ${game.plannedPhase ?? "berikutnya"}. Sementara itu, Truth or Dare Dish sudah aktif & bisa dimainkan live berdua!`
-                  : `Scheduled for ${game.plannedPhase ?? "upcoming wave"} in our roadmap. In the meantime, Truth or Dare Dish is live right now!`}
+                  ? `Game bonus ini masuk roadmap ${game.plannedPhase ?? "berikutnya"}. Semua 24 game utama sudah live & terbuka saat kalian berdua online!`
+                  : `Bonus game scheduled for ${game.plannedPhase ?? "an upcoming wave"}. All 24 core games are live and unlock when both of you are online!`}
               </p>
             )}
           </div>

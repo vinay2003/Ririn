@@ -30,7 +30,7 @@ export const en: Dictionary = {
     diary: "Notes",
     gallery: "Gallery",
     booth: "Photo Booth",
-    play: "Truth or Dare",
+    play: "Games",
     japan: "Japan & Food",
     treats: "Surprises",
     dates: "Dates & Voice",

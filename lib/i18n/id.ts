@@ -28,7 +28,7 @@ export const id = {
     diary: "Catatan",
     gallery: "Galeri",
     booth: "Photo Booth",
-    play: "Truth or Dare",
+    play: "Game",
     japan: "Japan & Food",
     treats: "Surprises",
     dates: "Dates & Voice",

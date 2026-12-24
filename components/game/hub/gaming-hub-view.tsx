@@ -1,11 +1,10 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Compass, Gamepad2, Play, Sparkles, Wifi } from "lucide-react";
-import { createClient } from "@/lib/supabase/client";
 import { useLanguage } from "@/lib/i18n/context";
-import { useCurrentPerson } from "@/components/avatar-context";
+import { useCoupleOnline } from "@/components/game/engine/couple-online-context";
 import {
   GAME_CATALOG,
   GAME_CATEGORIES,
@@ -28,32 +27,8 @@ interface RealGameStats {
 export function GamingHubView({ stats }: { stats: RealGameStats }) {
   const { lang } = useLanguage();
   const isId = lang === "id";
-  const currentPerson = useCurrentPerson();
-  const partnerKey = currentPerson === "vinay" ? "ririn" : "vinay";
-  const partnerName = partnerKey === "ririn" ? "Ririn" : "Vinay";
-
-  const [partnerOnline, setPartnerOnline] = useState(false);
+  const { partnerName, partnerOnline } = useCoupleOnline();
   const [previewGame, setPreviewGame] = useState<GameCatalogItem | null>(null);
-
-  useEffect(() => {
-    const supabase = createClient();
-    const channel = supabase.channel("untuk-ririn-play-room", {
-      config: { presence: { key: currentPerson } },
-    });
-    channel
-      .on("presence", { event: "sync" }, () => {
-        const state = channel.presenceState();
-        setPartnerOnline(Boolean(state[partnerKey]?.length));
-      })
-      .subscribe(async (st) => {
-        if (st === "SUBSCRIBED") {
-          await channel.track({ online_at: new Date().toISOString() });
-        }
-      });
-    return () => {
-      void channel.unsubscribe();
-    };
-  }, [currentPerson, partnerKey]);
 
   const coreCount = 24;
   const playableCount = GAME_CATALOG.filter((g) => g.status === "playable").length;
@@ -100,8 +75,8 @@ export function GamingHubView({ stats }: { stats: RealGameStats }) {
 
               <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
                 {isId
-                  ? "Katalog 24+ game romantis, seru, kompetitif & kencan malam untuk kalian berdua. Truth or Dare Dish sudah live dan siap dimainkan sekarang!"
-                  : "Your 24+ game hub across Romantic, Fun, Competitive & Date Night. Truth or Dare Dish is live right now with synced spinning turns!"}
+                  ? "Katalog 24+ game romantis, seru, kompetitif & kencan malam untuk kalian berdua. Semua game terbuka otomatis hanya saat kalian berdua online bersama! 💛"
+                  : "Your 24+ live couple games across Romantic, Fun, Competitive & Date Night. Every game unlocks automatically only when both of you are online together! 💛"}
               </p>
 
               <div className="flex flex-wrap items-center gap-2.5 pt-1">
@@ -236,8 +211,8 @@ export function GamingHubView({ stats }: { stats: RealGameStats }) {
               </h2>
               <p className="text-xs text-muted-foreground">
                 {isId
-                  ? "Ketuk game untuk main live atau lihat aturan & preview."
-                  : "Tap Truth or Dare to play live, or preview upcoming games' rules."}
+                  ? "Ketuk game mana saja — otomatis terbuka saat kalian berdua online."
+                  : "Tap any game to play live together once both of you are online."}
               </p>
             </div>
             <Button asChild variant="outline" size="sm">

@@ -183,3 +183,51 @@ export async function sendRoomInvitePushAction(
   });
   return res;
 }
+
+const gameNudgeSchema = z.object({
+  gameTitle: z.string().trim().min(1).max(60),
+  gamePath: z
+    .string()
+    .trim()
+    .refine((p) => p.startsWith("/play") && !p.startsWith("//"), {
+      message: "Invalid game path",
+    }),
+});
+
+export async function sendGameOnlineNudgeAction(
+  gameTitle: string,
+  gamePath: string
+): Promise<{ sent: number; configured: boolean; error?: string }> {
+  const parsed = gameNudgeSchema.safeParse({ gameTitle, gamePath });
+  if (!parsed.success) {
+    return { sent: 0, configured: false, error: "Invalid game nudge" };
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { sent: 0, configured: false, error: "Unauthorized" };
+
+  const rlKey = `game-nudge:${user.id}`;
+  const rl = checkLoginRateLimit(rlKey);
+  if (!rl.allowed) {
+    return {
+      sent: 0,
+      configured: true,
+      error: `Please wait ${rl.retryAfterSec}s before pinging again.`,
+    };
+  }
+  recordFailedLogin(rlKey);
+
+  const fromPerson = resolvePersonFromEmail(user.email);
+  const toPerson: "vinay" | "ririn" = fromPerson === "vinay" ? "ririn" : "vinay";
+  const fromName = fromPerson === "vinay" ? "Vinay" : "Ririn";
+
+  return sendPushToPerson(toPerson, {
+    title: `${fromName} is waiting in Games! 🎮`,
+    body: `Come online to play ${parsed.data.gameTitle} together 💛`,
+    url: parsed.data.gamePath,
+    tag: "game-online-nudge",
+  });
+}
