@@ -87,8 +87,8 @@ function playSoftChime(kind: "flip" | "done" | "pick") {
       kind === "done"
         ? [523.25, 659.25, 783.99]
         : kind === "pick"
-        ? [440, 554.37]
-        : [392];
+          ? [440, 554.37]
+          : [392];
     notes.forEach((freq, i) => {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
@@ -102,7 +102,7 @@ function playSoftChime(kind: "flip" | "done" | "pick") {
       osc.start(now + i * 0.08);
       osc.stop(now + i * 0.08 + 0.38);
     });
-    window.setTimeout(() => void ctx.close().catch(() => {}), 800);
+    window.setTimeout(() => void ctx.close().catch(() => { }), 800);
   } catch {
     // Ignore audio errors on restricted devices
   }
@@ -405,10 +405,10 @@ export function TruthOrDareView({
         matching.length > 0
           ? matching
           : combinedDeck.filter(
-              (c) =>
-                c.kind === kind &&
-                (!c.audience || c.audience === "both" || c.audience === targetTurn)
-            );
+            (c) =>
+              c.kind === kind &&
+              (!c.audience || c.audience === "both" || c.audience === targetTurn)
+          );
       if (pool.length === 0) return;
 
       const fresh = pool.filter((c) => !usedIds.includes(c.id));
@@ -588,25 +588,25 @@ export function TruthOrDareView({
     icon: React.ComponentType<{ className?: string }>;
     activeCls: string;
   }> = [
-    {
-      key: "sweet",
-      label: isId ? "Manis" : "Sweet",
-      icon: Heart,
-      activeCls: "border-amber-gold bg-amber-gold/20 text-foreground",
-    },
-    {
-      key: "deep",
-      label: isId ? "Dalam" : "Deep",
-      icon: Moon,
-      activeCls: "border-sky-500/70 bg-sky-500/18 text-foreground",
-    },
-    {
-      key: "flirty",
-      label: isId ? "18+ Panas" : "18+ Flirty",
-      icon: Flame,
-      activeCls: "border-rose-500/70 bg-rose-500/18 text-foreground",
-    },
-  ];
+      {
+        key: "sweet",
+        label: isId ? "Manis" : "Sweet",
+        icon: Heart,
+        activeCls: "border-amber-gold bg-amber-gold/20 text-foreground",
+      },
+      {
+        key: "deep",
+        label: isId ? "Dalam" : "Deep",
+        icon: Moon,
+        activeCls: "border-sky-500/70 bg-sky-500/18 text-foreground",
+      },
+      {
+        key: "flirty",
+        label: isId ? "18+ Panas" : "18+ Flirty",
+        icon: Flame,
+        activeCls: "border-rose-500/70 bg-rose-500/18 text-foreground",
+      },
+    ];
 
   return (
     <div className="mx-auto flex h-full min-h-0 w-full max-w-4xl flex-col overflow-hidden px-2.5 py-2 sm:px-4 sm:py-3">
@@ -708,8 +708,8 @@ export function TruthOrDareView({
                         ? "Online"
                         : "Online"
                       : isId
-                      ? "Offline"
-                      : "Waiting..."}
+                        ? "Offline"
+                        : "Waiting..."}
                     {" · "}
                     {person === "ririn" ? stats.ririnDone : stats.vinayDone} ✓
                   </p>
@@ -786,8 +786,8 @@ export function TruthOrDareView({
                       ? "Putar dish nama ini! Setelah terpilih, giliran akan bergantian otomatis Vinay ↔ Ririn tanpa skip."
                       : "Spin the name dish! After that, turns alternate strictly Vinay ↔ Ririn with zero skipping."
                     : isId
-                    ? `Ajak ${partnerName} buka halaman Play ini sekarang ya.`
-                    : `Ask ${partnerName} to open this Play page right now.`}
+                      ? `Ajak ${partnerName} buka halaman Play ini sekarang ya.`
+                      : `Ask ${partnerName} to open this Play page right now.`}
                 </p>
               </div>
 
@@ -815,8 +815,8 @@ export function TruthOrDareView({
                       ? "Giliran Kamu! Putar Dish 💛"
                       : "Your Turn! Spin the Dish 💛"
                     : isId
-                    ? `Giliran ${turnName} memutar dish...`
-                    : `Waiting for ${turnName} to spin...`}
+                      ? `Giliran ${turnName} memutar dish...`
+                      : `Waiting for ${turnName} to spin...`}
                 </p>
                 <p className="mt-1 max-w-sm text-xs text-muted-foreground">
                   {isId
