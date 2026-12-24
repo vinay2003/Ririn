@@ -11,7 +11,7 @@ import {
   clearLoginAttempts,
   recordFailedLogin,
 } from "@/lib/rate-limit";
-import { logSecurityEvent } from "@/lib/security";
+import { getSafeRedirectPath, logSecurityEvent } from "@/lib/security";
 import type { Language } from "@/lib/types";
 
 // Username -> internal Supabase Auth email mapping (never shown to users)
@@ -134,7 +134,8 @@ export async function loginAction(
   logSecurityEvent("auth.login_ok", { email: internalEmail });
   clearLoginAttempts(rateKey);
   cookieStore.delete(RATE_COOKIE_NAME);
-  redirect("/");
+  const rawNext = formData.get("next");
+  redirect(getSafeRedirectPath(typeof rawNext === "string" ? rawNext : null));
 }
 
 export async function changePasswordAction(input: {

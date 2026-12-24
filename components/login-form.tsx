@@ -13,7 +13,7 @@ import { Label } from "@/components/ui/label";
 
 const INITIAL_STATE: LoginState = {};
 
-export function LoginForm() {
+export function LoginForm({ nextPath = "/" }: { nextPath?: string }) {
   const { dict } = useLanguage();
   const [state, formAction, isPending] = useActionState(loginAction, INITIAL_STATE);
   const [showPassword, setShowPassword] = useState(false);
@@ -74,6 +74,7 @@ export function LoginForm() {
             </div>
 
             <form action={formAction} className="mt-6 space-y-4">
+              <input type="hidden" name="next" value={nextPath} />
               <div className="space-y-1.5">
                 <Label htmlFor="username">{dict.login.usernameLabel}</Label>
                 <Input

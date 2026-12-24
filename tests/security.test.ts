@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  getSafeRedirectPath,
   isSafeHttpUrl,
   isSafeStoragePath,
   redactIdentifier,
@@ -42,5 +43,25 @@ describe("redactIdentifier", () => {
     expect(redactIdentifier("wife@untukririn.app")).toBe("wi***@untukririn.app");
     expect(redactIdentifier("abcdef123456")).toBe("abcd***");
     expect(redactIdentifier(undefined)).toBe("unknown");
+  });
+});
+
+describe("getSafeRedirectPath", () => {
+  it("allows valid relative app routes and query strings", () => {
+    expect(getSafeRedirectPath("/diary")).toBe("/diary");
+    expect(getSafeRedirectPath("/play/room/ABC123")).toBe("/play/room/ABC123");
+    expect(getSafeRedirectPath("/dates?tab=watch")).toBe("/dates?tab=watch");
+  });
+
+  it("blocks open redirects, login loops, and api targets", () => {
+    expect(getSafeRedirectPath("https://evil.example")).toBe("/");
+    expect(getSafeRedirectPath("//evil.example")).toBe("/");
+    expect(getSafeRedirectPath("/\\evil.example")).toBe("/");
+    expect(getSafeRedirectPath("/login")).toBe("/");
+    expect(getSafeRedirectPath("/login?next=/diary")).toBe("/");
+    expect(getSafeRedirectPath("/api/push/test")).toBe("/");
+    expect(getSafeRedirectPath("javascript:alert(1)")).toBe("/");
+    expect(getSafeRedirectPath(null)).toBe("/");
+    expect(getSafeRedirectPath("")).toBe("/");
   });
 });

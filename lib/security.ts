@@ -44,6 +44,35 @@ export function isSafeStoragePath(
 }
 
 /**
+ * Validates an internal post-login redirect target to prevent open redirects.
+ * Only permits same-origin relative paths (rejecting //, \\, control chars, /login, and /api/*).
+ */
+export function getSafeRedirectPath(raw: string | null | undefined): string {
+  if (!raw || typeof raw !== "string") return "/";
+  const trimmed = raw.trim();
+  if (!trimmed.startsWith("/") || trimmed.startsWith("//") || trimmed.includes("\\")) {
+    return "/";
+  }
+  for (let i = 0; i < trimmed.length; i += 1) {
+    const code = trimmed.charCodeAt(i);
+    if (code < 32 || code === 127) return "/";
+  }
+  if (trimmed === "/login" || trimmed.startsWith("/login?") || trimmed.startsWith("/login/")) {
+    return "/";
+  }
+  if (trimmed === "/api" || trimmed.startsWith("/api/")) {
+    return "/";
+  }
+  try {
+    const parsed = new URL(trimmed, "http://localhost");
+    if (parsed.origin !== "http://localhost") return "/";
+    return `${parsed.pathname}${parsed.search}${parsed.hash}`;
+  } catch {
+    return "/";
+  }
+}
+
+/**
  * Redacts sensitive substrings so logs never expose raw emails, tokens, or passwords.
  */
 export function redactIdentifier(value: string | null | undefined): string {
