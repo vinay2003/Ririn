@@ -72,9 +72,9 @@
 - [x] Disconnect/reconnect grace handling + auto resync via `useGameRoom`.
 
 ## Phase 7: Graphs & Interactive Analytics (`/play/stats`)
-- [ ] Install `recharts` (lazy-loaded on `/play/stats` only).
-- [ ] Build `GET /api/stats/summary` returning real Postgres aggregates.
-- [ ] Implement all 10 interactive charts (Line, Bar, Area, Weekday, W/L, Donut, Streak Ring, Achievement Bars, Performance, Challenge Rate) + empty states.
+- [x] Install `recharts` (lazy-loaded on `/play/stats` only).
+- [x] Build pure `lib/game-stats.ts` returning real Postgres aggregates + unit tests.
+- [x] Implement interactive charts (Line, Area, Bar, Donut, Weekly, Player Compare, Truth/Dare, Streaks, Achievement Bars, Completion Rate) + honest empty states.
 
 ## Phase 8: Profile, Achievements & Daily Streaks
 - [ ] Build `/play/profile`, `/play/achievements`, `/play/daily`, `/play/settings`.
