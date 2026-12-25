@@ -11,6 +11,7 @@ import {
   Pencil,
   Plus,
   Search,
+  Share2,
   Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -44,7 +45,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { PhotoLightbox } from "@/components/gallery/photo-lightbox";
-import { useCoupleProfile } from "@/components/avatar-context";
+import { useCoupleProfile, useCurrentPerson } from "@/components/avatar-context";
+import { shareOrDownloadMemoryCard } from "@/lib/memory-card";
 import { AuthorAvatarBadge } from "@/components/gallery/photo-reactions-bar";
 import { EntryEngagement } from "@/components/diary/entry-engagement";
 import { PhotoUploader } from "@/components/photo-uploader";
@@ -67,11 +69,15 @@ export function DiaryView({
   const router = useRouter();
   const { lang, dict } = useLanguage();
   const coupleProfile = useCoupleProfile();
+  const currentPerson = useCurrentPerson();
+  const draftStorageKey = `ririn_diary_draft_${coupleProfile.key}_${currentPerson}`;
   const [entries, setEntries] = useState<DiaryEntryWithPhotos[]>(initialEntries);
   const [totalCount, setTotalCount] = useState<number>(
     initialTotalCount ?? initialEntries.length
   );
   const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const [draftRestored, setDraftRestored] = useState(false);
+  const [isExportingCard, setIsExportingCard] = useState(false);
   const [search, setSearch] = useState("");
   const [moodFilter, setMoodFilter] = useState<string>("all");
 
@@ -157,7 +163,145 @@ export function DiaryView({
     setStagedFiles([]);
   };
 
+  // #2 Offline Diary Drafts: restore unsent draft for this couple+user
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(draftStorageKey);
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as {
+        title?: string;
+        body?: string;
+        mood?: string;
+        entryDate?: string;
+      };
+      if (parsed && (parsed.title?.trim() || parsed.body?.trim())) {
+        queueMicrotask(() => {
+          if (initialEntries.length === 0) {
+            setTitle(parsed.title ?? "");
+            setBody(parsed.body ?? "");
+            if (parsed.mood) setMood(parsed.mood);
+            if (parsed.entryDate) setEntryDate(parsed.entryDate);
+          }
+          setDraftRestored(true);
+        });
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }, [draftStorageKey, initialEntries.length]);
+
+  // Auto-save unsent draft whenever typing in create mode
+  useEffect(() => {
+    if (mode !== "create") return;
+    if (!title.trim() && !body.trim()) return;
+    const timer = window.setTimeout(() => {
+      try {
+        localStorage.setItem(
+          draftStorageKey,
+          JSON.stringify({ title, body, mood, entryDate, savedAt: Date.now() })
+        );
+      } catch {
+        // Ignore quota errors
+      }
+    }, 450);
+    return () => window.clearTimeout(timer);
+  }, [body, draftStorageKey, entryDate, mode, mood, title]);
+
+  const discardDraft = () => {
+    try {
+      localStorage.removeItem(draftStorageKey);
+    } catch {
+      // Ignore
+    }
+    setDraftRestored(false);
+    setTitle("");
+    setBody("");
+    setMood("happy");
+    setEntryDate(todayIsoDate());
+  };
+
+  const restoreDraftIntoEditor = () => {
+    try {
+      const raw = localStorage.getItem(draftStorageKey);
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as {
+        title?: string;
+        body?: string;
+        mood?: string;
+        entryDate?: string;
+      };
+      setTitle(parsed.title ?? "");
+      setBody(parsed.body ?? "");
+      if (parsed.mood) setMood(parsed.mood);
+      if (parsed.entryDate) setEntryDate(parsed.entryDate);
+      clearStaged();
+      setMode("create");
+      openMobileEditor();
+    } catch {
+      // Ignore
+    }
+  };
+
+  const handleExportCard = async (entry: DiaryEntryWithPhotos) => {
+    if (isExportingCard) return;
+    setIsExportingCard(true);
+    try {
+      const moodMeta = MOOD_OPTIONS.find((m) => m.key === entry.mood) ?? MOOD_OPTIONS[1];
+      const authorLabel = entry.author_key
+        ? entry.author_key === "ririn"
+          ? coupleProfile.wifeName
+          : coupleProfile.husbandName
+        : undefined;
+      const outcome = await shareOrDownloadMemoryCard({
+        title: entry.title,
+        body: entry.body,
+        dateLabel: formatFriendlyDate(entry.entry_date, lang),
+        moodEmoji: moodMeta.emoji,
+        authorLabel,
+        coupleTitle: coupleProfile.shortTitle,
+        photoUrl: entry.photos[0]?.signedUrl ?? null,
+      });
+      toast.success(
+        outcome === "shared"
+          ? lang === "id"
+            ? "Kartu kenangan dibagikan 💛"
+            : "Memory card shared 💛"
+          : lang === "id"
+          ? "Kartu kenangan diunduh 💛"
+          : "Memory card downloaded 💛"
+      );
+    } catch {
+      toast.error(dict.common.errorGeneric);
+    } finally {
+      setIsExportingCard(false);
+    }
+  };
+
   const startCreate = () => {
+    try {
+      const raw = localStorage.getItem(draftStorageKey);
+      if (raw) {
+        const parsed = JSON.parse(raw) as {
+          title?: string;
+          body?: string;
+          mood?: string;
+          entryDate?: string;
+        };
+        if (parsed && (parsed.title?.trim() || parsed.body?.trim())) {
+          setTitle(parsed.title ?? "");
+          setBody(parsed.body ?? "");
+          setMood(parsed.mood || "happy");
+          setEntryDate(parsed.entryDate || todayIsoDate());
+          setDraftRestored(true);
+          clearStaged();
+          setMode("create");
+          openMobileEditor();
+          return;
+        }
+      }
+    } catch {
+      // Ignore
+    }
     setTitle("");
     setBody("");
     setMood("happy");
@@ -316,6 +460,13 @@ export function DiaryView({
             b.entry_date.localeCompare(a.entry_date)
           )
         );
+        setTotalCount((c) => c + 1);
+        try {
+          localStorage.removeItem(draftStorageKey);
+        } catch {
+          // Ignore
+        }
+        setDraftRestored(false);
         setSelectedId(created.id);
         setMode("read");
         toast.success(dict.diary.savedCreate);
@@ -397,6 +548,29 @@ export function DiaryView({
               {lang === "id" ? "Tulis" : "New"}
             </Button>
           </div>
+
+          {draftRestored && mode !== "create" && (
+            <div className="flex items-center justify-between gap-2 rounded-xl border border-primary/40 bg-primary/10 px-3 py-2 text-[11px]">
+              <button
+                type="button"
+                onClick={restoreDraftIntoEditor}
+                className="min-w-0 flex-1 truncate text-left font-semibold text-foreground hover:underline cursor-pointer"
+              >
+                {lang === "id"
+                  ? "📝 Draf offline tersimpan — lanjutkan?"
+                  : lang === "tl"
+                  ? "📝 May naka-save na draft — ituloy?"
+                  : "📝 Saved offline draft — resume?"}
+              </button>
+              <button
+                type="button"
+                onClick={discardDraft}
+                className="shrink-0 font-semibold text-muted-foreground hover:text-destructive cursor-pointer"
+              >
+                {lang === "id" ? "Hapus" : lang === "tl" ? "Alisin" : "Discard"}
+              </button>
+            </div>
+          )}
 
           <div className="relative">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -560,6 +734,20 @@ export function DiaryView({
 
           {mode === "read" && selectedEntry && (
             <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => void handleExportCard(selectedEntry)}
+                disabled={isExportingCard}
+                aria-label={lang === "id" ? "Bagikan kartu kenangan" : "Share memory card"}
+                title={lang === "id" ? "Ekspor Polaroid PNG" : "Export Polaroid PNG"}
+                className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-border bg-paper text-foreground hover:border-primary/60 hover:text-primary cursor-pointer disabled:opacity-50"
+              >
+                {isExportingCard ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Share2 className="h-4 w-4" />
+                )}
+              </button>
               <Button
                 type="button"
                 variant="soft"
@@ -573,7 +761,7 @@ export function DiaryView({
                 type="button"
                 onClick={() => setDeleteTarget(selectedEntry)}
                 aria-label={dict.common.delete}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-border bg-paper text-muted-foreground hover:text-destructive cursor-pointer"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-border bg-paper text-muted-foreground hover:text-destructive cursor-pointer"
               >
                 <Trash2 className="h-4 w-4" />
               </button>

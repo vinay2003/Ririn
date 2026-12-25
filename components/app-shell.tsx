@@ -39,6 +39,7 @@ import { GlobalSearchDialog } from "@/components/global-search-dialog";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { OfflineBanner } from "@/components/offline-banner";
 import { MeaningfulCalendar } from "@/components/meaningful-calendar";
+import { AnniversaryMiniBadge } from "@/components/delight-shelf";
 import {
   MagicHeaderPulseButton,
   MagicPulseProvider,
@@ -218,6 +219,9 @@ export function AppShell({
             )}
           </div>
         </Link>
+
+        {/* Live Anniversary & Next Milestone Countdown Pill */}
+        <AnniversaryMiniBadge />
 
         {/* Quick Memory Search (Ctrl+K / Cmd+K) & Sticker Studio */}
         <div className="space-y-1.5">

@@ -71,6 +71,7 @@ import {
 import { PhotoUploader } from "@/components/photo-uploader";
 import { PhotoLightbox } from "@/components/gallery/photo-lightbox";
 import { SongsSection } from "@/components/songs/songs-section";
+import { DelightShelfDialog } from "@/components/delight-shelf";
 
 interface DiaryBookProps {
   milestonePhotos: SignedPhoto[];
@@ -100,6 +101,7 @@ export function DiaryBook({
   const [isPortrait, setIsPortrait] = useState(false);
   const [soundMuted, setSoundMuted] = useState(false);
   const [pageCanScroll, setPageCanScroll] = useState(false);
+  const [delightOpen, setDelightOpen] = useState(false);
 
   useEffect(() => {
     try {
@@ -473,6 +475,14 @@ export function DiaryBook({
     <div className="mx-auto flex h-full min-h-0 w-full max-w-[1180px] flex-col overflow-hidden px-3 py-2 sm:px-5 sm:py-3">
       {/* Top Chapter Bookmarks */}
       <div className="mb-2 flex shrink-0 items-center justify-start gap-1.5 overflow-x-auto pb-0.5 no-scrollbar lg:justify-center">
+        <button
+          type="button"
+          onClick={() => setDelightOpen(true)}
+          className="inline-flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-full border border-primary/45 bg-primary/12 px-3 text-xs font-semibold text-foreground transition-colors hover:bg-primary/20 cursor-pointer"
+        >
+          <Sparkles className="h-3 w-3 text-primary" />
+          {lang === "id" ? "Momen" : lang === "tl" ? "Sandali" : "Moments"}
+        </button>
         <button
           type="button"
           onClick={() => flipTo(0)}
@@ -1439,6 +1449,7 @@ export function DiaryBook({
           );
         }}
       />
+      <DelightShelfDialog open={delightOpen} onOpenChange={setDelightOpen} />
     </div>
   );
 }
