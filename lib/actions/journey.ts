@@ -60,12 +60,14 @@ export async function listJourneyDataAction(): Promise<{
       .from("life_moments")
       .select("*")
       .order("moment_date", { ascending: true })
-      .order("created_at", { ascending: true }),
+      .order("created_at", { ascending: true })
+      .limit(300),
     supabase
       .from("couple_reminders")
       .select("*")
       .order("is_done", { ascending: true })
-      .order("remind_date", { ascending: true }),
+      .order("remind_date", { ascending: true })
+      .limit(200),
   ]);
 
   return {

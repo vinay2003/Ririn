@@ -135,12 +135,14 @@ export async function listTreatsDataAction(): Promise<{
       .from("treat_orders")
       .select("*")
       .order("order_date", { ascending: false })
-      .order("created_at", { ascending: false }),
+      .order("created_at", { ascending: false })
+      .limit(200),
     supabase
       .from("love_coupons")
       .select("*")
-      .order("created_at", { ascending: false }),
-    supabase.from("partner_preferences").select("*"),
+      .order("created_at", { ascending: false })
+      .limit(150),
+    supabase.from("partner_preferences").select("*").limit(10),
     supabase
       .from("shared_locations")
       .select("person_key, lat, lng, place_label")

@@ -74,7 +74,13 @@ function SidebarStickerLauncher({ onBeforeOpen }: { onBeforeOpen?: () => void })
     >
       <span className="inline-flex items-center gap-2 truncate">
         <Sparkles className="h-3.5 w-3.5 text-amber-gold" />
-        <span>{lang === "id" ? "Stiker & Emoji Kita" : "Stickers & Emojis"}</span>
+        <span>
+          {lang === "id"
+            ? "Stiker & Emoji Kita"
+            : lang === "tl"
+            ? "Mga Sticker at Emoji"
+            : "Stickers & Emojis"}
+        </span>
       </span>
       <span className="rounded-full bg-amber-gold/15 px-1.5 py-0.5 text-[9.5px] font-semibold text-amber-gold tabular-nums">
         {stickers.length}
@@ -235,7 +241,13 @@ export function AppShell({
           >
             <span className="inline-flex items-center gap-2 truncate">
               <Search className="h-3.5 w-3.5 text-amber-gold" />
-              <span>{lang === "id" ? "Cari kenangan..." : "Search memories..."}</span>
+              <span>
+                {lang === "id"
+                  ? "Cari kenangan..."
+                  : lang === "tl"
+                  ? "Maghanap ng alaala..."
+                  : "Search memories..."}
+              </span>
             </span>
             <kbd className="hidden rounded border border-border bg-card px-1.5 py-0.5 text-[9px] font-semibold lg:inline">
               ⌘K
@@ -275,8 +287,14 @@ export function AppShell({
         {/* Grouped Journal Navigation */}
         <nav aria-label="Journal navigation" className="space-y-3">
           {[
-            { label: lang === "id" ? "Harian" : "Daily", items: dailyNav },
-            { label: lang === "id" ? "Dunia Kita" : "Our World", items: worldNav },
+            {
+              label: lang === "id" ? "Harian" : lang === "tl" ? "Araw-araw" : "Daily",
+              items: dailyNav,
+            },
+            {
+              label: lang === "id" ? "Dunia Kita" : lang === "tl" ? "Ating Mundo" : "Our World",
+              items: worldNav,
+            },
           ].map((group) => (
             <div key={group.label} className="space-y-0.5">
               <p className="px-3 pb-0.5 text-[9.5px] font-semibold uppercase tracking-[0.16em] text-muted-foreground/75">
@@ -336,7 +354,13 @@ export function AppShell({
             onClick={handleToggleCalendar}
             className="flex w-full items-center justify-between rounded-xl border border-border/80 bg-paper/65 px-3 py-1.5 text-[11px] font-semibold text-foreground/85 transition-colors hover:bg-paper cursor-pointer"
           >
-            <span>{lang === "id" ? "📅 Kalender & Aktivitas" : "📅 Calendar & Activity"}</span>
+            <span>
+              {lang === "id"
+                ? "📅 Kalender & Aktivitas"
+                : lang === "tl"
+                ? "📅 Kalendaryo at Aktibidad"
+                : "📅 Calendar & Activity"}
+            </span>
             <span className="text-muted-foreground">{calendarOpen ? "−" : "+"}</span>
           </button>
           {calendarOpen && (
@@ -649,7 +673,9 @@ export function AppShell({
               />
             )}
             <Menu className="h-[19px] w-[19px]" />
-            <span>{lang === "id" ? "Lainnya" : "More"}</span>
+            <span>
+              {lang === "id" ? "Lainnya" : lang === "tl" ? "Higit pa" : "More"}
+            </span>
           </button>
         </nav>
       </div>

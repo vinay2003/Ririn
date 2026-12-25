@@ -48,7 +48,8 @@ export async function listDreamItemsAction(): Promise<{
     .from("dream_items")
     .select("*")
     .order("is_done", { ascending: true })
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: false })
+    .limit(250);
 
   if (error) return { error: error.message };
   return { data: await signDreamItems((data ?? []) as DreamItemRow[]) };

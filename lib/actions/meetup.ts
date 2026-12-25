@@ -22,11 +22,13 @@ export async function listMeetupDataAction(): Promise<{
       .from("meetup_steps")
       .select("*")
       .order("sort_order", { ascending: true })
-      .order("created_at", { ascending: true }),
+      .order("created_at", { ascending: true })
+      .limit(150),
     supabase
       .from("savings_goals")
       .select("*")
-      .order("created_at", { ascending: true }),
+      .order("created_at", { ascending: true })
+      .limit(100),
   ]);
 
   return {

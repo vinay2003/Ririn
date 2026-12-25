@@ -419,6 +419,8 @@ export function GalleryView({
               {isLoadingMore && <Loader2 className="h-4 w-4 animate-spin" />}
               {lang === "id"
                 ? `Muat lebih banyak (${photos.length}/${totalCount})`
+                : lang === "tl"
+                ? `Mag-load pa (${photos.length}/${totalCount})`
                 : `Load more photos (${photos.length}/${totalCount})`}
             </Button>
           </div>

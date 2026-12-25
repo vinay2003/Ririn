@@ -545,7 +545,7 @@ export function DiaryView({
             </div>
             <Button type="button" size="sm" onClick={startCreate}>
               <Plus className="h-4 w-4" />
-              {lang === "id" ? "Tulis" : "New"}
+              {lang === "id" ? "Tulis" : lang === "tl" ? "Bago" : "New"}
             </Button>
           </div>
 
@@ -577,7 +577,13 @@ export function DiaryView({
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder={lang === "id" ? "Cari catatan..." : "Search notes..."}
+              placeholder={
+                lang === "id"
+                  ? "Cari catatan..."
+                  : lang === "tl"
+                  ? "Maghanap ng tala..."
+                  : "Search notes..."
+              }
               className="min-h-[40px] rounded-xl bg-paper pl-9 text-sm"
             />
           </div>
@@ -698,6 +704,8 @@ export function DiaryView({
                 {isLoadingMore && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                 {lang === "id"
                   ? `Muat lebih banyak (${entries.length}/${totalCount})`
+                  : lang === "tl"
+                  ? `Mag-load pa (${entries.length}/${totalCount})`
                   : `Load more (${entries.length}/${totalCount})`}
               </Button>
             </div>
@@ -721,7 +729,7 @@ export function DiaryView({
               className="inline-flex h-10 items-center gap-1 rounded-xl border border-border bg-paper-cream px-3 text-xs font-medium text-foreground lg:hidden cursor-pointer"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
-              {lang === "id" ? "Daftar" : "Entries"}
+              {lang === "id" ? "Daftar" : lang === "tl" ? "Mga Tala" : "Entries"}
             </button>
             <span className="hidden text-xs font-medium text-muted-foreground sm:inline">
               {mode === "read" && selectedEntry

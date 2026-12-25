@@ -75,17 +75,20 @@ export async function listDatesDataAction(): Promise<{
       supabase
         .from("voice_notes")
         .select("*")
-        .order("created_at", { ascending: false }),
+        .order("created_at", { ascending: false })
+        .limit(100),
       supabase
         .from("watchlist_items")
         .select("*")
         .order("status", { ascending: true })
-        .order("created_at", { ascending: false }),
+        .order("created_at", { ascending: false })
+        .limit(200),
       supabase
         .from("couple_countdowns")
         .select("*")
-        .order("target_date", { ascending: true }),
-      supabase.from("mood_checkins").select("*"),
+        .order("target_date", { ascending: true })
+        .limit(100),
+      supabase.from("mood_checkins").select("*").limit(10),
     ]);
 
   const checkins: Record<"vinay" | "ririn", MoodCheckinRow> = {
