@@ -1385,7 +1385,9 @@ export function TreatsView({
                         : "text-muted-foreground hover:text-foreground"
                     )}
                   >
-                    {p === "ririn" ? "🇮🇩 Ririn" : "🇮🇳 Vinay"}
+                    {p === "ririn"
+                      ? `💛 ${coupleProfile.wifeName}`
+                      : `🤍 ${coupleProfile.husbandName}`}
                   </button>
                 ))}
               </div>
@@ -1543,8 +1545,8 @@ export function TreatsView({
                   }
                   className="min-h-[42px] w-full rounded-xl border border-border bg-paper-cream px-3 text-base font-normal sm:text-sm"
                 >
-                  <option value="vinay">Vinay → Ririn</option>
-                  <option value="ririn">Ririn → Vinay</option>
+                  <option value="vinay">{`${coupleProfile.husbandName} → ${coupleProfile.wifeName}`}</option>
+                  <option value="ririn">{`${coupleProfile.wifeName} → ${coupleProfile.husbandName}`}</option>
                 </select>
               </label>
 

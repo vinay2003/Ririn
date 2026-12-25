@@ -322,7 +322,7 @@ export function LiveCallBooth({ soundEnabled }: { soundEnabled: boolean }) {
     ctx.fillStyle = activeBackdrop.textDark;
     ctx.font = "italic 600 44px Georgia, serif";
     ctx.fillText(
-      caption.trim() || "Vinay & Ririn",
+      caption.trim() || `${coupleProfile.husbandName} & ${coupleProfile.wifeName}`,
       canvasW / 2,
       canvasH - footerH + 54,
       canvasW - pad * 2
@@ -797,16 +797,16 @@ export function LiveCallBooth({ soundEnabled }: { soundEnabled: boolean }) {
               (currentPerson === "ririn" && !hasRemoteStream)) && (
               <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-ink-fixed/80 px-4 text-center text-cream-fixed/85">
                 <Video className="h-7 w-7 text-amber-gold" />
-                <p className="text-xs font-semibold">🤍 Vinay</p>
+                <p className="text-xs font-semibold">{`🤍 ${coupleProfile.husbandName}`}</p>
                 <p className="text-[10.5px] text-cream-fixed/65">
                   {currentPerson === "vinay"
                     ? "Tap Join Live Booth below"
-                    : `Waiting for Vinay to join`}
+                    : `Waiting for ${coupleProfile.husbandName} to join`}
                 </p>
               </div>
             )}
             <span className="absolute left-2.5 top-2.5 rounded-full bg-ink-fixed/70 px-2.5 py-0.5 text-[10px] font-semibold text-cream-fixed backdrop-blur-xs">
-              🤍 Vinay · India
+              {`🤍 ${coupleProfile.husbandName}`}
             </span>
           </div>
 
@@ -830,7 +830,7 @@ export function LiveCallBooth({ soundEnabled }: { soundEnabled: boolean }) {
               (currentPerson === "vinay" && !hasRemoteStream)) && (
               <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-ink-fixed/80 px-4 text-center text-cream-fixed/85">
                 <Video className="h-7 w-7 text-[#eab848]" />
-                <p className="text-xs font-semibold">💛 Ririn</p>
+                <p className="text-xs font-semibold">{`💛 ${coupleProfile.wifeName}`}</p>
                 <p className="text-[10.5px] text-cream-fixed/65">
                   {currentPerson === "ririn"
                     ? "Tap Join Live Booth below"
@@ -839,7 +839,7 @@ export function LiveCallBooth({ soundEnabled }: { soundEnabled: boolean }) {
               </div>
             )}
             <span className="absolute right-2.5 top-2.5 rounded-full bg-[#eab848] px-2.5 py-0.5 text-[10px] font-bold text-espresso shadow-xs">
-              💛 Ririn · Indonesia
+              {`💛 ${coupleProfile.wifeName}`}
             </span>
           </div>
 

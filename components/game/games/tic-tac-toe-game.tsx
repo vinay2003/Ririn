@@ -148,7 +148,7 @@ export function TicTacToeGame() {
       subtitle={`🤍 ${scores.vinay} · 💛 ${scores.ririn}`}
       rules={
         isId
-          ? "Susun 3 simbol (🤍 Vinay atau 💛 Ririn) lurus mendatar, tegak, atau miring!"
+          ? `Susun 3 simbol (🤍 ${profile.husbandName} atau 💛 ${profile.wifeName}) lurus mendatar, tegak, atau miring!`
           : "Line up 3 matching hearts horizontally, vertically, or diagonally to win!"
       }
       partnerOnline={room.partnerOnline}

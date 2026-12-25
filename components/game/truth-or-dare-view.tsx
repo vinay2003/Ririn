@@ -699,7 +699,9 @@ export function TruthOrDareView({
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5">
                     <p className="truncate font-serif text-sm font-bold text-foreground sm:text-base">
-                      {person === "ririn" ? "💛 Ririn" : "🤍 Vinay"}
+                      {person === "ririn"
+                        ? `💛 ${coupleProfile.wifeName}`
+                        : `🤍 ${coupleProfile.husbandName}`}
                     </p>
                     {isActiveTurn && (
                       <span className="rounded-full bg-amber-gold px-1.5 py-0.5 text-[9px] font-bold uppercase text-[#1b1410]">
@@ -788,8 +790,8 @@ export function TruthOrDareView({
                 <p className="mt-1 max-w-sm text-xs text-muted-foreground">
                   {partnerOnline
                     ? isId
-                      ? "Putar dish nama ini! Setelah terpilih, giliran akan bergantian otomatis Vinay ↔ Ririn tanpa skip."
-                      : "Spin the name dish! After that, turns alternate strictly Vinay ↔ Ririn with zero skipping."
+                      ? `Putar dish nama ini! Setelah terpilih, giliran akan bergantian otomatis ${coupleProfile.husbandName} ↔ ${coupleProfile.wifeName} tanpa skip.`
+                      : `Spin the name dish! After that, turns alternate strictly ${coupleProfile.husbandName} ↔ ${coupleProfile.wifeName} with zero skipping.`
                     : isId
                       ? `Ajak ${partnerName} buka halaman Play ini sekarang ya.`
                       : `Ask ${partnerName} to open this Play page right now.`}
@@ -812,7 +814,9 @@ export function TruthOrDareView({
             <div className="flex flex-col items-center gap-4">
               <div>
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-gold/20 px-3 py-1 text-xs font-bold text-foreground">
-                  {turnPerson === "ririn" ? "💛 Ririn's Turn" : "🤍 Vinay's Turn"}
+                  {turnPerson === "ririn"
+                    ? `💛 ${coupleProfile.wifeName}'s Turn`
+                    : `🤍 ${coupleProfile.husbandName}'s Turn`}
                 </span>
                 <p className="mt-2 font-serif text-xl font-bold text-foreground sm:text-2xl">
                   {isMyTurn
@@ -1016,7 +1020,10 @@ export function TruthOrDareView({
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-semibold text-foreground">
-                      {item.player_key === "ririn" ? "💛 Ririn" : "🤍 Vinay"} ·{" "}
+                      {item.player_key === "ririn"
+                        ? `💛 ${coupleProfile.wifeName}`
+                        : `🤍 ${coupleProfile.husbandName}`}{" "}
+                      ·{" "}
                       <span className="uppercase text-[10px] text-amber-gold">
                         {item.kind}
                       </span>

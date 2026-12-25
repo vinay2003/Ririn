@@ -56,6 +56,7 @@ export function TogetherBoothPanel({
   const router = useRouter();
   const { lang, dict } = useLanguage();
   const avatars = useAvatars();
+  const profile = useCoupleProfile();
   const currentPerson = useCurrentPerson();
 
   const [sessions, setSessions] = useState<SignedBoothSession[]>(initialSessions);
@@ -269,7 +270,9 @@ export function TogetherBoothPanel({
       const saveRes = await savePhotoRecordsAction([
         {
           storage_path: path,
-          caption: captionDraft.trim() || "Together Booth · Vinay & Ririn 💛",
+          caption:
+            captionDraft.trim() ||
+            `Together Booth · ${profile.husbandName} & ${profile.wifeName} 💛`,
           taken_on: todayIso,
         },
       ]);
@@ -309,7 +312,6 @@ export function TogetherBoothPanel({
     setStitchedUrl(null);
   };
 
-  const profile = useCoupleProfile();
   const nameOf = (p: "vinay" | "ririn") =>
     p === "ririn" ? profile.wifeName : profile.husbandName;
   const partnerName = currentPerson === "ririn" ? profile.husbandName : profile.wifeName;
@@ -439,7 +441,9 @@ export function TogetherBoothPanel({
           <div className="space-y-4 lg:col-span-7">
             <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
               <span>
-                {activeSession.created_by_key === "ririn" ? "💛 Ririn" : "🤍 Vinay"}{" "}
+                {activeSession.created_by_key === "ririn"
+                  ? `💛 ${profile.wifeName}`
+                  : `🤍 ${profile.husbandName}`}{" "}
                 · {formatRelativeAge(activeSession.updated_at, lang)}
               </span>
               <button
@@ -487,7 +491,9 @@ export function TogetherBoothPanel({
                     />
                     <div className="absolute inset-x-2 bottom-2 flex items-center justify-between gap-1">
                       <span className="rounded-full bg-ink-fixed/80 px-2 py-0.5 text-[10px] font-semibold text-cream-fixed backdrop-blur-xs">
-                        {slot.uploaded_by === "ririn" ? "💛 Ririn" : "🤍 Vinay"}
+                        {slot.uploaded_by === "ririn"
+                          ? `💛 ${profile.wifeName}`
+                          : `🤍 ${profile.husbandName}`}
                       </span>
                       <button
                         type="button"

@@ -694,7 +694,7 @@ export function PurikuraStudio({
                   setConfig((c) => ({ ...c, caption: e.target.value }))
                 }
                 maxLength={60}
-                placeholder="Vinay & Ririn"
+                placeholder={`${profile.husbandName} & ${profile.wifeName}`}
                 className="text-[16px] sm:text-xs"
               />
             </div>
