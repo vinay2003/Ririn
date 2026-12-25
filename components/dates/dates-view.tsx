@@ -472,7 +472,7 @@ export function DatesView({
     <div
       data-watch-scroll="1"
       className={cn(
-        "h-full min-h-0 overflow-y-auto pb-28 lg:pb-20",
+        "pane-scroll page-scroll-pad h-full min-h-0 overflow-y-auto",
         tab === "party" ? "px-2 py-2.5 sm:px-5 sm:py-4" : "px-3 py-4 sm:px-6 sm:py-5"
       )}
     >

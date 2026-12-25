@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
@@ -76,6 +76,37 @@ export function DiaryView({
     initialEntries.length === 0 ? "create" : "read"
   );
   const [mobilePane, setMobilePane] = useState<"list" | "editor">("list");
+  const historyPushedRef = useRef(false);
+
+  const openMobileEditor = useCallback(() => {
+    setMobilePane("editor");
+    if (typeof window !== "undefined" && window.innerWidth < 1024 && !historyPushedRef.current) {
+      window.history.pushState({ diaryPane: "editor" }, "");
+      historyPushedRef.current = true;
+    }
+  }, []);
+
+  const closeMobileEditor = useCallback(() => {
+    if (historyPushedRef.current && typeof window !== "undefined") {
+      historyPushedRef.current = false;
+      window.history.back();
+      return;
+    }
+    setMobilePane("list");
+  }, []);
+
+  // Android / browser hardware back button returns from diary editor to entry list
+  useEffect(() => {
+    const onPopState = () => {
+      if (historyPushedRef.current || mobilePane === "editor") {
+        historyPushedRef.current = false;
+        setMobilePane("list");
+        setMode((prev) => (prev === "read" ? prev : "read"));
+      }
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, [mobilePane]);
 
   // Form fields for direct lined-paper editor
   const [title, setTitle] = useState("");
@@ -126,7 +157,7 @@ export function DiaryView({
     setEntryDate(todayIsoDate());
     clearStaged();
     setMode("create");
-    setMobilePane("editor");
+    openMobileEditor();
   };
 
   const startEdit = (entry: DiaryEntryWithPhotos) => {
@@ -137,13 +168,13 @@ export function DiaryView({
     setEntryDate(entry.entry_date);
     clearStaged();
     setMode("edit");
-    setMobilePane("editor");
+    openMobileEditor();
   };
 
   const selectEntry = (entry: DiaryEntryWithPhotos) => {
     setSelectedId(entry.id);
     setMode("read");
-    setMobilePane("editor");
+    openMobileEditor();
   };
 
   const handleStageFiles = async (files: FileList | null) => {
@@ -385,7 +416,7 @@ export function DiaryView({
         </div>
 
         {/* Entries list */}
-        <div className="pane-scroll flex-1 min-h-0 overflow-y-auto p-3 space-y-2 pb-16 lg:pb-6">
+        <div className="pane-scroll page-scroll-pad flex-1 min-h-0 overflow-y-auto p-3 space-y-2">
           {filteredEntries.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-amber-gold/40 bg-paper/65 px-4 py-10 text-center">
               <BookHeart className="mx-auto h-8 w-8 text-amber-gold" />
@@ -459,7 +490,7 @@ export function DiaryView({
       {/* ===== RIGHT RULED-PAPER WRITER / READER PANE ===== */}
       <section
         className={cn(
-          "paper-ruled pane-scroll relative flex-1 min-h-0 flex-col overflow-y-auto pb-16 lg:pb-10",
+          "paper-ruled pane-scroll page-scroll-pad relative flex-1 min-h-0 flex-col overflow-y-auto",
           mobilePane === "list" ? "hidden lg:flex" : "flex"
         )}
       >
@@ -468,8 +499,8 @@ export function DiaryView({
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => setMobilePane("list")}
-              className="inline-flex h-9 items-center gap-1 rounded-xl border border-border bg-paper-cream px-2.5 text-xs font-medium text-foreground lg:hidden cursor-pointer"
+              onClick={closeMobileEditor}
+              className="inline-flex h-10 items-center gap-1 rounded-xl border border-border bg-paper-cream px-3 text-xs font-medium text-foreground lg:hidden cursor-pointer"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               {lang === "id" ? "Daftar" : "Entries"}

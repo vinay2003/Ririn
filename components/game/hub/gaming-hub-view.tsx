@@ -38,7 +38,7 @@ export function GamingHubView({ stats }: { stats: RealGameStats }) {
   const featured = GAME_CATALOG.slice(0, 8);
 
   return (
-    <div className="pane-scroll h-full min-h-0 overflow-y-auto px-3 py-4 pb-28 sm:px-6 sm:py-5 lg:pb-20">
+    <div className="pane-scroll page-scroll-pad h-full min-h-0 overflow-y-auto px-3 py-4 sm:px-6 sm:py-5">
       <div className="mx-auto max-w-7xl space-y-5">
         {/* Top Sub-Navigation */}
         <PlaySubnav />

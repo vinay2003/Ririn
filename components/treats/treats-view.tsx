@@ -616,7 +616,7 @@ export function TreatsView({
   };
 
   return (
-    <div className="h-full min-h-0 overflow-y-auto px-3 py-4 pb-28 sm:px-6 sm:py-5 lg:pb-20">
+    <div className="pane-scroll page-scroll-pad h-full min-h-0 overflow-y-auto px-3 py-4 sm:px-6 sm:py-5">
       <input
         ref={fileInputRef}
         type="file"

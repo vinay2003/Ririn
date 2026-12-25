@@ -124,7 +124,8 @@ export function LocationView({
     durationSec: number;
   } | null>(null);
 
-  // Manual search / coords fallback
+  // Manual search / coords fallback (collapsed by default on mobile & desktop)
+  const [manualOpen, setManualOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [manualLat, setManualLat] = useState("");
   const [manualLng, setManualLng] = useState("");
@@ -793,9 +794,9 @@ export function LocationView({
       : "bg-card text-muted-foreground border-border";
 
   return (
-    <div className="flex h-full min-h-0 w-full flex-col gap-3 overflow-hidden p-3 sm:p-4 lg:flex-row">
-      {/* Left Control Panel */}
-      <aside className="pane-scroll flex w-full shrink-0 flex-col gap-3 overflow-y-auto rounded-2xl border border-border bg-paper p-4 paper-shadow lg:h-full lg:w-[345px] xl:w-[370px]">
+    <div className="flex h-full min-h-0 w-full flex-col gap-2.5 overflow-hidden p-2.5 sm:gap-3 sm:p-4 lg:flex-row">
+      {/* Controls Panel (below map on mobile, left sidebar on desktop) */}
+      <aside className="pane-scroll page-scroll-pad order-2 flex min-h-0 w-full flex-1 flex-col gap-3 overflow-y-auto rounded-2xl border border-border bg-paper p-3.5 paper-shadow sm:p-4 lg:order-1 lg:h-full lg:w-[345px] lg:flex-none xl:w-[370px]">
         <div className="flex items-start justify-between gap-2">
           <div>
             <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-amber-gold">
@@ -1205,80 +1206,80 @@ export function LocationView({
           )}
         </div>
 
-        {/* Manual city / coordinates */}
+        {/* Manual city / coordinates (collapsed by default) */}
         <div className="space-y-1.5 border-t border-border/75 pt-2.5">
-          <p className="text-[11px] font-semibold text-foreground">
-            {dict.location.manualTitle}
-          </p>
-          <form onSubmit={handleCitySearch} className="flex gap-1.5">
-            <div className="relative flex-1">
-              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder={dict.location.manualPlaceholder}
-                className="min-h-[36px] rounded-xl pl-8 text-xs"
-              />
-            </div>
-            <Button
-              type="submit"
-              variant="soft"
-              size="sm"
-              disabled={isSearching}
-              className="min-h-[36px] px-3 text-xs"
-            >
-              {isSearching ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                dict.location.manualSearch
-              )}
-            </Button>
-          </form>
+          <button
+            type="button"
+            onClick={() => setManualOpen((prev) => !prev)}
+            aria-expanded={manualOpen}
+            className="flex min-h-[40px] w-full items-center justify-between rounded-xl border border-border/80 bg-paper-cream/55 px-3 text-xs font-semibold text-foreground hover:bg-card cursor-pointer"
+          >
+            <span className="inline-flex items-center gap-2">
+              <Search className="h-3.5 w-3.5 text-primary" />
+              {dict.location.manualTitle}
+            </span>
+            <span className="text-muted-foreground">{manualOpen ? "−" : "+"}</span>
+          </button>
 
-          <form onSubmit={handleManualCoords} className="grid grid-cols-3 gap-1.5">
-            <Input
-              type="number"
-              step="any"
-              value={manualLat}
-              onChange={(e) => setManualLat(e.target.value)}
-              placeholder="Lat"
-              className="min-h-[34px] rounded-xl px-2 text-xs"
-            />
-            <Input
-              type="number"
-              step="any"
-              value={manualLng}
-              onChange={(e) => setManualLng(e.target.value)}
-              placeholder="Lng"
-              className="min-h-[34px] rounded-xl px-2 text-xs"
-            />
-            <Button
-              type="submit"
-              variant="outline"
-              size="sm"
-              className="min-h-[34px] px-2 text-[10px]"
-            >
-              {dict.location.manualApplyCoords}
-            </Button>
-          </form>
+          {manualOpen && (
+            <div className="space-y-2 pt-1">
+              <form onSubmit={handleCitySearch} className="flex gap-1.5">
+                <div className="relative flex-1">
+                  <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder={dict.location.manualPlaceholder}
+                    className="min-h-[40px] rounded-xl pl-8 text-sm"
+                  />
+                </div>
+                <Button
+                  type="submit"
+                  variant="soft"
+                  size="sm"
+                  disabled={isSearching}
+                  className="min-h-[40px] px-3 text-xs"
+                >
+                  {isSearching ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    dict.location.manualSearch
+                  )}
+                </Button>
+              </form>
+
+              <form onSubmit={handleManualCoords} className="grid grid-cols-3 gap-1.5">
+                <Input
+                  type="number"
+                  step="any"
+                  value={manualLat}
+                  onChange={(e) => setManualLat(e.target.value)}
+                  placeholder="Lat"
+                  className="min-h-[40px] rounded-xl px-2 text-xs"
+                />
+                <Input
+                  type="number"
+                  step="any"
+                  value={manualLng}
+                  onChange={(e) => setManualLng(e.target.value)}
+                  placeholder="Lng"
+                  className="min-h-[40px] rounded-xl px-2 text-xs"
+                />
+                <Button
+                  type="submit"
+                  variant="outline"
+                  size="sm"
+                  className="min-h-[40px] px-2 text-[10px]"
+                >
+                  {dict.location.manualApplyCoords}
+                </Button>
+              </form>
+            </div>
+          )}
         </div>
 
-        {/* Utility row: Recenter + Nearby */}
-        <div className="grid grid-cols-2 gap-1.5 pt-1">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              setFollowMe(true);
-              setRecenterSignal((n) => n + 1);
-            }}
-            disabled={!coords}
-            className="min-h-[34px] text-[11px]"
-          >
-            <LocateFixed className="h-3 w-3" />
-            {followMe ? dict.location.followOn : dict.location.recenter}
-          </Button>
+        {/* Utility row: Nearby places (single Recenter lives on the map) */}
+        <div className="pt-1">
           <button
             type="button"
             onClick={() =>
@@ -1289,24 +1290,38 @@ export function LocationView({
             }
             disabled={!coords}
             className={cn(
-              "inline-flex min-h-[34px] items-center justify-center gap-1 rounded-full border px-2 text-[11px] font-medium cursor-pointer disabled:opacity-50",
+              "inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-full border px-3 text-xs font-medium cursor-pointer disabled:opacity-50",
               showNearby
-                ? "border-amber-gold bg-espresso text-ivory"
+                ? "border-primary bg-primary text-primary-foreground"
                 : "border-border bg-paper text-foreground hover:bg-card"
             )}
           >
             {isLoadingNearby ? (
-              <Loader2 className="h-3 w-3 animate-spin" />
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
             ) : (
-              <Compass className="h-3 w-3 text-amber-gold" />
+              <Compass className="h-3.5 w-3.5 text-primary" />
             )}
             <span>Nearby</span>
           </button>
         </div>
       </aside>
 
-      {/* Right Interactive Map Canvas */}
-      <section className="relative flex min-h-[260px] flex-1 flex-col overflow-hidden rounded-2xl border border-border bg-paper p-2 paper-shadow">
+      {/* Interactive Map Canvas (first on mobile so map & distance show immediately!) */}
+      <section className="relative order-1 flex h-[44dvh] min-h-[250px] shrink-0 flex-col overflow-hidden rounded-2xl border border-border bg-paper p-1.5 paper-shadow sm:p-2 lg:order-2 lg:h-full lg:flex-1">
+        {/* Compact mobile partner distance badge overlay */}
+        {routePair && airDistanceKm !== null && (
+          <div className="pointer-events-none absolute left-3 top-3 z-[400] flex items-center gap-2 rounded-full border border-primary/45 bg-paper/92 px-3 py-1.5 text-xs font-semibold text-foreground shadow-md backdrop-blur-sm lg:hidden">
+            <Heart className="h-3.5 w-3.5 fill-primary text-primary" />
+            <span className="font-serif tabular-nums">
+              {activeRouteMode === "road" && roadRoute
+                ? formatDistance(roadRoute.distanceKm)
+                : formatDistance(airDistanceKm)}
+            </span>
+            <span className="text-[10.5px] font-normal text-muted-foreground">
+              {routePair.a.display_name} ↔ {routePair.b.display_name}
+            </span>
+          </div>
+        )}
         <LeafletMap
           center={coords ? { lat: coords.lat, lng: coords.lng } : null}
           accuracy={coords?.accuracy ?? null}
