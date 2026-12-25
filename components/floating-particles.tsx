@@ -24,7 +24,9 @@ export function FloatingParticles() {
       {PARTICLES.map((p, idx) => (
         <span
           key={idx}
-          className="particle-float absolute rounded-full bg-amber-gold/40 blur-[1px]"
+          className={`particle-float absolute rounded-full bg-primary/35 ${
+            idx >= 6 ? "hidden sm:block" : ""
+          }`}
           style={
             {
               left: p.left,
