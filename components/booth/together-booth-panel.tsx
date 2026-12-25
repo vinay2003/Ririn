@@ -37,7 +37,7 @@ import {
 } from "@/lib/actions/photos";
 import type { SharedBoothLayout, SignedBoothSession } from "@/lib/types";
 import { useLanguage } from "@/lib/i18n/context";
-import { useAvatars, useCurrentPerson } from "@/components/avatar-context";
+import { useAvatars, useCoupleProfile, useCurrentPerson } from "@/components/avatar-context";
 import { formatRelativeAge } from "@/lib/geo";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -309,7 +309,10 @@ export function TogetherBoothPanel({
     setStitchedUrl(null);
   };
 
-  const partnerName = currentPerson === "ririn" ? "Vinay" : "Ririn";
+  const profile = useCoupleProfile();
+  const nameOf = (p: "vinay" | "ririn") =>
+    p === "ririn" ? profile.wifeName : profile.husbandName;
+  const partnerName = currentPerson === "ririn" ? profile.husbandName : profile.wifeName;
   const waitingForMe = sessions.some((s) =>
     s.slots.some((slot) => slot === null) && s.created_by_key !== currentPerson
   );
@@ -466,7 +469,7 @@ export function TogetherBoothPanel({
             >
               {activeSession.slots.map((slot, idx) => {
                 const owner = owners[idx] ?? "vinay";
-                const ownerName = owner === "ririn" ? "Ririn" : "Vinay";
+                const ownerName = nameOf(owner);
                 const avatarSrc =
                   owner === "ririn" ? avatars.ririn : avatars.vinay;
 
@@ -704,8 +707,8 @@ export function TogetherBoothPanel({
                 .replace(
                   "{name}",
                   (owners[captureSlotIndex] ?? currentPerson) === "ririn"
-                    ? "Ririn"
-                    : "Vinay"
+                    ? profile.wifeName
+                    : profile.husbandName
                 )
             : ""
         }

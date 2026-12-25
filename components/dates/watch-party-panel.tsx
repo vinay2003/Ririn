@@ -695,7 +695,13 @@ export function WatchPartyPanel({
         setPartnerTyping(false);
         if (!chatOpenRef.current) {
           setUnreadCount((c) => c + 1);
-          toast(`${from === "ririn" ? "Ririn" : "Vinay"}: ${text.slice(0, 60)}`);
+          toast(
+            `${
+              from === "ririn"
+                ? coupleProfile.wifeName
+                : coupleProfile.husbandName
+            }: ${text.slice(0, 60)}`
+          );
         }
       })
       .on("broadcast", { event: "typing" }, () => {
@@ -845,6 +851,8 @@ export function WatchPartyPanel({
     attachAllMedia,
     broadcast,
     cleanupCall,
+    coupleProfile.husbandName,
+    coupleProfile.wifeName,
     createPeerConnection,
     currentPerson,
     dict.watchParty.partnerSyncedToast,
@@ -1234,7 +1242,10 @@ export function WatchPartyPanel({
   };
 
   const hasActiveScreen = isSharingScreen || Boolean(remoteScreenOwner);
-  const myName = currentPerson === "ririn" ? "Ririn" : "Vinay";
+  const myName =
+    currentPerson === "ririn"
+      ? coupleProfile.wifeName
+      : coupleProfile.husbandName;
   const isMobileFs = isFullscreen && isCompactViewport;
 
   return (

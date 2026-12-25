@@ -4,6 +4,7 @@ import React, { useState, useTransition } from "react";
 import { Lock, MailOpen, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { useLanguage } from "@/lib/i18n/context";
+import { useCoupleProfile } from "@/components/avatar-context";
 import {
   createTimeCapsuleAction,
   deleteTimeCapsuleAction,
@@ -38,6 +39,9 @@ export function TimeCapsulesPanel({
   currentPerson: "vinay" | "ririn";
 }) {
   const { lang, dict } = useLanguage();
+  const profile = useCoupleProfile();
+  const nameOf = (p: "vinay" | "ririn") =>
+    p === "ririn" ? profile.wifeName : profile.husbandName;
   const [capsules, setCapsules] = useState<TimeCapsuleRow[]>(initialCapsules);
   const [createOpen, setCreateOpen] = useState(false);
   const [openedCapsule, setOpenedCapsule] = useState<TimeCapsuleRow | null>(null);
@@ -143,8 +147,8 @@ export function TimeCapsulesPanel({
           {capsules.map((cap) => {
             const daysLeft = daysUntilIso(cap.unlock_date);
             const isAuthor = cap.from_person === currentPerson;
-            const fromName = cap.from_person === "ririn" ? "Ririn" : "Vinay";
-            const toName = cap.to_person === "ririn" ? "Ririn" : "Vinay";
+            const fromName = nameOf(cap.from_person);
+            const toName = nameOf(cap.to_person);
             const isFuture = daysLeft > 0;
 
             return (
@@ -334,8 +338,8 @@ export function TimeCapsulesPanel({
                   {openedCapsule.title}
                 </DialogTitle>
                 <p className="text-center text-xs text-muted-foreground">
-                  {openedCapsule.from_person === "ririn" ? "Ririn" : "Vinay"} →{" "}
-                  {openedCapsule.to_person === "ririn" ? "Ririn" : "Vinay"} ·{" "}
+                  {nameOf(openedCapsule.from_person)} →{" "}
+                  {nameOf(openedCapsule.to_person)} ·{" "}
                   {formatFriendlyDate(openedCapsule.unlock_date, lang)}
                 </p>
               </DialogHeader>

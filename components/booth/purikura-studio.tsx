@@ -47,6 +47,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useCoupleProfile } from "@/components/avatar-context";
 import { PersonPhotoPanel } from "./person-photo-panel";
 
 type ControlTab = "pose" | "style" | "details" | "output";
@@ -60,6 +61,7 @@ export function PurikuraStudio({
 }) {
   const router = useRouter();
   const prefersReduced = useReducedMotion();
+  const profile = useCoupleProfile();
   const previewCanvasRef = useRef<HTMLCanvasElement>(null);
 
   const [leftPhoto, setLeftPhoto] = useState<LoadedBoothPhoto | null>(null);
@@ -76,11 +78,11 @@ export function PurikuraStudio({
     backdrop: "sakura_dream",
     filter: "purikura_glow",
     format: "portrait_square",
-    leftName: "Vinay",
-    rightName: "Ririn",
-    routeLabel: "INDIA ❤️ INDONESIA",
-    anniversaryDate: "16 Nov 2026",
-    caption: "Vinay & Ririn",
+    leftName: profile.husbandName,
+    rightName: profile.wifeName,
+    routeLabel: profile.key === "vin-may" ? "🏓 DOUBLES PARTNER" : "INDIA ❤️ INDONESIA",
+    anniversaryDate: profile.displayDate,
+    caption: `${profile.husbandName} & ${profile.wifeName}`,
     subtitle: "Miles Apart, Together at Heart",
     showRouteBanner: true,
     showStickers: true,
@@ -305,7 +307,7 @@ export function PurikuraStudio({
         >
           <PersonPhotoPanel
             side="left"
-            label={config.leftName || "Vinay"}
+            label={config.leftName || profile.husbandName}
             countryHint="🇮🇳 India"
             accentColor="#d86e88"
             photo={leftPhoto}
@@ -472,7 +474,7 @@ export function PurikuraStudio({
         >
           <PersonPhotoPanel
             side="right"
-            label={config.rightName || "Ririn"}
+            label={config.rightName || profile.wifeName}
             countryHint="🇮🇩 Indonesia"
             accentColor="#9b72cf"
             photo={rightPhoto}

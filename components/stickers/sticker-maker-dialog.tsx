@@ -5,6 +5,7 @@ import { AlertCircle, Download, Loader2, Plus, RefreshCw, Sparkles, Trash2, Uplo
 import { toast } from "sonner";
 import { useLanguage } from "@/lib/i18n/context";
 import { useStickers } from "@/components/sticker-context";
+import { useCoupleProfile } from "@/components/avatar-context";
 import {
   BADGE_BG_PRESETS,
   MINI_STICKER_CORNERS,
@@ -74,6 +75,7 @@ export function StickerMakerDialog({
   initialTab?: MakerTab;
 }) {
   const { lang } = useLanguage();
+  const profile = useCoupleProfile();
   const isId = lang === "id";
   const {
     stickers,
@@ -819,7 +821,7 @@ export function StickerMakerDialog({
                       {st.label}
                     </p>
                     <p className="text-[9px] text-muted-foreground">
-                      by {st.author_key === "ririn" ? "Ririn" : "Vinay"}
+                      by {st.author_key === "ririn" ? profile.wifeName : profile.husbandName}
                     </p>
                   </div>
                 ))}

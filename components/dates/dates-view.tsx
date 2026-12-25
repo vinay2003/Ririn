@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { useLanguage } from "@/lib/i18n/context";
+import { useCoupleProfile } from "@/components/avatar-context";
 import { createClient as createBrowserClient } from "@/lib/supabase/client";
 import {
   addCountdownAction,
@@ -119,10 +120,13 @@ export function DatesView({
   initialTab?: string;
 }) {
   const { lang, dict } = useLanguage();
+  const profile = useCoupleProfile();
+  const nameOf = (p: "vinay" | "ririn") =>
+    p === "ririn" ? profile.wifeName : profile.husbandName;
   const currentPerson = initialData.currentPerson;
   const partnerKey: "vinay" | "ririn" =
     currentPerson === "vinay" ? "ririn" : "vinay";
-  const partnerName = partnerKey === "ririn" ? "Ririn" : "Vinay";
+  const partnerName = nameOf(partnerKey);
 
   const validInitialTab: DatesTab =
     initialTab === "watch" ||
@@ -685,7 +689,7 @@ export function DatesView({
                           {VOICE_MOOD_EMOJIS[vn.mood]} {vn.title}
                         </p>
                         <p className="text-[11px] text-muted-foreground">
-                          {vn.author_key === "ririn" ? "Ririn" : "Vinay"} ·{" "}
+                          {nameOf(vn.author_key)} ·{" "}
                           {formatFriendlyDate(vn.created_at.slice(0, 10), lang)}
                           {vn.duration_sec ? ` · ${formatDuration(vn.duration_sec)}` : ""}
                         </p>

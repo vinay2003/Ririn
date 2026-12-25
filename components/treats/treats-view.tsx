@@ -29,7 +29,6 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { useLanguage } from "@/lib/i18n/context";
-import { useCoupleProfile } from "@/components/avatar-context";
 import { createClient as createBrowserClient } from "@/lib/supabase/client";
 import { compressImageFile } from "@/lib/image-compression";
 import {
@@ -71,7 +70,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
-import { useAvatars } from "@/components/avatar-context";
+import { useAvatars, useCoupleProfile } from "@/components/avatar-context";
 import { cn, formatFriendlyDate } from "@/lib/utils";
 
 type TreatsTab = "launcher" | "orders" | "coupons" | "wishlist";
@@ -108,10 +107,16 @@ export function TreatsView({
 }) {
   const { lang, dict } = useLanguage();
   const avatars = useAvatars();
+  const profile = useCoupleProfile();
+  const nameOf = React.useCallback(
+    (p: "vinay" | "ririn" | null | undefined) =>
+      p === "ririn" ? profile.wifeName : profile.husbandName,
+    [profile.husbandName, profile.wifeName]
+  );
   const currentPerson = initialData.currentPerson;
   const partnerKey: "vinay" | "ririn" =
     currentPerson === "vinay" ? "ririn" : "vinay";
-  const partnerName = partnerKey === "ririn" ? "Ririn" : "Vinay";
+  const partnerName = nameOf(partnerKey);
 
   const [tab, setTab] = useState<TreatsTab>("launcher");
   const [orders, setOrders] = useState<SignedTreatOrder[]>(initialData.orders);
@@ -246,15 +251,15 @@ export function TreatsView({
 
   const turnBannerText = useMemo(() => {
     if (!latestOrder) return dict.treats.turnEmpty;
-    const fromName = latestOrder.from_person === "ririn" ? "Ririn" : "Vinay";
-    const toName = latestOrder.to_person === "ririn" ? "Ririn" : "Vinay";
+    const fromName = nameOf(latestOrder.from_person);
+    const toName = nameOf(latestOrder.to_person);
     if (latestOrder.from_person === partnerKey) {
       return dict.treats.turnYourTurn.replace("{name}", partnerName);
     }
     return dict.treats.turnPartnerTurn
       .replace("{from}", fromName)
       .replace("{to}", toName);
-  }, [dict.treats, latestOrder, partnerKey, partnerName]);
+  }, [dict.treats, latestOrder, nameOf, partnerKey, partnerName]);
 
   const filteredOrders = useMemo(() => {
     return orders.filter((o) => {
@@ -916,7 +921,7 @@ export function TreatsView({
                         </p>
                         <p className="text-[10.5px] text-muted-foreground">
                           {v.region || "Food"} ·{" "}
-                          {v.voucher_from === "ririn" ? "Ririn" : "Vinay"} promised
+                          {nameOf(v.voucher_from)} promised
                         </p>
                       </div>
                       <Button
@@ -994,8 +999,8 @@ export function TreatsView({
                 {filteredOrders.map((order) => {
                   const stepIdx = TREAT_STATUS_ORDER.indexOf(order.status);
                   const nextStatus = NEXT_STATUS[order.status];
-                  const fromName = order.from_person === "ririn" ? "Ririn" : "Vinay";
-                  const toName = order.to_person === "ririn" ? "Ririn" : "Vinay";
+                  const fromName = nameOf(order.from_person);
+                  const toName = nameOf(order.to_person);
                   const cInfo = getCountryDeliveryConfig(order.country_code);
                   const isSender = order.from_person === currentPerson;
 
@@ -1251,8 +1256,8 @@ export function TreatsView({
             ) : (
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {coupons.map((coupon) => {
-                  const fromName = coupon.from_person === "ririn" ? "Ririn" : "Vinay";
-                  const toName = coupon.to_person === "ririn" ? "Ririn" : "Vinay";
+                  const fromName = nameOf(coupon.from_person);
+                  const toName = nameOf(coupon.to_person);
                   return (
                     <div
                       key={coupon.id}
@@ -1388,7 +1393,7 @@ export function TreatsView({
 
             {([editingPrefPerson] as const).map((person) => {
               const draft = prefDrafts[person];
-              const pName = person === "ririn" ? "Ririn" : "Vinay";
+              const pName = nameOf(person);
 
               return (
                 <div

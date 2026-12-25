@@ -28,7 +28,7 @@ import {
   updateDreamRatingAction,
 } from "@/lib/actions/japan";
 import { useLanguage } from "@/lib/i18n/context";
-import { useCurrentPerson } from "@/components/avatar-context";
+import { useCoupleProfile, useCurrentPerson } from "@/components/avatar-context";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -91,6 +91,7 @@ export function JapanDreamView({
 }) {
   const { lang, dict } = useLanguage();
   const currentPerson = useCurrentPerson();
+  const profile = useCoupleProfile();
 
   const [tab, setTab] = useState<DreamCategory>("japan_place");
   const [items, setItems] = useState<SignedDreamItem[]>(initialItems);
@@ -535,7 +536,9 @@ export function JapanDreamView({
                   <p className="inline-flex items-center gap-1.5 rounded-full border border-[#e7c3ce] bg-[#fcf0f4] px-2.5 py-1 text-[10.5px] font-semibold text-[#9a3f57] dark:border-[#5a3d49] dark:bg-[#3a2a31] dark:text-[#f5b6c8]">
                     <Gift className="h-3 w-3 shrink-0" />
                     <span>
-                      {item.voucher_from === "ririn" ? "Ririn" : "Vinay"}:{" "}
+                      {item.voucher_from === "ririn"
+                        ? profile.wifeName
+                        : profile.husbandName}:{" "}
                       {dict.japan.voucherBadge}
                     </span>
                   </p>

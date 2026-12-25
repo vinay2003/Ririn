@@ -289,7 +289,7 @@ export function LiveCallBooth({ soundEnabled }: { soundEnabled: boolean }) {
         activeFilter.css
       );
     } else {
-      drawPlaceholder(pad, "Vinay");
+      drawPlaceholder(pad, coupleProfile.husbandName);
     }
 
     if (rightVid && rightVid.videoWidth > 0) {
@@ -305,7 +305,7 @@ export function LiveCallBooth({ soundEnabled }: { soundEnabled: boolean }) {
         activeFilter.css
       );
     } else {
-      drawPlaceholder(pad + cellW + gap, "Ririn");
+      drawPlaceholder(pad + cellW + gap, coupleProfile.wifeName);
     }
 
     // Center glowing heart bridge
@@ -348,7 +348,15 @@ export function LiveCallBooth({ soundEnabled }: { soundEnabled: boolean }) {
 
     setCapturedUrl(canvas.toDataURL("image/png"));
     toast.success("Live couple photo captured! 💛📸");
-  }, [activeBackdrop, activeFilter.css, caption, currentPerson, facing]);
+  }, [
+    activeBackdrop,
+    activeFilter.css,
+    caption,
+    coupleProfile.husbandName,
+    coupleProfile.wifeName,
+    currentPerson,
+    facing,
+  ]);
 
   const runSynchronizedCountdown = useCallback(
     (captureAtMs: number) => {

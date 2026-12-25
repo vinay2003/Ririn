@@ -28,7 +28,11 @@ import {
   togglePhotoReactionAction,
 } from "@/lib/actions/photos";
 import { useLanguage } from "@/lib/i18n/context";
-import { useAvatars, useCurrentPerson } from "@/components/avatar-context";
+import {
+  useAvatars,
+  useCoupleProfile,
+  useCurrentPerson,
+} from "@/components/avatar-context";
 import { formatRelativeAge } from "@/lib/geo";
 import { cn, downloadSignedPhoto, formatFriendlyDate } from "@/lib/utils";
 import { AuthorAvatarBadge } from "./photo-reactions-bar";
@@ -53,6 +57,7 @@ export function PhotoLightbox({
 }: PhotoLightboxProps) {
   const { lang, dict } = useLanguage();
   const avatars = useAvatars();
+  const profile = useCoupleProfile();
   const currentPerson = useCurrentPerson();
   const touchStartX = useRef<number | null>(null);
   const commentsEndRef = useRef<HTMLDivElement>(null);
@@ -498,7 +503,11 @@ export function PhotoLightbox({
                           <img
                             key={r.id}
                             src={src}
-                            alt={r.author_key === "ririn" ? "Ririn" : "Vinay"}
+                            alt={
+                              r.author_key === "ririn"
+                                ? profile.wifeName
+                                : profile.husbandName
+                            }
                             className={cn(
                               "h-4 w-4 rounded-full object-cover object-top border",
                               r.author_key === "ririn"
@@ -546,7 +555,11 @@ export function PhotoLightbox({
               {reactions
                 .map(
                   (r) =>
-                    `${r.author_key === "ririn" ? "Ririn" : "Vinay"} ${r.emoji}`
+                    `${
+                      r.author_key === "ririn"
+                        ? profile.wifeName
+                        : profile.husbandName
+                    } ${r.emoji}`
                 )
                 .join(" · ")}
             </p>
@@ -570,7 +583,10 @@ export function PhotoLightbox({
                 const canDelete = cm.author_key === currentPerson;
                 const src =
                   cm.author_key === "ririn" ? avatars.ririn : avatars.vinay;
-                const name = cm.author_key === "ririn" ? "Ririn" : "Vinay";
+                const name =
+                  cm.author_key === "ririn"
+                    ? profile.wifeName
+                    : profile.husbandName;
                 return (
                   <div
                     key={cm.id}
