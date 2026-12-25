@@ -5,6 +5,13 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import type { SharedLocationRow } from "@/lib/types";
 import { formatAccuracy, formatRelativeAge, zoomForAccuracy } from "@/lib/geo";
+import { escapeHtml, isSafeHttpUrl } from "@/lib/security";
+
+function safeAvatarSrc(raw: string | null): string | null {
+  if (!raw) return null;
+  if (raw.startsWith("/") && !raw.startsWith("//")) return escapeHtml(raw);
+  return isSafeHttpUrl(raw) ? escapeHtml(raw) : null;
+}
 
 export interface NearbyPlace {
   id: number;
@@ -129,8 +136,8 @@ function createPersonMarkerIcon(
   const ring = isRirin ? "#eab848" : isVinay ? "#2b221d" : "#6e8b74";
   const bg = isRirin ? "#eab848" : isVinay ? "#2b221d" : "#6e8b74";
   const fg = isRirin ? "#2b221d" : "#fffaf2";
-  const safeLabel = label.replace(/[<>&"]/g, "");
-  const avatar = getAvatarUrl(personKey, avatarUrls);
+  const safeLabel = escapeHtml(label);
+  const avatar = safeAvatarSrc(getAvatarUrl(personKey, avatarUrls));
   const statusDotColor = isRecentlyLive ? "#10b981" : "#c88f2e";
 
   if (avatar) {
@@ -390,9 +397,9 @@ export default function LeafletMap({
       const isRecentlyLive =
         Number.isFinite(updatedMs) && nowMs - updatedMs < 2 * 60 * 1000;
       const relativeAge = formatRelativeAge(pin.updated_at, lang, nowMs);
-      const avatar = getAvatarUrl(pin.person_key, avatarUrls);
-      const safeName = pin.display_name.replace(/[<>&"]/g, "");
-      const safePlace = (pin.place_label || "").replace(/[<>&"]/g, "");
+      const avatar = safeAvatarSrc(getAvatarUrl(pin.person_key, avatarUrls));
+      const safeName = escapeHtml(pin.display_name);
+      const safePlace = escapeHtml(pin.place_label || "");
       const popupHtml = `<div style="display:flex;align-items:center;gap:10px;min-width:185px;">
         ${
           avatar
@@ -535,7 +542,11 @@ export default function LeafletMap({
     const icon = createPlaceIcon();
     for (const p of nearbyPlaces) {
       L.marker([p.lat, p.lng], { icon })
-        .bindPopup(`<strong>${p.name}</strong><br/><span>${p.type}</span>`)
+        .bindPopup(
+          `<strong>${escapeHtml(p.name)}</strong><br/><span>${escapeHtml(
+            p.type
+          )}</span>`
+        )
         .addTo(layer);
     }
   }, [nearbyPlaces]);

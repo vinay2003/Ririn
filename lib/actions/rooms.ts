@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
-import { resolvePersonFromEmail } from "@/lib/author";
+import { getCoupleProfileFromEmail, resolvePersonFromEmail } from "@/lib/author";
 import { sendPushToPerson } from "@/lib/push";
 import { checkLoginRateLimit, recordFailedLogin } from "@/lib/rate-limit";
 import {
@@ -173,7 +173,8 @@ export async function sendRoomInvitePushAction(
 
   const fromPerson = resolvePersonFromEmail(user.email);
   const toPerson: "vinay" | "ririn" = fromPerson === "vinay" ? "ririn" : "vinay";
-  const fromName = fromPerson === "vinay" ? "Vinay" : "Ririn";
+  const profile = getCoupleProfileFromEmail(user.email);
+  const fromName = fromPerson === "ririn" ? profile.wifeName : profile.husbandName;
 
   const res = await sendPushToPerson(toPerson, {
     title: `${fromName} invited you to play! 🎮`,
@@ -222,7 +223,8 @@ export async function sendGameOnlineNudgeAction(
 
   const fromPerson = resolvePersonFromEmail(user.email);
   const toPerson: "vinay" | "ririn" = fromPerson === "vinay" ? "ririn" : "vinay";
-  const fromName = fromPerson === "vinay" ? "Vinay" : "Ririn";
+  const profile = getCoupleProfileFromEmail(user.email);
+  const fromName = fromPerson === "ririn" ? profile.wifeName : profile.husbandName;
 
   return sendPushToPerson(toPerson, {
     title: `${fromName} is waiting in Games! 🎮`,

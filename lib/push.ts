@@ -1,6 +1,7 @@
 import "server-only";
 import { sendNotification, setVapidDetails } from "web-push";
 import { createClient } from "@/lib/supabase/server";
+import { isAllowedPushEndpoint } from "@/lib/security";
 
 export interface PushPayload {
   title: string;
@@ -62,6 +63,10 @@ export async function sendPushToPerson(
 
     await Promise.all(
       subs.map(async (sub) => {
+        if (!isAllowedPushEndpoint(sub.endpoint)) {
+          expiredIds.push(sub.id);
+          return;
+        }
         try {
           await sendNotification(
             {

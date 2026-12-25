@@ -4,7 +4,11 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { getCoupleStoragePrefix, resolvePersonFromEmail } from "@/lib/author";
-import { isSafeStoragePath, logSecurityEvent } from "@/lib/security";
+import {
+  isSafeCoupleStoragePath,
+  isSafeStoragePath,
+  logSecurityEvent,
+} from "@/lib/security";
 import { isValidReactionEmoji } from "@/lib/emojis";
 import {
   type PhotoComment,
@@ -142,8 +146,7 @@ export async function savePhotoRecordsAction(
   const authorKey = resolvePersonFromEmail(user.email);
   const coupleBasePrefix = getCoupleStoragePrefix(user.email, "").replace(/\/+$/, "");
   if (
-    coupleBasePrefix &&
-    parsed.data.some((r) => !isSafeStoragePath(r.storage_path, `${coupleBasePrefix}/`))
+    parsed.data.some((r) => !isSafeCoupleStoragePath(r.storage_path, coupleBasePrefix))
   ) {
     logSecurityEvent("storage.invalid_path", { table: "photos" });
     return { error: "Invalid storage path" };

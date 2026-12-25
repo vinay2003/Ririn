@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  escapeHtml,
   getSafeRedirectPath,
+  isAllowedPushEndpoint,
+  isSafeCoupleStoragePath,
   isSafeHttpUrl,
   isSafeStoragePath,
   redactIdentifier,
@@ -63,5 +66,43 @@ describe("getSafeRedirectPath", () => {
     expect(getSafeRedirectPath("javascript:alert(1)")).toBe("/");
     expect(getSafeRedirectPath(null)).toBe("/");
     expect(getSafeRedirectPath("")).toBe("/");
+  });
+});
+
+describe("isAllowedPushEndpoint", () => {
+  it("allows established HTTPS Web Push services", () => {
+    expect(isAllowedPushEndpoint("https://fcm.googleapis.com/fcm/send/abc123")).toBe(true);
+    expect(isAllowedPushEndpoint("https://updates.push.services.mozilla.com/wpush/v2/xyz")).toBe(true);
+    expect(isAllowedPushEndpoint("https://web.push.apple.com/QAbc123")).toBe(true);
+    expect(isAllowedPushEndpoint("https://wns2-par02p.notify.windows.com/w/?token=123")).toBe(true);
+  });
+
+  it("blocks SSRF targets, HTTP, non-443 ports, and credentials", () => {
+    expect(isAllowedPushEndpoint("http://fcm.googleapis.com/fcm/send/abc")).toBe(false);
+    expect(isAllowedPushEndpoint("https://evil.example/push")).toBe(false);
+    expect(isAllowedPushEndpoint("https://169.254.169.254/latest/meta-data/")).toBe(false);
+    expect(isAllowedPushEndpoint("https://localhost:3000/api/push")).toBe(false);
+    expect(isAllowedPushEndpoint("https://fcm.googleapis.com:8443/fcm/send/abc")).toBe(false);
+    expect(isAllowedPushEndpoint("https://user:pass@fcm.googleapis.com/fcm/send/abc")).toBe(false);
+  });
+});
+
+describe("escapeHtml", () => {
+  it("escapes all HTML special characters including quotes", () => {
+    expect(escapeHtml(`<img src=x onerror="alert('xss')">&`)).toBe(
+      "&lt;img src=x onerror=&quot;alert(&#39;xss&#39;)&quot;&gt;&amp;"
+    );
+    expect(escapeHtml(null)).toBe("");
+  });
+});
+
+describe("isSafeCoupleStoragePath", () => {
+  it("isolates Couple #1 from Couple #2 namespace and vice versa", () => {
+    expect(isSafeCoupleStoragePath("2026/12/photo.jpg", "")).toBe(true);
+    expect(isSafeCoupleStoragePath("couples/vinay-ririn/photo.jpg", "")).toBe(true);
+    expect(isSafeCoupleStoragePath("couples/vin-may/photo.jpg", "")).toBe(false);
+    expect(isSafeCoupleStoragePath("couples/vin-may/2026/12/photo.jpg", "couples/vin-may")).toBe(true);
+    expect(isSafeCoupleStoragePath("2026/12/photo.jpg", "couples/vin-may")).toBe(false);
+    expect(isSafeCoupleStoragePath("couples/vin-may/../vinay-ririn/a.jpg", "couples/vin-may")).toBe(false);
   });
 });

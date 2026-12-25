@@ -5,6 +5,75 @@
 
 const SAFE_URL_PROTOCOLS = new Set(["https:", "http:"]);
 
+const ALLOWED_PUSH_HOST_EXACT = new Set([
+  "fcm.googleapis.com",
+  "android.googleapis.com",
+  "updates.push.services.mozilla.com",
+  "push.services.mozilla.com",
+  "updates-autopush.stage.mozaws.net",
+  "updates-autopush.dev.mozaws.net",
+  "web.push.apple.com",
+  "jmt17.google.com",
+]);
+
+const ALLOWED_PUSH_HOST_SUFFIXES = [
+  ".push.apple.com",
+  ".notify.windows.com",
+  ".push.services.mozilla.com",
+];
+
+/**
+ * Validates that a Web Push subscription endpoint uses HTTPS and belongs to
+ * an established browser push service (prevents SSRF when sending pushes).
+ */
+export function isAllowedPushEndpoint(raw: string | null | undefined): boolean {
+  if (!raw || typeof raw !== "string") return false;
+  const trimmed = raw.trim();
+  if (trimmed.length < 10 || trimmed.length > 2000) return false;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== "https:") return false;
+    if (parsed.port && parsed.port !== "443") return false;
+    if (parsed.username || parsed.password) return false;
+    const host = parsed.hostname.toLowerCase();
+    if (ALLOWED_PUSH_HOST_EXACT.has(host)) return true;
+    return ALLOWED_PUSH_HOST_SUFFIXES.some((suffix) => host.endsWith(suffix));
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Escapes untrusted strings before interpolating into HTML sinks (e.g. Leaflet popups).
+ */
+export function escapeHtml(raw: string | null | undefined): string {
+  if (!raw) return "";
+  return String(raw)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+/**
+ * Validates a storage path is safe AND belongs to the active couple's namespace.
+ * Couple #1 ('vinay-ririn') may access legacy root paths (not starting with 'couples/')
+ * or 'couples/vinay-ririn/...'. Other couples are strictly confined to their prefix.
+ */
+export function isSafeCoupleStoragePath(
+  path: string | null | undefined,
+  couplePrefix: string
+): boolean {
+  if (!isSafeStoragePath(path)) return false;
+  const p = path!;
+  const cleanPrefix = couplePrefix.replace(/^\/+|\/+$/g, "");
+  if (!cleanPrefix) {
+    return !p.startsWith("couples/") || p.startsWith("couples/vinay-ririn/");
+  }
+  return p.startsWith(`${cleanPrefix}/`);
+}
+
 /**
  * Validates that a user-provided external URL strictly uses http: or https:.
  * Rejects javascript:, data:, vbscript:, file:, and malformed strings.

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { resolvePersonFromEmail } from "@/lib/author";
-import { isSafeHttpUrl } from "@/lib/security";
+import { isAllowedPushEndpoint } from "@/lib/security";
 import { isWebPushConfigured } from "@/lib/push";
 
 const subscribeSchema = z.object({
@@ -11,7 +11,10 @@ const subscribeSchema = z.object({
     .trim()
     .min(10)
     .max(2000)
-    .refine((u) => isSafeHttpUrl(u) && u.startsWith("https://"), "HTTPS endpoint required"),
+    .refine(
+      (u) => isAllowedPushEndpoint(u),
+      "Valid browser push service HTTPS endpoint required"
+    ),
   keys: z.object({
     p256dh: z.string().min(10).max(500),
     auth: z.string().min(8).max(200),

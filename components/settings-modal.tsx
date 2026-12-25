@@ -137,13 +137,25 @@ export function SettingsModal({
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
-    if (!file.type.startsWith("image/")) {
+    const mime = (file.type || "").toLowerCase();
+    const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
+    if (!mime.startsWith("image/") || mime === "image/svg+xml" || ext === "svg" || ext === "svgz") {
       toast.error(
         isId
-          ? "Pilih file gambar saja ya."
+          ? "Pilih file gambar raster saja ya (JPG/PNG/WebP)."
           : isTl
-          ? "Pumili ng file ng larawan lamang."
-          : "Please choose an image file."
+          ? "Pumili ng larawang JPG/PNG/WebP lamang."
+          : "Please choose a JPG, PNG, or WebP image file."
+      );
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      toast.error(
+        isId
+          ? "Ukuran foto maksimal 10 MB ya."
+          : isTl
+          ? "Hanggang 10 MB lamang ang larawan."
+          : "Avatar image must be 10 MB or smaller."
       );
       return;
     }

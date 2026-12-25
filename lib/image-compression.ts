@@ -23,8 +23,12 @@ const ALLOWED_EXT_TO_MIME: Record<string, { ext: string; mime: string }> = {
 };
 
 export function isSupportedImageFile(file: File): boolean {
-  if (file.type && file.type.startsWith("image/")) return true;
+  const mime = (file.type || "").toLowerCase();
   const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
+  if (mime === "image/svg+xml" || ext === "svg" || ext === "svgz") {
+    return false;
+  }
+  if (mime && mime.startsWith("image/")) return true;
   return ext in ALLOWED_EXT_TO_MIME;
 }
 
