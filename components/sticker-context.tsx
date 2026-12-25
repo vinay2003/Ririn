@@ -7,12 +7,20 @@ import React, {
   useEffect,
   useState,
 } from "react";
+import dynamic from "next/dynamic";
 import {
   deleteCustomStickerAction,
   listCustomStickersAction,
 } from "@/lib/actions/stickers";
 import type { SignedCustomSticker } from "@/lib/types";
-import { StickerMakerDialog } from "@/components/stickers/sticker-maker-dialog";
+
+const StickerMakerDialog = dynamic(
+  () =>
+    import("@/components/stickers/sticker-maker-dialog").then(
+      (mod) => mod.StickerMakerDialog
+    ),
+  { ssr: false }
+);
 
 interface StickerContextValue {
   stickers: SignedCustomSticker[];
@@ -115,12 +123,14 @@ export function StickerEmojiProvider({
       }}
     >
       {children}
-      <StickerMakerDialog
-        key={`${makerTab}-${makerOpen ? "open" : "closed"}`}
-        open={makerOpen}
-        onOpenChange={setMakerOpen}
-        initialTab={makerTab}
-      />
+      {makerOpen && (
+        <StickerMakerDialog
+          key={`${makerTab}-open`}
+          open={makerOpen}
+          onOpenChange={setMakerOpen}
+          initialTab={makerTab}
+        />
+      )}
     </StickerContext.Provider>
   );
 }

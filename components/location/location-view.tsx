@@ -73,7 +73,8 @@ const MIN_SYNC_GAP_MS = 3_000;
 const WALK_SYNC_METERS = 8;
 const GEOCODE_MIN_GAP_MS = 25_000;
 const GEOCODE_MIN_METERS = 40;
-const POLL_INTERVAL_MS = 4_000;
+const POLL_INTERVAL_MS = 10_000;
+const ROUTE_REFETCH_METERS = 50;
 const MAX_TRAIL_POINTS = 120;
 
 export function LocationView({
@@ -138,10 +139,19 @@ export function LocationView({
 
   const watchIdRef = useRef<number | null>(null);
 
-  // Tick relative age labels smoothly every 10s
+  // Tick relative age labels smoothly every 10s (paused when hidden)
   useEffect(() => {
-    const id = window.setInterval(() => setClockNow(Date.now()), 10_000);
-    return () => window.clearInterval(id);
+    const id = window.setInterval(() => {
+      if (!document.hidden) setClockNow(Date.now());
+    }, 10_000);
+    const onVis = () => {
+      if (!document.hidden) setClockNow(Date.now());
+    };
+    document.addEventListener("visibilitychange", onVis);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener("visibilitychange", onVis);
+    };
   }, []);
 
   const releaseWakeLock = useCallback(() => {
@@ -441,9 +451,30 @@ export function LocationView({
     return buildGreatCircleArc(routePair.a, routePair.b, 56);
   }, [routePair]);
 
-  // Try fetching shortest road route via OSRM when pair is within road range
+  // Cache last coordinates sent to OSRM so polls never refetch unless someone actually moves > 50m
+  const lastRouteCoordsRef = useRef<{
+    a: { lat: number; lng: number };
+    b: { lat: number; lng: number };
+  } | null>(null);
+
+  // Try fetching shortest road route via OSRM ONLY when either partner moves >= ROUTE_REFETCH_METERS
   useEffect(() => {
-    if (!routePair) return;
+    if (!routePair) {
+      lastRouteCoordsRef.current = null;
+      return;
+    }
+    const prev = lastRouteCoordsRef.current;
+    if (prev) {
+      const movedA = haversineDistanceKm(prev.a, routePair.a) * 1000;
+      const movedB = haversineDistanceKm(prev.b, routePair.b) * 1000;
+      if (movedA < ROUTE_REFETCH_METERS && movedB < ROUTE_REFETCH_METERS) {
+        return;
+      }
+    }
+    lastRouteCoordsRef.current = {
+      a: { lat: routePair.a.lat, lng: routePair.a.lng },
+      b: { lat: routePair.b.lat, lng: routePair.b.lng },
+    };
     let cancelled = false;
     void fetchShortestRoadRoute(routePair.a, routePair.b).then((result) => {
       if (!cancelled) setRoadRoute(result);

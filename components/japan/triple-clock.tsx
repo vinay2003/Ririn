@@ -32,8 +32,17 @@ export function TripleClock() {
 
   useEffect(() => {
     queueMicrotask(() => setNow(new Date()));
-    const id = window.setInterval(() => setNow(new Date()), 30_000);
-    return () => window.clearInterval(id);
+    const id = window.setInterval(() => {
+      if (!document.hidden) setNow(new Date());
+    }, 30_000);
+    const onVis = () => {
+      if (!document.hidden) setNow(new Date());
+    };
+    document.addEventListener("visibilitychange", onVis);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener("visibilitychange", onVis);
+    };
   }, []);
 
   return (

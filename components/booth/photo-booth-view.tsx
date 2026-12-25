@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import {
   Camera,
@@ -43,9 +44,20 @@ import type { SignedBoothSession, SignedPhoto } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { TogetherBoothPanel } from "./together-booth-panel";
-import { PurikuraStudio } from "./purikura-studio";
-import { LiveCallBooth } from "./live-call-booth";
+import { Skeleton } from "@/components/ui/skeleton";
+
+const TogetherBoothPanel = dynamic(
+  () => import("./together-booth-panel").then((mod) => mod.TogetherBoothPanel),
+  { ssr: false, loading: () => <Skeleton className="h-80 w-full rounded-2xl" /> }
+);
+const PurikuraStudio = dynamic(
+  () => import("./purikura-studio").then((mod) => mod.PurikuraStudio),
+  { ssr: false, loading: () => <Skeleton className="h-80 w-full rounded-2xl" /> }
+);
+const LiveCallBooth = dynamic(
+  () => import("./live-call-booth").then((mod) => mod.LiveCallBooth),
+  { ssr: false, loading: () => <Skeleton className="h-80 w-full rounded-2xl" /> }
+);
 
 const SOUND_KEY = "ririn_booth_sound";
 
