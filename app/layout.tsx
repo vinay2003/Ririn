@@ -71,8 +71,21 @@ const themeInitScript = `
   try {
     var m = localStorage.getItem('ririn_theme_mode') || 'light';
     var p = localStorage.getItem('ririn_theme_palette') || 'amber';
-    document.documentElement.dataset.mode = m;
-    if (m === 'dark') document.documentElement.classList.add('dark');
+    var mode = m === 'dark' ? 'dark' : 'light';
+    document.documentElement.dataset.mode = mode;
+    if (mode === 'dark') document.documentElement.classList.add('dark');
+    var bgByPalette = {
+      amber: { light: '#f3ece2', dark: '#1b1613' },
+      rose: { light: '#f5ecee', dark: '#1d1618' },
+      sakura: { light: '#f9eef1', dark: '#1d1518' },
+      sage: { light: '#edf1ec', dark: '#161b17' },
+      lavender: { light: '#f0edf5', dark: '#18161e' }
+    };
+    var setMeta = function(hex){
+      var meta = document.querySelector('meta[name="theme-color"]');
+      if (!meta) { meta = document.createElement('meta'); meta.name = 'theme-color'; document.head.appendChild(meta); }
+      meta.content = hex;
+    };
     if (p.indexOf('custom_') === 0) {
       var list = JSON.parse(localStorage.getItem('ririn_custom_themes') || '[]');
       var ct = list.find(function(x){ return x && x.id === p; });
@@ -84,16 +97,18 @@ const themeInitScript = `
           linen: { light:['#edf1ec','#e3e9e2','#f9fbf9','#eef3ed','#ecf1eb','#d4ddd3'], dark:['#161b17','#1c231e','#232b25','#2b352d','#2b352d','#39453c'] },
           mist:  { light:['#eff0f6','#e4e6f0','#fafafe','#eff1f8','#eceef6','#d4d7e6'], dark:['#151721','#1b1e2b','#232736','#2c3144','#2c3144','#3d445c'] }
         };
-        var t = (tones[ct.paperTone] || tones.ivory)[m === 'dark' ? 'dark' : 'light'];
+        var t = (tones[ct.paperTone] || tones.ivory)[mode];
         var s = document.documentElement.style;
         s.setProperty('--background', t[0]); s.setProperty('--sidebar', t[1]);
         s.setProperty('--paper', t[2]); s.setProperty('--paper-cream', t[3]);
         s.setProperty('--card', t[4]); s.setProperty('--border', t[5]);
         s.setProperty('--primary', ct.accent); s.setProperty('--ring', ct.accent);
+        setMeta(t[0]);
         return;
       }
     }
     document.documentElement.dataset.theme = p;
+    setMeta((bgByPalette[p] || bgByPalette.amber)[mode]);
   } catch (e) {}
 })();
 `;

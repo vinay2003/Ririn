@@ -452,7 +452,7 @@ body[data-watch-fs="1"] [data-watch-scroll="1"] {
 
 /* Focus rings */
 :focus-visible {
-  outline: 2px solid #c88f2e;
+  outline: 2px solid var(--ring);
   outline-offset: 2px;
 }
 
@@ -502,33 +502,57 @@ body[data-watch-fs="1"] [data-watch-scroll="1"] {
   will-change: transform, opacity;
 }
 
-/* Leaflet warm journal overrides */
+/* Leaflet theme-aware overrides (adapts to light/dark & all palettes) */
 .leaflet-container {
   font-family: var(--font-sans) !important;
-  background: #ede4d7 !important;
+  background: var(--background) !important;
+  color: var(--foreground) !important;
   z-index: 1;
 }
 
+.leaflet-control-zoom {
+  border: 1px solid var(--border) !important;
+  border-radius: 12px !important;
+  overflow: hidden;
+  box-shadow: 0 6px 18px -10px rgba(0, 0, 0, 0.35) !important;
+}
+
 .leaflet-control-zoom a {
-  background-color: #fcf9f4 !important;
-  color: #2b221d !important;
-  border-color: #e2d5c4 !important;
+  background-color: var(--paper) !important;
+  color: var(--foreground) !important;
+  border-color: var(--border) !important;
+  width: 36px !important;
+  height: 36px !important;
+  line-height: 36px !important;
 }
 
 .leaflet-control-zoom a:hover {
-  background-color: #f6ede2 !important;
+  background-color: var(--card) !important;
+}
+
+.leaflet-control-attribution {
+  background: color-mix(in srgb, var(--paper) 82%, transparent) !important;
+  color: var(--muted-foreground) !important;
+}
+
+.leaflet-control-attribution a {
+  color: var(--primary) !important;
 }
 
 .leaflet-popup-content-wrapper {
-  background: #fcf9f4 !important;
-  color: #2b221d !important;
+  background: var(--paper) !important;
+  color: var(--foreground) !important;
   border-radius: 14px !important;
-  border: 1px solid #e2d5c4;
-  box-shadow: 0 10px 26px -14px rgba(43, 34, 29, 0.35) !important;
+  border: 1px solid var(--border);
+  box-shadow: 0 10px 26px -14px rgba(0, 0, 0, 0.4) !important;
+}
+
+.leaflet-popup-close-button {
+  color: var(--muted-foreground) !important;
 }
 
 .leaflet-popup-tip {
-  background: #fcf9f4 !important;
+  background: var(--paper) !important;
 }
 
 @keyframes pulse-ring {

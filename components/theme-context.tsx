@@ -94,6 +94,24 @@ function adjustHexBrightness(hex: string, amount: number): string {
   return `#${((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1)}`;
 }
 
+const BUILTIN_THEME_COLOR: Record<BuiltinThemeId, { light: string; dark: string }> = {
+  amber: { light: "#f3ece2", dark: "#1b1613" },
+  rose: { light: "#f5ecee", dark: "#1d1618" },
+  sakura: { light: "#f9eef1", dark: "#1d1518" },
+  sage: { light: "#edf1ec", dark: "#161b17" },
+  lavender: { light: "#f0edf5", dark: "#18161e" },
+};
+
+function syncBrowserThemeColor(hex: string) {
+  let meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+  if (!meta) {
+    meta = document.createElement("meta");
+    meta.name = "theme-color";
+    document.head.appendChild(meta);
+  }
+  meta.content = hex;
+}
+
 function applyThemeToDocument(
   mode: ThemeMode,
   paletteId: string,
@@ -120,11 +138,15 @@ function applyThemeToDocument(
     root.style.setProperty("--primary", primary);
     root.style.setProperty("--primary-hover", primaryHover);
     root.style.setProperty("--ring", primary);
+    syncBrowserThemeColor(surfaces.bg);
   } else {
     root.dataset.theme = paletteId;
     for (const v of CUSTOM_CSS_VARS) {
       root.style.removeProperty(v);
     }
+    const preset =
+      BUILTIN_THEME_COLOR[paletteId as BuiltinThemeId] ?? BUILTIN_THEME_COLOR.amber;
+    syncBrowserThemeColor(preset[mode]);
   }
 }
 

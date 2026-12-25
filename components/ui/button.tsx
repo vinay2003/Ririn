@@ -17,7 +17,7 @@ const buttonVariants = cva(
         ghost: "text-foreground hover:bg-card/70",
         destructive:
           "bg-destructive text-destructive-foreground hover:bg-destructive/90",
-        soft: "bg-ivory/90 text-foreground border border-border/80 hover:bg-card soft-shadow-sm",
+        soft: "bg-paper/90 text-foreground border border-border/80 hover:bg-card soft-shadow-sm",
       },
       size: {
         default: "px-5 py-2.5",
