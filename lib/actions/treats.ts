@@ -4,7 +4,11 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentCoupleId } from "@/lib/supabase/couple";
-import { getCoupleStoragePrefix, resolvePersonFromEmail } from "@/lib/author";
+import {
+  getCoupleProfileFromEmail,
+  getCoupleStoragePrefix,
+  resolvePersonFromEmail,
+} from "@/lib/author";
 import { isSafeStoragePath, logSecurityEvent } from "@/lib/security";
 import { sendPushToPerson } from "@/lib/push";
 import { inferCountryFromCoords, type CountryCode } from "@/lib/delivery-apps";
@@ -176,7 +180,47 @@ export async function listTreatsDataAction(): Promise<{
     partnerPlaceHint = partnerLoc.place_label ?? "";
   }
 
-  const orders = await signTreatOrders((orderRows ?? []) as TreatOrderRow[], currentPerson);
+  const rawOrders = (orderRows ?? []) as TreatOrderRow[];
+  const mergedOrders = [...rawOrders];
+  // After migration 0019, RLS hides undelivered mystery rows directly; fetch safe metadata stubs.
+  try {
+    const { data: stubs } = await supabase.rpc(
+      "list_mystery_treat_stubs" as never
+    );
+    if (Array.isArray(stubs)) {
+      const seen = new Set(rawOrders.map((r) => r.id));
+      for (const s of stubs as Array<Record<string, unknown>>) {
+        const id = String(s.id ?? "");
+        if (!id || seen.has(id)) continue;
+        mergedOrders.push({
+          id,
+          from_person: s.from_person === "ririn" ? "ririn" : "vinay",
+          to_person: s.to_person === "ririn" ? "ririn" : "vinay",
+          country_code: String(s.country_code ?? "ID"),
+          platform: "",
+          item_title: "",
+          note: "",
+          amount_label: "",
+          status: String(s.status ?? "ordered") as TreatOrderStatus,
+          is_mystery: true,
+          order_date: String(s.order_date ?? ""),
+          dream_item_id: null,
+          photo_path: null,
+          gallery_photo_id: null,
+          reply_note: "",
+          reply_emoji: "",
+          replied_at: null,
+          created_at: String(s.created_at ?? ""),
+          updated_at: String(s.updated_at ?? ""),
+        });
+      }
+      mergedOrders.sort((a, b) => b.order_date.localeCompare(a.order_date));
+    }
+  } catch {
+    // Migration 0019 not applied yet — server-side masking still protects mystery rows
+  }
+
+  const orders = await signTreatOrders(mergedOrders, currentPerson);
 
   return {
     data: {
@@ -256,7 +300,8 @@ export async function createTreatOrderAction(
     return { error: error?.message ?? "Could not save order" };
   }
 
-  const fromName = fromPerson === "vinay" ? "Vinay" : "Ririn";
+  const profile = getCoupleProfileFromEmail(user.email);
+  const fromName = fromPerson === "ririn" ? profile.wifeName : profile.husbandName;
   const isHiddenMystery =
     parsed.data.is_mystery &&
     parsed.data.status !== "delivered" &&

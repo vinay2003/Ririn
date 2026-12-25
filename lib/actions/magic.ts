@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentCoupleId } from "@/lib/supabase/couple";
-import { resolvePersonFromEmail } from "@/lib/author";
+import { getCoupleProfileFromEmail, resolvePersonFromEmail } from "@/lib/author";
 import { sendPushToPerson } from "@/lib/push";
 import type { SleepState, SleepStatusRow, TimeCapsuleRow } from "@/lib/types";
 
@@ -98,7 +98,8 @@ export async function sendLovePulseAction(
     .select("id", { count: "exact", head: true })
     .gte("created_at", startOfDay.toISOString());
 
-  const fromName = fromPerson === "vinay" ? "Vinay" : "Ririn";
+  const profile = getCoupleProfileFromEmail(user.email);
+  const fromName = fromPerson === "ririn" ? profile.wifeName : profile.husbandName;
   const cleanMsg = message.trim().slice(0, 120);
   await sendPushToPerson(toPerson, {
     title: "Thinking of you 💛",
@@ -189,7 +190,39 @@ export async function listTimeCapsulesAction(): Promise<{
     .order("created_at", { ascending: false });
 
   if (error) return { error: error.message };
-  return { data: maskCapsulesForViewer((data ?? []) as TimeCapsuleRow[], viewer) };
+  const visibleRows = (data ?? []) as TimeCapsuleRow[];
+  const merged = [...visibleRows];
+
+  // After migration 0019, RLS hides sealed recipient rows directly; fetch safe metadata stubs.
+  try {
+    const { data: stubs } = await supabase.rpc(
+      "list_sealed_capsule_stubs" as never
+    );
+    if (Array.isArray(stubs)) {
+      const seen = new Set(visibleRows.map((r) => r.id));
+      for (const s of stubs as Array<Record<string, unknown>>) {
+        const id = String(s.id ?? "");
+        if (!id || seen.has(id)) continue;
+        merged.push({
+          id,
+          title: String(s.title ?? ""),
+          body: "",
+          unlock_date: String(s.unlock_date ?? ""),
+          seal_emoji: String(s.seal_emoji ?? "💌"),
+          from_person: s.from_person === "ririn" ? "ririn" : "vinay",
+          to_person: s.to_person === "ririn" ? "ririn" : "vinay",
+          opened_at: (s.opened_at as string | null) ?? null,
+          created_at: String(s.created_at ?? ""),
+          isLockedForViewer: true,
+        });
+      }
+      merged.sort((a, b) => a.unlock_date.localeCompare(b.unlock_date));
+    }
+  } catch {
+    // Migration 0019 not applied yet — server-side masking still protects body
+  }
+
+  return { data: maskCapsulesForViewer(merged, viewer) };
 }
 
 const createCapsuleSchema = z.object({
