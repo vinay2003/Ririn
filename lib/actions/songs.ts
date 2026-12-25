@@ -8,6 +8,8 @@ import { isSafeHttpUrl, isSafeStoragePath, logSecurityEvent } from "@/lib/securi
 import type { SignedSong, SongRow } from "@/lib/types";
 
 const SIGNED_AUDIO_EXPIRES = 60 * 60 * 24; // 24 hours
+const SIGNED_AUDIO_CACHE_MS = 15 * 60 * 1000; // 15 min in-memory cache per unique UUID storage path
+const signedSongCache = new Map<string, { url: string; expiresAt: number }>();
 
 const songUploadSchema = z.object({
   ext: z
@@ -65,16 +67,37 @@ export async function signSongRows(rows: SongRow[]): Promise<SignedSong[]> {
     return rows.map((row) => ({ ...row, signedUrl: row.external_url ?? "" }));
   }
 
-  const supabase = await createClient();
-  const { data, error } = await supabase.storage
-    .from("songs")
-    .createSignedUrls(uploadPaths, SIGNED_AUDIO_EXPIRES);
-
+  const now = Date.now();
   const urlByPath = new Map<string, string>();
-  if (!error && data) {
-    for (const item of data) {
-      if (item.path && item.signedUrl) {
-        urlByPath.set(item.path, item.signedUrl);
+  const missingPaths: string[] = [];
+
+  for (const p of uploadPaths) {
+    const cached = signedSongCache.get(p);
+    if (cached && cached.expiresAt > now) {
+      urlByPath.set(p, cached.url);
+    } else {
+      missingPaths.push(p);
+    }
+  }
+
+  if (missingPaths.length > 0) {
+    const supabase = await createClient();
+    const { data, error } = await supabase.storage
+      .from("songs")
+      .createSignedUrls(missingPaths, SIGNED_AUDIO_EXPIRES);
+
+    if (!error && data) {
+      const expiresAt = Date.now() + SIGNED_AUDIO_CACHE_MS;
+      for (const item of data) {
+        if (item.path && item.signedUrl) {
+          urlByPath.set(item.path, item.signedUrl);
+          signedSongCache.set(item.path, { url: item.signedUrl, expiresAt });
+        }
+      }
+      if (signedSongCache.size > 400) {
+        for (const [k, v] of signedSongCache.entries()) {
+          if (v.expiresAt <= now) signedSongCache.delete(k);
+        }
       }
     }
   }
@@ -164,6 +187,7 @@ export async function deleteSongAction(
     .single();
 
   if (existing?.storage_path && isSafeStoragePath(existing.storage_path)) {
+    signedSongCache.delete(existing.storage_path);
     const { error: removeError } = await supabase.storage
       .from("songs")
       .remove([existing.storage_path]);

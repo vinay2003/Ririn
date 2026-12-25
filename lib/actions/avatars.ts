@@ -4,9 +4,11 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import {
   getCoupleStoragePrefix,
+  resolveCoupleKeyFromEmail,
   resolvePersonFromEmail,
   type CouplePerson,
 } from "@/lib/author";
+import { invalidateAvatarCache } from "@/lib/avatars";
 
 const AVATAR_URL_TTL = 60 * 60 * 24;
 
@@ -63,6 +65,7 @@ export async function refreshMyAvatarUrlAction(): Promise<{
     return { error: error?.message ?? "Could not load avatar URL" };
   }
 
+  invalidateAvatarCache(resolveCoupleKeyFromEmail(user.email));
   revalidatePath("/", "layout");
   return { url: `${data.signedUrl}&v=${Date.now()}`, slot };
 }
@@ -84,6 +87,7 @@ export async function removeMyAvatarAction(): Promise<{
     return { error: error.message };
   }
 
+  invalidateAvatarCache(resolveCoupleKeyFromEmail(user.email));
   revalidatePath("/", "layout");
   return { ok: true, slot };
 }
