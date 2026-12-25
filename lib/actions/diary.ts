@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
-import { resolvePersonFromEmail } from "@/lib/author";
+import { getCoupleProfileFromEmail, resolvePersonFromEmail } from "@/lib/author";
+import { sendPushToPerson } from "@/lib/push";
 import { isValidReactionEmoji } from "@/lib/emojis";
 import { attachPhotoEngagement, signPhotoRows } from "@/lib/actions/photos";
 import {
@@ -38,6 +39,7 @@ export async function createDiaryEntryAction(
   } = await supabase.auth.getUser();
   if (!user) return { error: "Unauthorized" };
 
+  const authorKey = resolvePersonFromEmail(user.email);
   const { data, error } = await supabase
     .from("diary_entries")
     .insert({
@@ -47,7 +49,7 @@ export async function createDiaryEntryAction(
       entry_date: parsed.data.entry_date,
       language: parsed.data.language === "tl" ? "en" : parsed.data.language,
       created_by: user.id,
-      author_key: resolvePersonFromEmail(user.email),
+      author_key: authorKey,
     })
     .select()
     .single();
@@ -55,6 +57,17 @@ export async function createDiaryEntryAction(
   if (error) {
     return { error: error.message };
   }
+
+  // Non-blocking consent-based push nudge to partner
+  const profile = getCoupleProfileFromEmail(user.email);
+  const fromName = authorKey === "ririn" ? profile.wifeName : profile.husbandName;
+  const toPerson: "vinay" | "ririn" = authorKey === "vinay" ? "ririn" : "vinay";
+  void sendPushToPerson(toPerson, {
+    title: `${fromName} wrote a new note 💛`,
+    body: parsed.data.title.slice(0, 120),
+    url: "/diary",
+    tag: "new-diary-entry",
+  }).catch(() => {});
 
   revalidatePath("/");
   revalidatePath("/diary");
@@ -275,6 +288,17 @@ export async function addEntryCommentAction(
   if (error || !data) {
     return { error: error?.message ?? "Failed to add comment" };
   }
+
+  // Non-blocking consent-based push nudge for new diary comment
+  const profile = getCoupleProfileFromEmail(user.email);
+  const fromName = authorKey === "ririn" ? profile.wifeName : profile.husbandName;
+  const toPerson: "vinay" | "ririn" = authorKey === "vinay" ? "ririn" : "vinay";
+  void sendPushToPerson(toPerson, {
+    title: `${fromName} commented on a note 💬`,
+    body: parsed.data.body.slice(0, 120),
+    url: "/diary",
+    tag: "new-diary-comment",
+  }).catch(() => {});
 
   revalidatePath("/");
   revalidatePath("/diary");

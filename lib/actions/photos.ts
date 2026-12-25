@@ -3,7 +3,12 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
-import { getCoupleStoragePrefix, resolvePersonFromEmail } from "@/lib/author";
+import {
+  getCoupleProfileFromEmail,
+  getCoupleStoragePrefix,
+  resolvePersonFromEmail,
+} from "@/lib/author";
+import { sendPushToPerson } from "@/lib/push";
 import {
   isSafeCoupleStoragePath,
   isSafeStoragePath,
@@ -225,6 +230,17 @@ export async function savePhotoRecordsAction(
   }
 
   const signed = await signPhotoRows(data);
+
+  // Non-blocking consent-based push nudge when partner uploads memories
+  const profile = getCoupleProfileFromEmail(user.email);
+  const fromName = authorKey === "ririn" ? profile.wifeName : profile.husbandName;
+  const toPerson: "vinay" | "ririn" = authorKey === "vinay" ? "ririn" : "vinay";
+  void sendPushToPerson(toPerson, {
+    title: `${fromName} added ${signed.length} photo${signed.length > 1 ? "s" : ""} 📷`,
+    body: parsed.data[0]?.caption?.slice(0, 120) || "Open Gallery to see the new memory.",
+    url: "/gallery",
+    tag: "new-photo",
+  }).catch(() => {});
 
   revalidatePath("/");
   revalidatePath("/diary");
@@ -485,6 +501,17 @@ export async function addPhotoCommentAction(
   if (error || !data) {
     return { error: error?.message ?? "Failed to add comment" };
   }
+
+  // Non-blocking consent-based push nudge for new photo comment
+  const profile = getCoupleProfileFromEmail(user.email);
+  const fromName = authorKey === "ririn" ? profile.wifeName : profile.husbandName;
+  const toPerson: "vinay" | "ririn" = authorKey === "vinay" ? "ririn" : "vinay";
+  void sendPushToPerson(toPerson, {
+    title: `${fromName} commented on a photo 💬`,
+    body: parsed.data.body.slice(0, 120),
+    url: "/gallery",
+    tag: "new-photo-comment",
+  }).catch(() => {});
 
   revalidatePath("/");
   revalidatePath("/gallery");
