@@ -20,7 +20,7 @@ export function LoginForm({ nextPath = "/" }: { nextPath?: string }) {
   const [username, setUsername] = useState("");
 
   return (
-    <main className="candle-glow relative flex min-h-screen flex-col items-center justify-center px-4 py-10">
+    <main className="candle-glow relative flex min-h-[100dvh] flex-col items-center justify-center overflow-y-auto px-4 py-10 pt-safe pb-safe">
       <FloatingParticles />
 
       {/* Top right Indonesia / India language switcher */}

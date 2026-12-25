@@ -45,6 +45,7 @@
   --status-waiting: #d97706;
   --status-locked: #e11d48;
   --radius: 0.875rem;
+  --mini-player-offset: 0px;
 }
 
 /* Cozy Candlelit Bedtime Dark Mode (warm espresso — never harsh pure black!) */
@@ -240,7 +241,17 @@ body {
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* Consistent bottom clearance across every scrollable app pane.
+   Bottom nav lives outside <main>, so padding only tracks breathing room + active MiniMusicBar. */
+.page-scroll-pad {
+  padding-bottom: calc(1.25rem + var(--mini-player-offset, 0px));
+}
+@media (min-width: 1024px) {
+  .page-scroll-pad {
+    padding-bottom: calc(1.5rem + var(--mini-player-offset, 0px));
+  }
 }
 
 /* Subtle warm desk gradient adapts automatically to light/dark */
@@ -419,6 +430,7 @@ body[data-watch-fs="1"] {
   overflow: hidden !important;
   overscroll-behavior: none !important;
   background-color: #110d0b !important;
+  --mini-player-offset: 0px;
 }
 
 body[data-watch-fs="1"] [data-app-chrome="mobile"] {

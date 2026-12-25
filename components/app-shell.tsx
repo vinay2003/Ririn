@@ -456,7 +456,7 @@ export function AppShell({
   return (
     <StickerEmojiProvider>
     <MagicPulseProvider currentPerson={currentPerson}>
-      <div className="desk-surface flex h-[100dvh] w-full overflow-hidden">
+      <div className="desk-surface flex h-[100dvh] w-full overflow-hidden overscroll-none">
       {/* Desktop persistent left sidebar — fixed inside 100dvh, zero window scroll */}
       <aside data-app-chrome="sidebar" className="hidden lg:flex lg:h-[100dvh] lg:w-[248px] lg:shrink-0 lg:flex-col lg:border-r lg:border-border lg:bg-sidebar lg:overflow-y-auto pane-scroll">
         {SidebarContent()}
