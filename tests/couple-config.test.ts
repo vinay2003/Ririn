@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { COUPLE_CONFIG, getDaysTogetherInfo } from "@/lib/couple-config";
+import { COUPLE_CONFIG, getDaysTogetherInfo, getMilestoneCountdown } from "@/lib/couple-config";
 import {
   COUPLE_PROFILES,
   getCoupleStoragePrefix,
@@ -73,5 +73,24 @@ describe("multi-couple isolation helpers", () => {
         COUPLE_PROFILES["vin-may"].defaultLanguage
       )
     ).toBe("en");
+  });
+});
+
+describe("getMilestoneCountdown", () => {
+  it("computes upcoming wedding countdown accurately", () => {
+    const info = getMilestoneCountdown(new Date("2026-11-06T00:00:00Z"), "2026-11-16");
+    expect(info.isUpcomingWedding).toBe(true);
+    expect(info.daysFromAnniversary).toBe(10);
+    expect(info.daysUntilNextMonthly).toBe(10);
+    expect(info.daysUntilNextYearly).toBe(10);
+  });
+
+  it("computes next monthly and yearly anniversaries after the date", () => {
+    const info = getMilestoneCountdown(new Date("2026-12-01T00:00:00Z"), "2026-11-16");
+    expect(info.isUpcomingWedding).toBe(false);
+    expect(info.daysFromAnniversary).toBe(15);
+    expect(info.nextMonthlyDateIso).toBe("2026-12-16");
+    expect(info.daysUntilNextMonthly).toBe(15);
+    expect(info.nextYearlyDateIso).toBe("2027-11-16");
   });
 });
