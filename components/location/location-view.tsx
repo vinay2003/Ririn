@@ -98,13 +98,15 @@ export function LocationView({
   const [isGeocoding, setIsGeocoding] = useState(false);
   const [clockNow, setClockNow] = useState<number>(() => Date.now());
 
-  // Explicit opt-in shared pins (auto-enabled unless user explicitly turned it OFF)
+  // Explicit opt-in shared pins (strict privacy default: OFF until user turns it ON)
   const [sharedPins, setSharedPins] = useState<SharedLocationRow[]>(initialSharedPins);
-  const [identity, setIdentity] = useState<"vinay" | "ririn" | "custom">(defaultIdentity);
-  const [customName, setCustomName] = useState("");
-  const [autoShare, setAutoShare] = useState(true);
+  const [autoShare, setAutoShare] = useState(false);
   const [isSharing, setIsSharing] = useState(false);
   const [isRefreshingPins, setIsRefreshingPins] = useState(false);
+  const prefKey = `ririn_loc_auto_share_${profile.key}_${defaultIdentity}`;
+  const selectedKey = defaultIdentity;
+  const selectedDisplayName =
+    defaultIdentity === "ririn" ? profile.wifeName : profile.husbandName;
 
   const lastSyncTimeRef = useRef<number>(0);
   const lastSyncedFixRef = useRef<GpsFixSample | null>(null);
@@ -198,12 +200,12 @@ export function LocationView({
     setStatus((prev) => (prev === "active" ? "paused" : prev));
     setAutoShare(false);
     try {
-      localStorage.setItem("ririn_loc_auto_share", "0");
+      localStorage.setItem(prefKey, "0");
       window.dispatchEvent(new Event("ririn:location-pref-change"));
     } catch {
       // Ignore
     }
-  }, [clearWatcher]);
+  }, [clearWatcher, prefKey]);
 
   const canUseGeo = useCallback(() => {
     if (typeof navigator === "undefined" || !("geolocation" in navigator)) {
@@ -457,17 +459,6 @@ export function LocationView({
   const activeRouteMode: "road" | "air" =
     roadRoute?.coordinates && roadRoute.coordinates.length >= 2 ? "road" : "air";
 
-  const selectedDisplayName =
-    identity === "vinay"
-      ? profile.husbandName
-      : identity === "ririn"
-      ? profile.wifeName
-      : customName.trim() || "Guest";
-  const selectedKey =
-    identity === "custom"
-      ? selectedDisplayName.toLowerCase().replace(/[^a-z0-9_-]/g, "_")
-      : identity;
-
   const shareMyPin = useCallback(async (overrideCoords?: CoordsState, silent = false) => {
     const activeCoords = overrideCoords ?? coords;
     if (!activeCoords) {
@@ -498,22 +489,13 @@ export function LocationView({
     }
   }, [coords, dict.common.errorGeneric, dict.location.emptyMapHint, dict.location.sharedSuccess, selectedDisplayName, selectedKey]);
 
-  // Auto-start live GPS & sync on /location unless user explicitly paused/disabled it
+  // Strict opt-in: only auto-start GPS & live sync if this user explicitly turned it ON ("1")
   useEffect(() => {
     try {
-      const savedId = localStorage.getItem("ririn_loc_identity");
-      const savedCustom = localStorage.getItem("ririn_loc_custom_name") ?? "";
-      const savedPref = localStorage.getItem("ririn_loc_auto_share");
-      // Default to ON unless the user explicitly clicked OFF ("0")
-      const shouldAutoStart = savedPref !== "0";
+      const savedPref = localStorage.getItem(prefKey);
+      const shouldAutoStart = savedPref === "1";
 
       queueMicrotask(() => {
-        if (savedId === "custom" && savedCustom) {
-          setIdentity("custom");
-          setCustomName(savedCustom);
-        } else {
-          setIdentity(defaultIdentity);
-        }
         setAutoShare(shouldAutoStart);
         if (shouldAutoStart) {
           startTracking();
@@ -521,11 +503,11 @@ export function LocationView({
       });
     } catch {
       queueMicrotask(() => {
-        startTracking();
+        setAutoShare(false);
       });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [prefKey]);
 
   // Poll shared pins every 4s while /location is visible so both people watch smooth live movement
   useEffect(() => {
@@ -599,9 +581,7 @@ export function LocationView({
     const next = !autoShare;
     setAutoShare(next);
     try {
-      localStorage.setItem("ririn_loc_auto_share", next ? "1" : "0");
-      localStorage.setItem("ririn_loc_identity", identity);
-      localStorage.setItem("ririn_loc_custom_name", customName);
+      localStorage.setItem(prefKey, next ? "1" : "0");
       window.dispatchEvent(new Event("ririn:location-pref-change"));
     } catch {
       // Ignore
@@ -617,20 +597,20 @@ export function LocationView({
   };
 
   const removePin = async (personKey: string) => {
+    if (personKey !== selectedKey) return;
     const res = await removeSharedLocationAction(personKey);
     if (res.error) {
       toast.error(res.error);
       return;
     }
     setSharedPins((prev) => prev.filter((p) => p.person_key !== personKey));
-    if (personKey === selectedKey) {
-      setAutoShare(false);
-      try {
-        localStorage.setItem("ririn_loc_auto_share", "0");
-        window.dispatchEvent(new Event("ririn:location-pref-change"));
-      } catch {
-        // Ignore
-      }
+    setAutoShare(false);
+    stopTracking();
+    try {
+      localStorage.setItem(prefKey, "0");
+      window.dispatchEvent(new Event("ririn:location-pref-change"));
+    } catch {
+      // Ignore
     }
     setRoadRoute(null);
     toast.success(dict.location.removedSuccess);
@@ -1039,41 +1019,9 @@ export function LocationView({
           </div>
 
           <p className="text-[11px] font-semibold text-foreground">
-            {dict.location.whoAmI}
+            {dict.location.whoAmI}:{" "}
+            <span className="text-primary">{selectedDisplayName}</span>
           </p>
-          <div className="grid grid-cols-3 gap-1.5">
-            {(["vinay", "ririn", "custom"] as const).map((opt) => (
-              <button
-                key={opt}
-                type="button"
-                onClick={() => {
-                  setIdentity(opt);
-                  try {
-                    localStorage.setItem("ririn_loc_identity", opt);
-                  } catch {
-                    // Ignore
-                  }
-                }}
-                className={cn(
-                  "min-h-[34px] rounded-xl border text-xs font-medium capitalize cursor-pointer",
-                  identity === opt
-                    ? "border-amber-gold bg-espresso text-ivory"
-                    : "border-border bg-paper text-muted-foreground hover:text-foreground"
-                )}
-              >
-                {opt === "custom" ? (lang === "id" ? "Lainnya" : "Other") : opt}
-              </button>
-            ))}
-          </div>
-
-          {identity === "custom" && (
-            <Input
-              value={customName}
-              onChange={(e) => setCustomName(e.target.value)}
-              placeholder={dict.location.customNamePlaceholder}
-              className="min-h-[36px] rounded-xl text-xs"
-            />
-          )}
 
           <Button
             type="button"
@@ -1081,7 +1029,7 @@ export function LocationView({
             size="sm"
             onClick={() => void shareMyPin()}
             disabled={isSharing || !coords}
-            className="w-full min-h-[38px]"
+            className="w-full min-h-[44px]"
           >
             {isSharing ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -1090,6 +1038,23 @@ export function LocationView({
             )}
             {isSharing ? dict.location.sharingBtn : dict.location.shareBtn}
           </Button>
+
+          {(autoShare || sharedPins.some((p) => p.person_key === selectedKey)) && (
+            <Button
+              type="button"
+              variant="destructive"
+              size="sm"
+              onClick={() => void removePin(selectedKey)}
+              className="w-full min-h-[44px]"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              {lang === "id"
+                ? "Berhenti Berbagi & Hapus Pin"
+                : lang === "tl"
+                ? "Itigil ang Pag-share at Alisin"
+                : "Stop Sharing & Remove My Pin"}
+            </Button>
+          )}
 
           {/* Remembered One-Time Consent Auto-Share Toggle */}
           <button
@@ -1222,15 +1187,17 @@ export function LocationView({
                         </p>
                       </div>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => removePin(pin.person_key)}
-                      aria-label={dict.location.removePinBtn}
-                      title={dict.location.removePinBtn}
-                      className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-card hover:text-destructive cursor-pointer"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
+                    {pin.person_key === selectedKey && (
+                      <button
+                        type="button"
+                        onClick={() => void removePin(pin.person_key)}
+                        aria-label={dict.location.removePinBtn}
+                        title={dict.location.removePinBtn}
+                        className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-card hover:text-destructive cursor-pointer"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    )}
                   </div>
                 );
               })}

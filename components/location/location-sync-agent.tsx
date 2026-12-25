@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
+import { useCoupleProfile } from "@/components/avatar-context";
 import { saveSharedLocationAction } from "@/lib/actions/location";
 import {
   haversineDistanceKm,
@@ -12,14 +13,12 @@ import {
 const SYNC_INTERVAL_MS = 35_000;
 const MOVE_SYNC_MIN_GAP_MS = 15_000;
 const MOVE_SYNC_METERS = 25;
-const PREF_KEY = "ririn_loc_auto_share";
-const ID_KEY = "ririn_loc_identity";
-const CUSTOM_NAME_KEY = "ririn_loc_custom_name";
 
 /**
- * Lightweight app-wide high-accuracy location sync agent.
- * Pauses on /location where LocationView runs its dedicated real-time live tracker,
- * so coarse updates never overwrite exact walking GPS positions.
+ * Lightweight app-wide opt-in location sync agent.
+ * Strict privacy default: OFF until the user explicitly turns ON auto-share
+ * for their own account on /location.
+ * Pauses on /location where LocationView runs its dedicated real-time live tracker.
  */
 export function LocationSyncAgent({
   defaultPerson,
@@ -27,9 +26,11 @@ export function LocationSyncAgent({
   defaultPerson: "vinay" | "ririn";
 }) {
   const pathname = usePathname();
+  const profile = useCoupleProfile();
   const watchIdRef = useRef<number | null>(null);
   const lastPushRef = useRef<number>(0);
   const lastFixRef = useRef<GpsFixSample | null>(null);
+  const prefKey = `ririn_loc_auto_share_${profile.key}_${defaultPerson}`;
 
   useEffect(() => {
     // Let /location own high-accuracy real-time tracking exclusively
@@ -51,30 +52,15 @@ export function LocationSyncAgent({
       window.location.hostname === "127.0.0.1";
     if (!isSecure) return;
 
-    const getIdentity = () => {
-      try {
-        const savedId = localStorage.getItem(ID_KEY);
-        const savedCustom = (localStorage.getItem(CUSTOM_NAME_KEY) ?? "").trim();
-        if (savedId === "custom" && savedCustom) {
-          return {
-            person_key: savedCustom.toLowerCase().replace(/[^a-z0-9_-]/g, "_"),
-            display_name: savedCustom,
-          };
-        }
-      } catch {
-        // Ignore storage errors
-      }
-      return {
-        person_key: defaultPerson,
-        display_name: defaultPerson === "ririn" ? "Ririn" : "Vinay",
-      };
-    };
+    const displayName =
+      defaultPerson === "ririn" ? profile.wifeName : profile.husbandName;
 
+    // Strict opt-in: ONLY sync when explicitly enabled ("1")
     const isAutoEnabled = () => {
       try {
-        return localStorage.getItem(PREF_KEY) !== "0";
+        return localStorage.getItem(prefKey) === "1";
       } catch {
-        return true;
+        return false;
       }
     };
 
@@ -127,10 +113,9 @@ export function LocationSyncAgent({
             if (!shouldPush) return;
 
             lastPushRef.current = now;
-            const who = getIdentity();
             void saveSharedLocationAction({
-              person_key: who.person_key,
-              display_name: who.display_name,
+              person_key: defaultPerson,
+              display_name: displayName,
               lat: incoming.lat,
               lng: incoming.lng,
               accuracy: incoming.accuracy,
@@ -183,7 +168,7 @@ export function LocationSyncAgent({
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("ririn:location-pref-change", onPrefChange);
     };
-  }, [defaultPerson, pathname]);
+  }, [defaultPerson, pathname, prefKey, profile.husbandName, profile.wifeName]);
 
   return null;
 }

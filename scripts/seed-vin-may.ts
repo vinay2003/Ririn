@@ -4,7 +4,7 @@
  *
  * Usage (pass secrets temporarily in your shell — NEVER commit them!):
  *   SUPABASE_SERVICE_ROLE_KEY="your-service-role-key" \
- *   SEED_USER_PASSWORD="01052007" \
+ *   SEED_USER_PASSWORD="<strong-12+-char-passphrase>" \
  *   npx tsx scripts/seed-vin-may.ts
  */
 import fs from "node:fs";
@@ -61,8 +61,8 @@ async function main() {
     );
     process.exit(1);
   }
-  if (!seedPassword || seedPassword.length < 6) {
-    console.error("Missing or too-short SEED_USER_PASSWORD (min 6 chars).");
+  if (!seedPassword || seedPassword.length < 12) {
+    console.error("Missing or too-short SEED_USER_PASSWORD (min 12 chars). Avoid dates or anniversaries.");
     process.exit(1);
   }
 

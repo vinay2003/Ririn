@@ -2,7 +2,7 @@
  * One-time seed script to create both private login accounts (Vinay & Ririn) in Supabase Auth.
  *
  * Usage:
- *   SUPABASE_SERVICE_ROLE_KEY="your-service-role-key" SEED_USER_PASSWORD="16112026" npx tsx scripts/seed-user.ts
+ *   SUPABASE_SERVICE_ROLE_KEY="your-service-role-key" SEED_USER_PASSWORD="<strong-12+-char-passphrase>" npx tsx scripts/seed-user.ts
  *
  * Reads NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, and SEED_USER_PASSWORD
  * from environment variables (or .env.local). NEVER commit your service role key.
@@ -64,8 +64,8 @@ async function main() {
     );
     process.exit(1);
   }
-  if (!seedPassword || seedPassword.length < 6) {
-    console.error("Missing or too-short SEED_USER_PASSWORD (min 6 chars).");
+  if (!seedPassword || seedPassword.length < 12) {
+    console.error("Missing or too-short SEED_USER_PASSWORD (min 12 chars). Avoid dates or anniversaries.");
     process.exit(1);
   }
 

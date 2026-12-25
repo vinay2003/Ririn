@@ -31,13 +31,13 @@ This creates:
 Pass your Supabase Service Role key and password **temporarily in your shell** (never commit the service role key and never put it in Vercel client env vars):
 ```bash
 SUPABASE_SERVICE_ROLE_KEY="your_service_role_key" \
-SEED_USER_PASSWORD="16112026" \
+SEED_USER_PASSWORD="<strong-random-passphrase-12+-chars>" \
 npx tsx scripts/seed-user.ts
 ```
 This creates (or updates) both private accounts in Supabase Auth:
 - **Vinay:** Username `ririn is my wife` *(internal: `husband@untukririn.app`)*
 - **Ririn:** Username `vinay is my husband` *(internal: `wife@untukririn.app`)*
-- **Password:** the password you passed above (`16112026`)
+- **Password:** the strong passphrase you passed above (minimum 12 characters; avoid dates or anniversaries!)
 
 ## 5. Run Locally
 ```bash
