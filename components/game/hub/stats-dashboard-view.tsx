@@ -208,7 +208,10 @@ export function StatsDashboardView({ rows }: { rows: GameHistoryRow[] }) {
                 >
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold text-foreground">
-                      {m.playerKey === "ririn" ? "💛 Ririn" : "🤍 Vinay"} · {m.gameTitle}
+                      {m.playerKey === "ririn"
+                        ? `💛 ${profile.wifeName}`
+                        : `🤍 ${profile.husbandName}`}{" "}
+                      · {m.gameTitle}
                     </p>
                     <p className="truncate text-[11px] text-muted-foreground">
                       {m.promptText}
