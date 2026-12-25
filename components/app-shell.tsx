@@ -45,6 +45,7 @@ import {
 } from "@/components/magic-pulse-provider";
 import type { ActivityFeedItem, CalendarMemoryItem } from "@/lib/types";
 import { logoutAction } from "@/lib/actions/auth";
+import { getCalendarActivityAction } from "@/lib/actions/calendar";
 import { YellowHeartSvg } from "@/components/illustrations";
 import { cn } from "@/lib/utils";
 
@@ -52,8 +53,8 @@ interface AppShellProps {
   children: React.ReactNode;
   entryCount: number;
   photoCount: number;
-  calendarMemories: CalendarMemoryItem[];
-  recentActivity: ActivityFeedItem[];
+  calendarMemories?: CalendarMemoryItem[];
+  recentActivity?: ActivityFeedItem[];
   currentPerson?: "vinay" | "ririn";
 }
 
@@ -84,8 +85,8 @@ export function AppShell({
   children,
   entryCount,
   photoCount,
-  calendarMemories,
-  recentActivity,
+  calendarMemories: initialCalendarMemories = [],
+  recentActivity: initialRecentActivity = [],
   currentPerson = "vinay",
 }: AppShellProps) {
   const pathname = usePathname();
@@ -102,7 +103,32 @@ export function AppShell({
   const [searchOpen, setSearchOpen] = useState(false);
   const [themeCreatorOpen, setThemeCreatorOpen] = useState(false);
   const [calendarOpen, setCalendarOpen] = useState(false);
+  const [calendarMemories, setCalendarMemories] = useState<CalendarMemoryItem[]>(
+    initialCalendarMemories
+  );
+  const [recentActivity, setRecentActivity] = useState<ActivityFeedItem[]>(
+    initialRecentActivity
+  );
+  const [calendarLoaded, setCalendarLoaded] = useState(
+    initialCalendarMemories.length > 0 || initialRecentActivity.length > 0
+  );
+  const [calendarLoading, setCalendarLoading] = useState(false);
   const [isLoggingOut, startLogout] = useTransition();
+
+  const handleToggleCalendar = () => {
+    const next = !calendarOpen;
+    setCalendarOpen(next);
+    if (next && !calendarLoaded && !calendarLoading) {
+      setCalendarLoading(true);
+      void getCalendarActivityAction()
+        .then((res) => {
+          setCalendarMemories(res.calendarMemories);
+          setRecentActivity(res.recentActivity);
+          setCalendarLoaded(true);
+        })
+        .finally(() => setCalendarLoading(false));
+    }
+  };
 
   // Cmd+K / Ctrl+K global memory search shortcut
   useEffect(() => {
@@ -271,18 +297,24 @@ export function AppShell({
         <div className="space-y-1.5">
           <button
             type="button"
-            onClick={() => setCalendarOpen((o) => !o)}
+            onClick={handleToggleCalendar}
             className="flex w-full items-center justify-between rounded-xl border border-border/80 bg-paper/65 px-3 py-1.5 text-[11px] font-semibold text-foreground/85 transition-colors hover:bg-paper cursor-pointer"
           >
             <span>{lang === "id" ? "📅 Kalender & Aktivitas" : "📅 Calendar & Activity"}</span>
             <span className="text-muted-foreground">{calendarOpen ? "−" : "+"}</span>
           </button>
           {calendarOpen && (
-            <MeaningfulCalendar
-              memories={calendarMemories}
-              recentActivity={recentActivity}
-              onNavigate={onNavigate}
-            />
+            calendarLoading ? (
+              <div className="rounded-2xl border border-border/80 bg-paper/65 p-4 text-center text-[11px] text-muted-foreground">
+                {lang === "id" ? "Memuat kalender..." : "Loading calendar..."}
+              </div>
+            ) : (
+              <MeaningfulCalendar
+                memories={calendarMemories}
+                recentActivity={recentActivity}
+                onNavigate={onNavigate}
+              />
+            )
           )}
         </div>
 
