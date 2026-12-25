@@ -8,6 +8,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   BookOpen,
   Calendar,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   CloudSun,
@@ -98,6 +99,7 @@ export function DiaryBook({
   const [totalPages, setTotalPages] = useState(12);
   const [isPortrait, setIsPortrait] = useState(false);
   const [soundMuted, setSoundMuted] = useState(false);
+  const [pageCanScroll, setPageCanScroll] = useState(false);
 
   useEffect(() => {
     try {
@@ -119,7 +121,11 @@ export function DiaryBook({
     }
   };
 
-  const daysInfo = getDaysTogetherInfo();
+  const daysInfo = getDaysTogetherInfo(
+    new Date(),
+    coupleProfile.anniversaryIso,
+    coupleProfile.displayDate
+  );
 
   // Interactive page states
   const [photos, setPhotos] = useState<SignedPhoto[]>(milestonePhotos);
@@ -217,7 +223,7 @@ export function DiaryBook({
           useMouseEvents: true,
           showPageCorners: true,
           disableFlipByClick: true,
-          swipeDistance: 28,
+          swipeDistance: 75,
         });
 
         pf.loadFromHTML(originalSheets);
@@ -319,6 +325,40 @@ export function DiaryBook({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [flipNext, flipPrev]);
+
+  // Detect vertical overflow inside the active diary sheet so mobile readers see a scroll hint
+  useEffect(() => {
+    const bookEl = bookElRef.current;
+    if (!bookEl) return;
+
+    const checkOverflow = () => {
+      const sheets = Array.from(bookEl.querySelectorAll<HTMLElement>(".diary-sheet"));
+      const activeIndices = isPortrait ? [pageIdx] : [pageIdx, pageIdx + 1];
+      let hasMoreBelow = false;
+      for (const idx of activeIndices) {
+        const surf = sheets[idx]?.querySelector<HTMLElement>(".book-page-surface");
+        if (!surf) continue;
+        if (
+          surf.scrollHeight > surf.clientHeight + 20 &&
+          surf.scrollTop + surf.clientHeight < surf.scrollHeight - 16
+        ) {
+          hasMoreBelow = true;
+          break;
+        }
+      }
+      setPageCanScroll(hasMoreBelow);
+    };
+
+    const raf = requestAnimationFrame(checkOverflow);
+    const surfaces = Array.from(bookEl.querySelectorAll<HTMLElement>(".book-page-surface"));
+    surfaces.forEach((s) => s.addEventListener("scroll", checkOverflow, { passive: true }));
+    window.addEventListener("resize", checkOverflow);
+    return () => {
+      cancelAnimationFrame(raf);
+      surfaces.forEach((s) => s.removeEventListener("scroll", checkOverflow));
+      window.removeEventListener("resize", checkOverflow);
+    };
+  }, [isPortrait, pageIdx]);
 
   const openComfortEditor = (key: ComfortKey) => {
     const existing = comfortNotes.find((n) => n.mood_key === key);
@@ -439,7 +479,7 @@ export function DiaryBook({
           className={cn(
             "inline-flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors cursor-pointer",
             pageIdx === 0
-              ? "border-amber-gold bg-espresso text-ivory"
+              ? "border-amber-gold bg-ink-fixed text-cream-fixed"
               : "border-border bg-paper/85 text-muted-foreground hover:text-foreground"
           )}
         >
@@ -459,7 +499,7 @@ export function DiaryBook({
               className={cn(
                 "inline-flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors cursor-pointer",
                 active
-                  ? "border-amber-gold bg-espresso text-ivory"
+                  ? "border-amber-gold bg-ink-fixed text-cream-fixed"
                   : "border-border bg-paper/85 text-muted-foreground hover:text-foreground"
               )}
             >
@@ -495,7 +535,7 @@ export function DiaryBook({
           {/* PAGE 0: HARDCOVER FRONT COVER */}
           <div
             data-density="hard"
-            className="diary-sheet overflow-hidden rounded-r-2xl rounded-l-md border border-[#5d4739] bg-[linear-gradient(145deg,#3e3028_0%,#2b221d_52%,#3a2b23_100%)] text-ivory shadow-[0_24px_60px_-20px_rgba(43,34,29,0.58)]"
+            className="diary-sheet overflow-hidden rounded-r-2xl rounded-l-md border border-[#5d4739] bg-[linear-gradient(145deg,#3e3028_0%,#2b221d_52%,#3a2b23_100%)] text-cream-fixed shadow-[0_24px_60px_-20px_rgba(43,34,29,0.58)]"
           >
             <div className="relative flex h-full flex-col items-center justify-center p-6 text-center sm:p-9">
               <div
@@ -523,7 +563,7 @@ export function DiaryBook({
                   <YellowHeartSvg className="h-4 w-4" />
                   <span className="h-px w-8 bg-amber-gold/45" />
                 </div>
-                <p className="max-w-xs text-xs leading-[1.75] text-ivory/80 sm:text-sm">
+                <p className="max-w-xs text-xs leading-[1.75] text-cream-fixed/80 sm:text-sm">
                   {dict.book.coverSubtitle}
                 </p>
                 <Button
@@ -536,7 +576,7 @@ export function DiaryBook({
                   <BookOpen className="h-4 w-4" />
                   {dict.book.coverOpen}
                 </Button>
-                <p className="mt-3 text-[10px] text-ivory/50">
+                <p className="mt-3 text-[10px] text-cream-fixed/50">
                   {dict.book.coverHint}
                 </p>
                 <span className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-amber-gold/35 bg-white/[0.06] px-3 py-1 text-[11px] font-medium text-[#ffe3a3]">
@@ -548,7 +588,7 @@ export function DiaryBook({
           </div>
 
           {/* PAGE 1: SURAT UNTUKMU (LEFT RULED) */}
-          <div className="diary-sheet overflow-hidden border border-[#dfcfba] bg-paper">
+          <div className="diary-sheet overflow-hidden border border-border bg-paper">
             <div className="paper-ruled book-page-surface flex flex-col px-5 py-4 sm:px-7 sm:py-5">
               {headerStamp(
                 dict.letter.eyebrow,
@@ -579,7 +619,7 @@ export function DiaryBook({
           </div>
 
           {/* PAGE 2: 3 EDITORIAL CARDS (RIGHT DOTTED) */}
-          <div className="diary-sheet overflow-hidden border border-[#dfcfba] bg-paper">
+          <div className="diary-sheet overflow-hidden border border-border bg-paper">
             <div className="paper-dotted book-page-surface flex flex-col px-5 py-4 sm:px-7 sm:py-5">
               {headerStamp(
                 dict.letter.title,
@@ -614,7 +654,7 @@ export function DiaryBook({
           </div>
 
           {/* PAGE 3: JEJAK KECIL KITA (COMPACT — NO CUTOFF, ZERO MIDDLE SCROLLBAR!) */}
-          <div className="diary-sheet overflow-hidden border border-[#dfcfba] bg-paper">
+          <div className="diary-sheet overflow-hidden border border-border bg-paper">
             <div className="paper-ruled book-page-surface flex flex-col px-5 py-4 sm:px-6 sm:py-5">
               {headerStamp(dict.timeline.eyebrow, dict.timeline.title)}
               <div className="relative flex-1 space-y-2.5">
@@ -686,7 +726,7 @@ export function DiaryBook({
           </div>
 
           {/* PAGE 4: 4 TAP-TO-FLIP PROMISE CARDS */}
-          <div className="diary-sheet overflow-hidden border border-[#dfcfba] bg-paper">
+          <div className="diary-sheet overflow-hidden border border-border bg-paper">
             <div className="paper-dotted book-page-surface flex flex-col px-5 py-4 sm:px-6 sm:py-5">
               {headerStamp(
                 dict.promises.eyebrow,
@@ -739,14 +779,14 @@ export function DiaryBook({
                             {dict.promises.tapHint}
                           </span>
                         </div>
-                        <div className="flip-face flip-back absolute inset-0 flex flex-col justify-between rounded-xl border border-amber-gold/50 bg-espresso p-3 text-ivory">
+                        <div className="flip-face flip-back absolute inset-0 flex flex-col justify-between rounded-xl border border-amber-gold/50 bg-ink-fixed p-3 text-cream-fixed">
                           <span className="font-serif text-[11px] font-medium text-amber-gold">
                             {card.frontTitle}
                           </span>
-                          <p className="text-[10.5px] leading-[1.52] text-ivory/90">
+                          <p className="text-[10.5px] leading-[1.52] text-cream-fixed/90">
                             {card.backBody}
                           </p>
-                          <span className="text-[9px] text-ivory/55">
+                          <span className="text-[9px] text-cream-fixed/55">
                             {dict.promises.tapClose}
                           </span>
                         </div>
@@ -760,7 +800,7 @@ export function DiaryBook({
           </div>
 
           {/* PAGE 5: MIMPI KITA STORYBOARD */}
-          <div className="diary-sheet overflow-hidden border border-[#dfcfba] bg-paper">
+          <div className="diary-sheet overflow-hidden border border-border bg-paper">
             <div className="paper-ruled book-page-surface flex flex-col px-5 py-4 sm:px-6 sm:py-5">
               {headerStamp(
                 dict.dreams.eyebrow,
@@ -795,7 +835,7 @@ export function DiaryBook({
           </div>
 
           {/* PAGE 6: COMFORT NOTES ("OPEN WHEN...") */}
-          <div className="diary-sheet overflow-hidden border border-[#dfcfba] bg-paper">
+          <div className="diary-sheet overflow-hidden border border-border bg-paper">
             <div className="paper-dotted book-page-surface flex flex-col px-5 py-4 sm:px-6 sm:py-5">
               {headerStamp(
                 dict.comfort.eyebrow,
@@ -815,7 +855,7 @@ export function DiaryBook({
                     className={cn(
                       "min-h-[32px] rounded-full border px-3 text-[11px] font-medium transition-colors cursor-pointer",
                       activeComfort === key
-                        ? "border-amber-gold bg-espresso text-ivory"
+                        ? "border-amber-gold bg-ink-fixed text-cream-fixed"
                         : "border-border bg-paper-cream text-muted-foreground hover:text-foreground"
                     )}
                   >
@@ -848,7 +888,7 @@ export function DiaryBook({
           </div>
 
           {/* PAGE 7: LAGU KITA (SONGS) */}
-          <div className="diary-sheet overflow-hidden border border-[#dfcfba] bg-paper">
+          <div className="diary-sheet overflow-hidden border border-border bg-paper">
             <div
               onPointerDown={stopFlip}
               onMouseDown={stopFlip}
@@ -866,7 +906,7 @@ export function DiaryBook({
           </div>
 
           {/* PAGE 8: CONNECTED PHOTO ALBUM (POLAROID SCRAPBOOK) */}
-          <div className="diary-sheet overflow-hidden border border-[#dfcfba] bg-paper">
+          <div className="diary-sheet overflow-hidden border border-border bg-paper">
             <div className="paper-dotted book-page-surface flex flex-col px-5 py-4 sm:px-6 sm:py-5">
               {headerStamp(dict.book.albumTitle, `${photos.length} ${dict.gallery.photosCount}`)}
               <div className="flex items-start justify-between gap-2">
@@ -983,7 +1023,7 @@ export function DiaryBook({
           </div>
 
           {/* PAGE 9: RECENT DIARY NOTES */}
-          <div className="diary-sheet overflow-hidden border border-[#dfcfba] bg-paper">
+          <div className="diary-sheet overflow-hidden border border-border bg-paper">
             <div className="paper-ruled book-page-surface flex flex-col px-5 py-4 sm:px-6 sm:py-5">
               {headerStamp(dict.book.entriesPeekTitle, `${recentEntries.length} ${dict.diary.entriesCount}`)}
               <div className="flex-1 space-y-2.5">
@@ -1062,7 +1102,7 @@ export function DiaryBook({
           </div>
 
           {/* PAGE 10: CLOSING LOVE LETTER & HUG */}
-          <div className="diary-sheet overflow-hidden border border-[#dfcfba] bg-paper">
+          <div className="diary-sheet overflow-hidden border border-border bg-paper">
             <div className="paper-dotted book-page-surface flex flex-col px-5 py-4 sm:px-6 sm:py-5">
               {headerStamp(
                 dict.book.tabs.closing,
@@ -1148,7 +1188,7 @@ export function DiaryBook({
           {/* PAGE 11: HARDCOVER BACK COVER */}
           <div
             data-density="hard"
-            className="diary-sheet overflow-hidden rounded-l-2xl rounded-r-md border border-[#5d4739] bg-[linear-gradient(145deg,#3e3028_0%,#2b221d_52%,#3a2b23_100%)] text-ivory shadow-[0_24px_60px_-20px_rgba(43,34,29,0.58)]"
+            className="diary-sheet overflow-hidden rounded-l-2xl rounded-r-md border border-[#5d4739] bg-[linear-gradient(145deg,#3e3028_0%,#2b221d_52%,#3a2b23_100%)] text-cream-fixed shadow-[0_24px_60px_-20px_rgba(43,34,29,0.58)]"
           >
             <div className="flex h-full flex-col items-center justify-center p-8 text-center">
               <YellowHeartSvg className="mb-3 h-10 w-10" />
@@ -1174,6 +1214,17 @@ export function DiaryBook({
           </div>
         </div>
         </div>
+
+        {/* Subtle scroll-down hint when active book page overflows vertically */}
+        {pageCanScroll && pageIdx > 0 && pageIdx < totalPages - 1 && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute bottom-3 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1 rounded-full border border-border/80 bg-paper/92 px-3 py-1 text-[10.5px] font-medium text-muted-foreground shadow-sm backdrop-blur-xs"
+          >
+            <ChevronDown className="h-3 w-3 text-primary animate-bounce" />
+            <span>{lang === "id" ? "Gulir ke bawah" : lang === "tl" ? "Mag-scroll pababa" : "Scroll down"}</span>
+          </div>
+        )}
       </div>
 
       {/* Bottom Page-Turner Controls */}

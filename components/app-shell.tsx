@@ -37,6 +37,7 @@ import { StickerEmojiProvider, useStickers } from "@/components/sticker-context"
 import { SettingsModal } from "@/components/settings-modal";
 import { GlobalSearchDialog } from "@/components/global-search-dialog";
 import { LanguageSwitcher } from "@/components/language-switcher";
+import { OfflineBanner } from "@/components/offline-banner";
 import { MeaningfulCalendar } from "@/components/meaningful-calendar";
 import {
   MagicHeaderPulseButton,
@@ -142,6 +143,9 @@ export function AppShell({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
+  const moreRoutes = ["/gallery", "/booth", "/play", "/japan", "/journey", "/location"];
+  const isMoreActive = moreRoutes.some((r) => pathname.startsWith(r));
+
   const dailyNav = [
     { href: "/", label: dict.nav.home, icon: BookOpen, badge: "10" },
     { href: "/diary", label: dict.nav.diary, icon: BookHeart, badge: String(entryCount) },
@@ -178,7 +182,7 @@ export function AppShell({
           onClick={onNavigate}
           className="flex items-center gap-3 rounded-2xl px-2 py-1.5 transition-colors hover:bg-paper/60"
         >
-          <div className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-amber-gold/75 bg-espresso shadow-sm">
+          <div className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-amber-gold/75 bg-ink-fixed shadow-sm">
             {(currentPerson === "ririn" ? avatars.ririn : avatars.vinay) ? (
               /* eslint-disable-next-line @next/next/no-img-element */
               <img
@@ -236,6 +240,34 @@ export function AppShell({
           <SidebarStickerLauncher onBeforeOpen={onNavigate} />
         </div>
 
+        {/* Quick Access tiles (mobile drawer fast jump to GPS, Gallery, Play) */}
+        <div className="grid grid-cols-3 gap-1.5 lg:hidden">
+          {[
+            { href: "/location", label: "GPS", icon: MapPin },
+            { href: "/gallery", label: dict.nav.gallery, icon: ImageIcon },
+            { href: "/play", label: dict.nav.play, icon: Gamepad2 },
+          ].map((q) => {
+            const QIcon = q.icon;
+            const active = pathname.startsWith(q.href);
+            return (
+              <Link
+                key={q.href}
+                href={q.href}
+                onClick={onNavigate}
+                className={cn(
+                  "flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-xl border px-1 text-[10px] font-semibold transition-colors",
+                  active
+                    ? "border-primary bg-primary/15 text-primary"
+                    : "border-border/80 bg-paper/75 text-foreground hover:border-primary/50"
+                )}
+              >
+                <QIcon className="h-4 w-4 text-primary" />
+                <span className="max-w-full truncate">{q.label}</span>
+              </Link>
+            );
+          })}
+        </div>
+
         {/* Grouped Journal Navigation */}
         <nav aria-label="Journal navigation" className="space-y-3">
           {[
@@ -258,7 +290,7 @@ export function AppShell({
                     href={item.href}
                     onClick={onNavigate}
                     className={cn(
-                      "flex min-h-[38px] items-center justify-between gap-2 rounded-xl px-3 text-[13px] font-medium transition-colors",
+                      "flex min-h-[44px] items-center justify-between gap-2 rounded-xl px-3 text-[13px] font-medium transition-colors",
                       active
                         ? "border border-border/80 bg-paper text-foreground shadow-[0_1px_4px_rgba(43,34,29,0.08)]"
                         : "text-muted-foreground hover:bg-paper/55 hover:text-foreground"
@@ -329,7 +361,7 @@ export function AppShell({
                 "flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors cursor-pointer",
                 isPlaying
                   ? "bg-amber-gold text-espresso"
-                  : "bg-espresso text-ivory hover:bg-espresso/90"
+                  : "bg-ink-fixed text-cream-fixed hover:bg-ink-fixed/90"
               )}
             >
               {isPlaying ? (
@@ -504,12 +536,12 @@ export function AppShell({
             className="fixed inset-0 bg-black/60 backdrop-blur-[2px]"
           />
           <aside className="relative z-10 flex h-[100dvh] w-[276px] max-w-[85vw] flex-col border-r border-border bg-sidebar shadow-2xl pt-safe pb-safe overflow-y-auto pane-scroll">
-            <button
-              type="button"
-              onClick={() => setDrawerOpen(false)}
-              aria-label={dict.common.close}
-              className="absolute right-3 top-3 inline-flex h-10 w-10 items-center justify-center rounded-full text-muted-foreground hover:bg-paper cursor-pointer"
-            >
+          <button
+            type="button"
+            onClick={() => setDrawerOpen(false)}
+            aria-label={dict.common.close}
+            className="absolute right-3 top-3 inline-flex h-11 w-11 items-center justify-center rounded-full text-muted-foreground hover:bg-paper cursor-pointer"
+          >
               <X className="h-4 w-4" />
             </button>
             <div className="pt-2 flex-1">{SidebarContent(() => setDrawerOpen(false))}</div>
@@ -519,20 +551,20 @@ export function AppShell({
 
       {/* Locked 100dvh Main Content Pane */}
       <div className="flex h-[100dvh] min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-        {/* Compact Mobile/Tablet Header */}
-        <header data-app-chrome="mobile" className="shrink-0 z-30 flex items-center justify-between gap-2 border-b border-border/80 bg-sidebar/95 px-3 py-1.5 backdrop-blur-md pt-safe lg:hidden">
+        {/* Uncluttered Mobile/Tablet Header (44px tap targets) */}
+        <header data-app-chrome="mobile" className="shrink-0 z-30 flex items-center justify-between gap-2 border-b border-border/80 bg-sidebar/95 px-2.5 py-1.5 backdrop-blur-md pt-safe lg:hidden">
           <button
             type="button"
             onClick={() => setDrawerOpen(true)}
             aria-label="Open menu"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-foreground hover:bg-paper/70 cursor-pointer"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-foreground hover:bg-paper/70 cursor-pointer"
           >
             <Menu className="h-5 w-5" />
           </button>
 
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 min-w-0"
+            className="inline-flex min-h-[44px] min-w-0 flex-1 items-center justify-center gap-1.5"
           >
             <YellowHeartSvg className="h-5 w-5 shrink-0" />
             <span className="truncate font-serif text-base font-semibold text-foreground">
@@ -540,46 +572,20 @@ export function AppShell({
             </span>
           </Link>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex shrink-0 items-center gap-1">
             <button
               type="button"
               onClick={() => setSearchOpen(true)}
               aria-label="Search memories"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-border/80 bg-paper/85 text-foreground/80 cursor-pointer"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-border/80 bg-paper/85 text-foreground/80 cursor-pointer"
             >
-              <Search className="h-4 w-4 text-amber-gold" />
+              <Search className="h-4 w-4 text-primary" />
             </button>
             <MagicHeaderPulseButton />
-            <button
-              type="button"
-              onClick={toggleMode}
-              aria-label={mode === "dark" ? "Light mode" : "Dark mode"}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-border/80 bg-paper/85 text-amber-gold cursor-pointer"
-            >
-              {mode === "dark" ? (
-                <Sun className="h-4 w-4" />
-              ) : (
-                <Moon className="h-4 w-4" />
-              )}
-            </button>
-            <button
-              type="button"
-              onClick={togglePlayPause}
-              aria-label={isPlaying ? dict.nav.musicOn : dict.nav.musicOff}
-              className={cn(
-                "inline-flex h-9 w-9 items-center justify-center rounded-xl border border-border/80 bg-paper/85 text-foreground/80 cursor-pointer",
-                isPlaying && "border-amber-gold text-amber-gold"
-              )}
-            >
-              {isPlaying ? (
-                <Pause className="h-4 w-4" />
-              ) : (
-                <Music className="h-4 w-4" />
-              )}
-            </button>
-            <LanguageSwitcher variant="compact" />
           </div>
         </header>
+
+        <OfflineBanner />
 
         <main data-app-main="1" className="relative z-10 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
           {children}
@@ -608,14 +614,15 @@ export function AppShell({
               <Link
                 key={item.href}
                 href={item.href}
+                aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex min-h-[54px] flex-col items-center justify-center gap-0.5 px-1 text-[10px] font-semibold transition-colors",
+                  "flex min-h-[56px] flex-col items-center justify-center gap-0.5 px-1 text-[10px] font-semibold transition-colors",
                   active
-                    ? "text-amber-gold"
+                    ? "text-primary"
                     : "text-muted-foreground hover:text-foreground"
                 )}
               >
-                <Icon className="h-[18px] w-[18px]" />
+                <Icon className="h-[19px] w-[19px]" />
                 <span className="max-w-full truncate">{item.label}</span>
               </Link>
             );
@@ -623,9 +630,21 @@ export function AppShell({
           <button
             type="button"
             onClick={() => setDrawerOpen(true)}
-            className="flex min-h-[54px] flex-col items-center justify-center gap-0.5 px-1 text-[10px] font-semibold text-muted-foreground hover:text-foreground cursor-pointer"
+            aria-expanded={drawerOpen}
+            className={cn(
+              "relative flex min-h-[56px] flex-col items-center justify-center gap-0.5 px-1 text-[10px] font-semibold transition-colors cursor-pointer",
+              isMoreActive
+                ? "text-primary"
+                : "text-muted-foreground hover:text-foreground"
+            )}
           >
-            <Menu className="h-[18px] w-[18px]" />
+            {isMoreActive && (
+              <span
+                aria-hidden="true"
+                className="absolute top-1.5 right-[26%] h-1.5 w-1.5 rounded-full bg-primary"
+              />
+            )}
+            <Menu className="h-[19px] w-[19px]" />
             <span>{lang === "id" ? "Lainnya" : "More"}</span>
           </button>
         </nav>
