@@ -4,8 +4,7 @@ import { en } from "./en";
 import { tl } from "./tl";
 
 export type { Dictionary };
-
-export const LANG_COOKIE_NAME = "ririn_lang";
+export { LANG_COOKIE_NAME } from "./constants";
 
 export function normalizeLanguage(value?: string | null): Language | null {
   if (!value) return null;

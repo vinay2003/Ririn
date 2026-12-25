@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Caveat, Playfair_Display, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import { getServerLanguage } from "@/lib/i18n/server";
+import { getDictionary } from "@/lib/i18n";
 import { LanguageProvider } from "@/lib/i18n/context";
 import { ThemeProvider } from "@/components/theme-context";
 import { PwaRegister } from "@/components/pwa-register";
@@ -12,7 +13,7 @@ const playfairDisplay = Playfair_Display({
   subsets: ["latin"],
   variable: "--font-playfair-display",
   weight: ["400", "600", "700"],
-  style: ["normal", "italic"],
+  style: ["normal"],
   display: "swap",
 });
 
@@ -26,7 +27,7 @@ const plusJakartaSans = Plus_Jakarta_Sans({
 const caveat = Caveat({
   subsets: ["latin"],
   variable: "--font-caveat",
-  weight: ["400", "600"],
+  weight: ["400"],
   preload: false,
   display: "swap",
 });
@@ -130,6 +131,7 @@ export default async function RootLayout({
   children: React.ReactNode;
 }) {
   const initialLang = await getServerLanguage();
+  const initialDict = getDictionary(initialLang);
 
   return (
     <html
@@ -151,7 +153,7 @@ export default async function RootLayout({
       </head>
       <body className="min-h-screen bg-background text-foreground font-sans antialiased transition-colors duration-300">
         <ThemeProvider>
-          <LanguageProvider initialLang={initialLang}>
+          <LanguageProvider initialLang={initialLang} initialDict={initialDict}>
             {children}
             <Toaster />
             <PwaRegister />

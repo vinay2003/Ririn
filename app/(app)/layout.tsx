@@ -10,6 +10,7 @@ import {
   resolvePersonFromEmail,
 } from "@/lib/author";
 import { getServerLanguage } from "@/lib/i18n/server";
+import { getDictionary } from "@/lib/i18n";
 import { LanguageProvider } from "@/lib/i18n/context";
 import type { SignedSong } from "@/lib/types";
 import { FloatingParticles } from "@/components/floating-particles";
@@ -78,6 +79,7 @@ export default async function ProtectedLayout({
   return (
     <LanguageProvider
       initialLang={lang}
+      initialDict={getDictionary(lang)}
       allowedLanguages={coupleProfile.allowedLanguages}
     >
       <AvatarProvider avatars={avatars} currentPerson={currentPerson} coupleKey={coupleKey}>
