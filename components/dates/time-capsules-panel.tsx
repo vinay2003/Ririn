@@ -124,7 +124,7 @@ export function TimeCapsulesPanel({
           type="button"
           size="sm"
           onClick={() => setCreateOpen(true)}
-          className="rounded-full bg-espresso text-ivory hover:bg-espresso/90"
+          className="rounded-full bg-ink-fixed text-cream-fixed hover:bg-ink-fixed/90"
         >
           <Plus className="h-3.5 w-3.5" />
           {dict.magic.capsuleCreateBtn}
@@ -204,7 +204,7 @@ export function TimeCapsulesPanel({
                       size="sm"
                       disabled={isPending}
                       onClick={() => handleOpen(cap)}
-                      className="rounded-full bg-espresso text-xs text-ivory hover:bg-espresso/90"
+                      className="rounded-full bg-ink-fixed text-xs text-cream-fixed hover:bg-ink-fixed/90"
                     >
                       <MailOpen className="h-3.5 w-3.5" />
                       {isFuture && isAuthor
@@ -309,7 +309,7 @@ export function TimeCapsulesPanel({
               <Button
                 type="submit"
                 disabled={isPending || !title.trim() || !body.trim()}
-                className="rounded-full bg-espresso text-ivory hover:bg-espresso/90"
+                className="rounded-full bg-ink-fixed text-cream-fixed hover:bg-ink-fixed/90"
               >
                 {dict.magic.capsuleSealBtn}
               </Button>

@@ -971,7 +971,7 @@ export function LocationView({
                         "h-8 w-8 rounded-full object-cover object-top border-2 shadow-sm",
                         key === "ririn"
                           ? "border-[#eab848]"
-                          : "border-espresso"
+                          : "border-ink-fixed"
                       )}
                     />
                   ) : null;
@@ -1177,7 +1177,7 @@ export function LocationView({
                               "h-9 w-9 rounded-full object-cover object-top border-2 shadow-sm",
                               key === "ririn"
                                 ? "border-[#eab848]"
-                                : "border-espresso"
+                                : "border-ink-fixed"
                             )}
                           />
                         ) : (

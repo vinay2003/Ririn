@@ -254,7 +254,7 @@ export function MagicHeaderPulseButton() {
       title={dict.magic.pulseTooltip}
       aria-label={dict.magic.pulseBtn}
       className={cn(
-        "inline-flex h-9 items-center gap-1 rounded-xl border border-amber-gold/55 bg-amber-gold/15 px-2 text-xs font-semibold text-amber-800 transition-transform active:scale-95 dark:text-amber-300 cursor-pointer",
+        "inline-flex h-11 min-w-[44px] items-center justify-center gap-1 rounded-xl border border-primary/55 bg-primary/15 px-2.5 text-xs font-semibold text-foreground transition-transform active:scale-95 cursor-pointer",
         ctx.sendingPulse && "opacity-70"
       )}
     >
@@ -290,7 +290,7 @@ export function MagicSidebarWidget() {
           <Heart className="h-3.5 w-3.5 fill-amber-gold text-amber-gold" />
           {dict.magic.pulseBtn}
         </span>
-        <span className="rounded-full bg-espresso/90 px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-ivory">
+        <span className="rounded-full bg-ink-fixed/90 px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-cream-fixed">
           {ctx.todayCount}
         </span>
       </button>

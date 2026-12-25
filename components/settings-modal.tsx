@@ -294,7 +294,7 @@ export function SettingsModal({
             disabled={isUploadingAvatar}
             onClick={() => fileInputRef.current?.click()}
             aria-label={isId ? "Ganti foto profil" : isTl ? "Palitan ang larawan" : "Change profile photo"}
-            className="group relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-amber-gold/75 bg-espresso text-base font-bold text-ivory shadow-sm cursor-pointer"
+            className="group relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-amber-gold/75 bg-ink-fixed text-base font-bold text-cream-fixed shadow-sm cursor-pointer"
           >
             {myAvatar ? (
               /* eslint-disable-next-line @next/next/no-img-element */

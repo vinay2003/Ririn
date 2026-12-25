@@ -311,19 +311,19 @@ export function PhotoLightbox({
               <img
                 src={activePhoto.signedUrl}
                 alt={activePhoto.caption || dict.gallery.noCaption}
-                className="h-12 w-12 shrink-0 rounded-xl object-cover border border-ivory/25"
+                className="h-12 w-12 shrink-0 rounded-xl object-cover border border-cream-fixed/25"
               />
               <div className="min-w-0">
-                <p className="truncate text-xs font-medium text-ivory">
+                <p className="truncate text-xs font-medium text-cream-fixed">
                   {activePhoto.caption || dict.gallery.noCaption}
                 </p>
-                <p className="text-[10.5px] text-ivory/65">
+                <p className="text-[10.5px] text-cream-fixed/65">
                   {activeIndex + 1} / {photos.length}
                 </p>
               </div>
             </button>
           ) : (
-            <span className="rounded-full bg-ivory/12 px-3 py-1 text-xs font-medium text-ivory/90">
+            <span className="rounded-full bg-cream-fixed/12 px-3 py-1 text-xs font-medium text-cream-fixed/90">
               {activeIndex + 1} / {photos.length}
             </span>
           )}
@@ -335,7 +335,7 @@ export function PhotoLightbox({
               disabled={isDownloading}
               aria-label="Download photo"
               title="Download photo"
-              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-ivory/12 text-ivory transition-colors hover:bg-ivory/25 cursor-pointer disabled:opacity-50"
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-cream-fixed/12 text-cream-fixed transition-colors hover:bg-cream-fixed/25 cursor-pointer disabled:opacity-50"
             >
               {isDownloading ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -347,7 +347,7 @@ export function PhotoLightbox({
               type="button"
               onClick={onClose}
               aria-label={dict.common.close}
-              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-ivory/12 text-ivory transition-colors hover:bg-ivory/25 cursor-pointer"
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-cream-fixed/12 text-cream-fixed transition-colors hover:bg-cream-fixed/25 cursor-pointer"
             >
               <X className="h-5 w-5" />
             </button>
@@ -361,7 +361,7 @@ export function PhotoLightbox({
                 type="button"
                 onClick={goPrev}
                 aria-label={dict.gallery.lightboxPrev}
-                className="hidden sm:inline-flex absolute left-4 h-11 w-11 items-center justify-center rounded-full bg-ivory/12 text-ivory transition-colors hover:bg-ivory/25 cursor-pointer"
+                className="hidden sm:inline-flex absolute left-4 h-11 w-11 items-center justify-center rounded-full bg-cream-fixed/12 text-cream-fixed transition-colors hover:bg-cream-fixed/25 cursor-pointer"
               >
                 <ChevronLeft className="h-6 w-6" />
               </button>
@@ -379,7 +379,7 @@ export function PhotoLightbox({
                 type="button"
                 onClick={goNext}
                 aria-label={dict.gallery.lightboxNext}
-                className="hidden sm:inline-flex absolute right-4 h-11 w-11 items-center justify-center rounded-full bg-ivory/12 text-ivory transition-colors hover:bg-ivory/25 cursor-pointer"
+                className="hidden sm:inline-flex absolute right-4 h-11 w-11 items-center justify-center rounded-full bg-cream-fixed/12 text-cream-fixed transition-colors hover:bg-cream-fixed/25 cursor-pointer"
               >
                 <ChevronRight className="h-6 w-6" />
               </button>
@@ -503,7 +503,7 @@ export function PhotoLightbox({
                               "h-4 w-4 rounded-full object-cover object-top border",
                               r.author_key === "ririn"
                                 ? "border-[#eab848]"
-                                : "border-espresso"
+                                : "border-ink-fixed"
                             )}
                           />
                         ) : (
@@ -585,7 +585,7 @@ export function PhotoLightbox({
                           "mt-0.5 h-7 w-7 shrink-0 rounded-full object-cover object-top border",
                           cm.author_key === "ririn"
                             ? "border-[#eab848]"
-                            : "border-espresso"
+                            : "border-ink-fixed"
                         )}
                       />
                     ) : (
@@ -700,7 +700,7 @@ export function PhotoLightbox({
               // Prevent input blur before submit fires on mobile/desktop taps
               if (commentText.trim()) e.preventDefault();
             }}
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-espresso text-ivory transition-colors hover:bg-espresso/90 disabled:opacity-45 cursor-pointer"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-ink-fixed text-cream-fixed transition-colors hover:bg-ink-fixed/90 disabled:opacity-45 cursor-pointer"
           >
             {isSending ? (
               <Loader2 className="h-4 w-4 animate-spin" />

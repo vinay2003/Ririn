@@ -45,7 +45,7 @@ export function EmojiStickerPicker({
 
   const activeBtnCls = darkSurface
     ? "bg-amber-gold text-[#1b1410]"
-    : "bg-espresso text-ivory";
+    : "bg-ink-fixed text-cream-fixed";
 
   return (
     <div

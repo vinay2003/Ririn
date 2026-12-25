@@ -1279,7 +1279,7 @@ export function WatchPartyPanel({
                 mode === key
                   ? isFullscreen
                     ? "border-amber-gold bg-amber-gold text-[#1b1410]"
-                    : "border-espresso bg-espresso text-ivory"
+                    : "border-ink-fixed bg-ink-fixed text-cream-fixed"
                   : isFullscreen
                   ? "border-white/15 bg-white/8 text-white/80 hover:bg-white/15"
                   : "border-border bg-paper-cream text-muted-foreground hover:text-foreground"
@@ -1422,7 +1422,7 @@ export function WatchPartyPanel({
               "min-h-[40px] rounded-xl",
               isFullscreen
                 ? "bg-amber-gold text-[#1b1410] hover:bg-amber-gold/90"
-                : "bg-espresso text-ivory hover:bg-espresso/90"
+                : "bg-ink-fixed text-cream-fixed hover:bg-ink-fixed/90"
             )}
           >
             {dict.watchParty.ytLoadBtn}

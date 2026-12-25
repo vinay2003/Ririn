@@ -447,7 +447,7 @@ export function JourneyView({
             {tab !== "meetup" && (
               <Button
                 onClick={() => (tab === "story" ? openAddMoment() : setRemOpen(true))}
-                className="w-full shrink-0 rounded-full bg-espresso text-ivory hover:bg-espresso/90 sm:w-auto"
+                className="w-full shrink-0 rounded-full bg-ink-fixed text-cream-fixed hover:bg-ink-fixed/90 sm:w-auto"
               >
                 <Plus className="h-4 w-4" />
                 {tab === "story"
@@ -480,7 +480,7 @@ export function JourneyView({
               className={cn(
                 "inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-semibold transition-all cursor-pointer",
                 tab === "story"
-                  ? "border-espresso bg-espresso text-ivory shadow-sm"
+                  ? "border-ink-fixed bg-ink-fixed text-cream-fixed shadow-sm"
                   : "border-border bg-card/85 text-foreground/80"
               )}
             >
@@ -493,7 +493,7 @@ export function JourneyView({
               className={cn(
                 "inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-semibold transition-all cursor-pointer",
                 tab === "reminders"
-                  ? "border-espresso bg-espresso text-ivory shadow-sm"
+                  ? "border-ink-fixed bg-ink-fixed text-cream-fixed shadow-sm"
                   : "border-border bg-card/85 text-foreground/80"
               )}
             >
@@ -506,7 +506,7 @@ export function JourneyView({
               className={cn(
                 "inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-semibold transition-all cursor-pointer",
                 tab === "meetup"
-                  ? "border-espresso bg-espresso text-ivory shadow-sm"
+                  ? "border-ink-fixed bg-ink-fixed text-cream-fixed shadow-sm"
                   : "border-border bg-card/85 text-foreground/80"
               )}
             >
@@ -571,7 +571,7 @@ export function JourneyView({
                       aria-hidden="true"
                       className={cn(
                         "absolute -left-[22px] top-5 flex h-4 w-4 items-center justify-center rounded-full border-2 border-paper",
-                        m.is_milestone ? "bg-amber-gold" : "bg-espresso/75"
+                        m.is_milestone ? "bg-amber-gold" : "bg-ink-fixed/75"
                       )}
                     />
                     <div className="flex flex-wrap items-start justify-between gap-2">
@@ -739,7 +739,7 @@ export function JourneyView({
                         size="sm"
                         disabled={isPending}
                         onClick={() => handleToggleReminder(r)}
-                        className="rounded-full bg-espresso text-[11px] text-ivory hover:bg-espresso/90"
+                        className="rounded-full bg-ink-fixed text-[11px] text-cream-fixed hover:bg-ink-fixed/90"
                       >
                         <Check className="h-3 w-3" />
                         {dict.journey.markDone}
@@ -873,7 +873,7 @@ export function JourneyView({
               <Button
                 type="submit"
                 disabled={isPending || !mTitle.trim()}
-                className="rounded-full bg-espresso text-ivory hover:bg-espresso/90"
+                className="rounded-full bg-ink-fixed text-cream-fixed hover:bg-ink-fixed/90"
               >
                 {dict.common.save}
               </Button>
@@ -985,7 +985,7 @@ export function JourneyView({
               <Button
                 type="submit"
                 disabled={isPending || !rTitle.trim()}
-                className="rounded-full bg-espresso text-ivory hover:bg-espresso/90"
+                className="rounded-full bg-ink-fixed text-cream-fixed hover:bg-ink-fixed/90"
               >
                 {dict.common.save}
               </Button>

@@ -415,7 +415,7 @@ export function DiaryView({
               className={cn(
                 "min-h-[30px] shrink-0 rounded-full border px-2.5 text-[11px] font-medium cursor-pointer",
                 moodFilter === "all"
-                  ? "border-amber-gold bg-espresso text-ivory"
+                  ? "border-amber-gold bg-ink-fixed text-cream-fixed"
                   : "border-border bg-paper text-muted-foreground"
               )}
             >
@@ -430,7 +430,7 @@ export function DiaryView({
                 className={cn(
                   "min-h-[30px] shrink-0 rounded-full border px-2 text-xs cursor-pointer",
                   moodFilter === m.key
-                    ? "border-amber-gold bg-espresso text-ivory"
+                    ? "border-amber-gold bg-ink-fixed text-cream-fixed"
                     : "border-border bg-paper text-muted-foreground"
                 )}
               >
@@ -486,7 +486,9 @@ export function DiaryView({
                   <div className="mt-2 flex flex-wrap items-center gap-2 text-[10px] text-muted-foreground">
                     {entry.author_key && (
                       <span>
-                        {entry.author_key === "ririn" ? "💛 Ririn" : "🤍 Vinay"}
+                        {entry.author_key === "ririn"
+                          ? `💛 ${coupleProfile.wifeName}`
+                          : `🤍 ${coupleProfile.husbandName}`}
                       </span>
                     )}
                     {entry.photos.length > 0 && (
@@ -722,7 +724,7 @@ export function DiaryView({
                       className={cn(
                         "inline-flex min-h-[36px] items-center gap-1 rounded-full border px-2.5 text-xs font-medium cursor-pointer",
                         mood === m.key
-                          ? "border-amber-gold bg-espresso text-ivory"
+                          ? "border-amber-gold bg-ink-fixed text-cream-fixed"
                           : "border-border bg-paper text-muted-foreground hover:text-foreground"
                       )}
                     >
@@ -800,7 +802,7 @@ export function DiaryView({
                               prev.filter((item) => item.id !== f.id)
                             );
                           }}
-                          className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-espresso/75 text-ivory cursor-pointer"
+                          className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-ink-fixed/75 text-cream-fixed cursor-pointer"
                         >
                           <Trash2 className="h-3 w-3" />
                         </button>

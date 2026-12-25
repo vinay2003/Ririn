@@ -173,7 +173,7 @@ export function SlotCaptureDialog({
           <DialogDescription>{dict.booth.poseGuideHint}</DialogDescription>
         </DialogHeader>
 
-        <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-border bg-espresso">
+        <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-border bg-ink-fixed">
           {cameraOn ? (
             <video
               ref={videoRef}
@@ -186,7 +186,7 @@ export function SlotCaptureDialog({
               className="h-full w-full object-cover"
             />
           ) : (
-            <div className="flex h-full flex-col items-center justify-center gap-2 px-4 text-center text-xs text-ivory/80">
+            <div className="flex h-full flex-col items-center justify-center gap-2 px-4 text-center text-xs text-cream-fixed/80">
               <Camera className="h-7 w-7 text-amber-gold" />
               <p>{cameraError || dict.booth.startCamera}</p>
             </div>
@@ -223,7 +223,7 @@ export function SlotCaptureDialog({
           )}
 
           {countdown !== null && (
-            <div className="absolute inset-0 flex items-center justify-center bg-espresso/35">
+            <div className="absolute inset-0 flex items-center justify-center bg-ink-fixed/35">
               <span className="font-serif text-7xl font-bold text-white drop-shadow-xl">
                 {countdown}
               </span>

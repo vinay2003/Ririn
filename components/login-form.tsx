@@ -45,7 +45,7 @@ export function LoginForm({ nextPath = "/" }: { nextPath?: string }) {
           className="pointer-events-none absolute -bottom-5 right-12 h-10 w-5 bg-gradient-to-b from-[#a8721d] to-[#d49b35] shadow-md [clip-path:polygon(0_0,100%_0,100%_100%,50%_75%,0_100%)]"
         />
 
-        <section className="relative overflow-hidden rounded-[1.75rem] rounded-l-lg border border-[#5f483a] bg-[linear-gradient(145deg,#3e3028_0%,#2b221d_55%,#3b2c24_100%)] p-6 text-ivory shadow-[0_34px_75px_-22px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,235,190,0.2)] sm:p-9">
+        <section className="relative overflow-hidden rounded-[1.75rem] rounded-l-lg border border-[#5f483a] bg-[linear-gradient(145deg,#3e3028_0%,#2b221d_55%,#3b2c24_100%)] p-6 text-cream-fixed shadow-[0_34px_75px_-22px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,235,190,0.2)] sm:p-9">
           {/* Spine stitching */}
           <div
             aria-hidden="true"

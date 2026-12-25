@@ -389,7 +389,7 @@ export function PhotoBoothView({
                 className={cn(
                   "inline-flex min-h-[34px] shrink-0 items-center justify-center gap-1 rounded-full px-2.5 text-[11px] font-semibold cursor-pointer transition-colors sm:px-3 sm:text-xs",
                   mode === "together"
-                    ? "bg-espresso text-ivory"
+                    ? "bg-ink-fixed text-cream-fixed"
                     : "text-muted-foreground hover:text-foreground"
                 )}
               >
@@ -402,7 +402,7 @@ export function PhotoBoothView({
                 className={cn(
                   "inline-flex min-h-[34px] shrink-0 items-center justify-center gap-1 rounded-full px-2.5 text-[11px] font-semibold cursor-pointer transition-colors sm:px-3 sm:text-xs",
                   mode === "solo"
-                    ? "bg-espresso text-ivory"
+                    ? "bg-ink-fixed text-cream-fixed"
                     : "text-muted-foreground hover:text-foreground"
                 )}
               >
@@ -442,7 +442,7 @@ export function PhotoBoothView({
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
             {/* Left: Camera Stage & Controls */}
             <div className="space-y-4 lg:col-span-7">
-              <div className="relative aspect-[4/3] w-full overflow-hidden rounded-3xl border border-border bg-espresso/95 shadow-lg">
+              <div className="relative aspect-[4/3] w-full overflow-hidden rounded-3xl border border-border bg-ink-fixed/95 shadow-lg">
                 {cameraOn ? (
                   <video
                     ref={videoRef}
@@ -455,8 +455,8 @@ export function PhotoBoothView({
                     className="h-full w-full object-cover"
                   />
                 ) : (
-                  <div className="flex h-full flex-col items-center justify-center gap-3 px-6 text-center text-ivory/85">
-                    <div className="flex h-16 w-16 items-center justify-center rounded-full bg-ivory/10 text-amber-gold">
+                  <div className="flex h-full flex-col items-center justify-center gap-3 px-6 text-center text-cream-fixed/85">
+                    <div className="flex h-16 w-16 items-center justify-center rounded-full bg-cream-fixed/10 text-amber-gold">
                       <Camera className="h-8 w-8" />
                     </div>
                     <p className="max-w-sm text-sm leading-relaxed">
@@ -475,7 +475,7 @@ export function PhotoBoothView({
                         type="button"
                         variant="outline"
                         onClick={() => fileInputRef.current?.click()}
-                        className="min-h-[42px] border-ivory/35 bg-ivory/10 text-ivory hover:bg-ivory/20"
+                        className="min-h-[42px] border-cream-fixed/35 bg-cream-fixed/10 text-cream-fixed hover:bg-cream-fixed/20"
                       >
                         <ImagePlus className="h-4 w-4" />
                         {dict.booth.uploadFallback}
@@ -503,11 +503,11 @@ export function PhotoBoothView({
                 )}
 
                 {countdown !== null && (
-                  <div className="absolute inset-0 flex flex-col items-center justify-center bg-espresso/35 backdrop-blur-[1px]">
+                  <div className="absolute inset-0 flex flex-col items-center justify-center bg-ink-fixed/35 backdrop-blur-[1px]">
                     <span className="font-serif text-8xl font-bold text-white drop-shadow-xl">
                       {countdown}
                     </span>
-                    <span className="mt-2 rounded-full bg-espresso/75 px-3 py-1 text-xs font-medium text-ivory">
+                    <span className="mt-2 rounded-full bg-ink-fixed/75 px-3 py-1 text-xs font-medium text-cream-fixed">
                       {dict.booth.shotProgress
                         .replace("{current}", String(shotIndex))
                         .replace("{total}", String(slotTotal))}
@@ -644,7 +644,7 @@ export function PhotoBoothView({
                         className={cn(
                           "min-h-[34px] shrink-0 rounded-xl border px-3 text-xs font-medium cursor-pointer transition-colors",
                           layout === val
-                            ? "border-amber-gold bg-espresso text-ivory"
+                            ? "border-amber-gold bg-ink-fixed text-cream-fixed"
                             : "border-border bg-paper text-foreground hover:bg-card"
                         )}
                       >
@@ -717,7 +717,7 @@ export function PhotoBoothView({
                         className={cn(
                           "min-h-[32px] shrink-0 rounded-full border px-3 text-xs font-medium cursor-pointer",
                           stampKey === st.key
-                            ? "border-amber-gold bg-espresso text-ivory"
+                            ? "border-amber-gold bg-ink-fixed text-cream-fixed"
                             : "border-border bg-paper text-muted-foreground"
                         )}
                       >

@@ -142,7 +142,7 @@ export function LanguageSwitcher({
               active
                 ? darkSurface
                   ? "bg-amber-gold text-[#1b1410] shadow-sm"
-                  : "bg-espresso text-ivory shadow-sm"
+                  : "bg-ink-fixed text-cream-fixed shadow-sm"
                 : darkSurface
                 ? "text-[#faf6f0]/75 hover:text-[#faf6f0]"
                 : "text-muted-foreground hover:bg-card hover:text-foreground"

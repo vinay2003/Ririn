@@ -18,6 +18,7 @@ import {
   type CalendarMemoryItem,
 } from "@/lib/types";
 import { useLanguage } from "@/lib/i18n/context";
+import { useCoupleProfile } from "@/components/avatar-context";
 import { formatRelativeAge } from "@/lib/geo";
 import { cn, formatFriendlyDate } from "@/lib/utils";
 import {
@@ -29,22 +30,14 @@ import {
 import { Button } from "@/components/ui/button";
 import { AuthorAvatarBadge } from "@/components/gallery/photo-reactions-bar";
 
-const WEDDING_DATE_ISO = "2026-11-16";
-
-function toIsoDate(year: number, monthIndex: number, day: number): string {
-  return `${year}-${String(monthIndex + 1).padStart(2, "0")}-${String(
-    day
-  ).padStart(2, "0")}`;
-}
-
-function getMoodEmoji(mood?: string): string {
-  return MOOD_OPTIONS.find((m) => m.key === mood)?.emoji ?? "💛";
-}
-
-function getSpecialDayKind(iso: string): "wedding" | "monthly" | null {
-  if (iso === WEDDING_DATE_ISO) return "wedding";
+function getSpecialDayKind(
+  iso: string,
+  anniversaryIso: string
+): "wedding" | "monthly" | null {
+  if (iso === anniversaryIso) return "wedding";
+  const [ay, am, ad] = anniversaryIso.split("-").map(Number);
   const [y, m, d] = iso.split("-").map(Number);
-  if (d === 16 && (y > 2026 || (y === 2026 && m > 11))) {
+  if (d === ad && (y > ay || (y === ay && m > am))) {
     return "monthly";
   }
   return null;
@@ -60,6 +53,11 @@ export function MeaningfulCalendar({
   onNavigate?: () => void;
 }) {
   const { lang, dict } = useLanguage();
+  const profile = useCoupleProfile();
+  const toIsoDate = (year: number, monthIndex: number, day: number): string =>
+    `${year}-${String(monthIndex + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+  const getMoodEmoji = (mood?: string): string =>
+    MOOD_OPTIONS.find((m) => m.key === mood)?.emoji ?? "💛";
   const now = new Date();
   const [viewYear, setViewYear] = useState(now.getFullYear());
   const [viewMonth, setViewMonth] = useState(now.getMonth());
@@ -120,7 +118,9 @@ export function MeaningfulCalendar({
   const selectedEntries = selectedItems.filter((i) => i.type === "entry");
   const selectedPhotos = selectedItems.filter((i) => i.type === "photo");
   const selectedTreats = selectedItems.filter((i) => i.type === "treat");
-  const selectedSpecial = selectedIso ? getSpecialDayKind(selectedIso) : null;
+  const selectedSpecial = selectedIso
+    ? getSpecialDayKind(selectedIso, profile.anniversaryIso)
+    : null;
 
   return (
     <>
@@ -163,7 +163,7 @@ export function MeaningfulCalendar({
             const hasEntry = items.some((i) => i.type === "entry");
             const hasPhoto = items.some((i) => i.type === "photo");
             const hasTreat = items.some((i) => i.type === "treat");
-            const special = getSpecialDayKind(iso);
+            const special = getSpecialDayKind(iso, profile.anniversaryIso);
 
             return (
               <button
@@ -175,7 +175,7 @@ export function MeaningfulCalendar({
                 className={cn(
                   "relative mx-auto flex h-7 w-7 flex-col items-center justify-center rounded-full text-[11px] tabular-nums transition-colors cursor-pointer",
                   isToday
-                    ? "bg-espresso font-semibold text-ivory"
+                    ? "bg-ink-fixed font-semibold text-cream-fixed"
                     : special === "wedding"
                     ? "bg-amber-gold/25 font-bold text-foreground ring-1 ring-amber-gold"
                     : special === "monthly"
@@ -277,7 +277,9 @@ export function MeaningfulCalendar({
                       <Icon className="mt-0.5 h-3 w-3 shrink-0 text-amber-gold" />
                       <span className="min-w-0 flex-1 truncate">
                         <strong className="font-semibold text-foreground">
-                          {act.author_key === "ririn" ? "Ririn" : "Vinay"}
+                          {act.author_key === "ririn"
+                            ? profile.wifeName
+                            : profile.husbandName}
                         </strong>{" "}
                         {act.summary}
                       </span>

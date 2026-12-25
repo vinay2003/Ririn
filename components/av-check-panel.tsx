@@ -259,7 +259,7 @@ export function AvCheckPanel() {
           <Button
             type="button"
             onClick={() => void startTest()}
-            className="flex-1 rounded-full bg-espresso text-ivory hover:bg-espresso/90"
+            className="flex-1 rounded-full bg-ink-fixed text-cream-fixed hover:bg-ink-fixed/90"
           >
             <Camera className="h-4 w-4" />
             {dict.settings.avStartTest}

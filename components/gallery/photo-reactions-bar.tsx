@@ -7,7 +7,11 @@ import {
   type PhotoComment,
   type PhotoReaction,
 } from "@/lib/types";
-import { useAvatars, useCurrentPerson } from "@/components/avatar-context";
+import {
+  useAvatars,
+  useCoupleProfile,
+  useCurrentPerson,
+} from "@/components/avatar-context";
 import { cn } from "@/lib/utils";
 
 interface AuthorAvatarBadgeProps {
@@ -24,10 +28,11 @@ export function AuthorAvatarBadge({
   prefix,
 }: AuthorAvatarBadgeProps) {
   const avatars = useAvatars();
+  const profile = useCoupleProfile();
   if (!authorKey) return null;
   const src = authorKey === "ririn" ? avatars.ririn : avatars.vinay;
-  const name = authorKey === "ririn" ? "Ririn" : "Vinay";
-  const ring = authorKey === "ririn" ? "border-[#eab848]" : "border-espresso";
+  const name = authorKey === "ririn" ? profile.wifeName : profile.husbandName;
+  const ring = authorKey === "ririn" ? "border-[#eab848]" : "border-ink-fixed";
   const dim = size === "xs" ? "h-4 w-4" : "h-6 w-6";
 
   return (
@@ -81,6 +86,7 @@ export function PhotoReactionsBar({
 }: PhotoReactionsBarProps) {
   const currentPerson = useCurrentPerson();
   const avatars = useAvatars();
+  const profile = useCoupleProfile();
 
   // Group reactions by emoji so both Vinay & Ririn's picks are clearly visible
   const grouped = new Map<string, PhotoReaction[]>();
@@ -102,7 +108,7 @@ export function PhotoReactionsBar({
         const list = grouped.get(emoji) ?? [];
         const mine = list.some((r) => r.author_key === currentPerson);
         const whoTitle = list
-          .map((r) => (r.author_key === "ririn" ? "Ririn" : "Vinay"))
+          .map((r) => (r.author_key === "ririn" ? profile.wifeName : profile.husbandName))
           .join(" & ");
 
         return (
@@ -135,12 +141,16 @@ export function PhotoReactionsBar({
                     <img
                       key={r.id}
                       src={src}
-                      alt={r.author_key === "ririn" ? "Ririn" : "Vinay"}
+                      alt={
+                        r.author_key === "ririn"
+                          ? profile.wifeName
+                          : profile.husbandName
+                      }
                       className={cn(
                         "h-3.5 w-3.5 rounded-full object-cover object-top border",
                         r.author_key === "ririn"
                           ? "border-[#eab848]"
-                          : "border-espresso"
+                          : "border-ink-fixed"
                       )}
                     />
                   ) : (

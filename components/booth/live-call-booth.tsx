@@ -770,7 +770,7 @@ export function LiveCallBooth({ soundEnabled }: { soundEnabled: boolean }) {
       >
         <div className="relative grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3">
           {/* LEFT: Always Vinay visually (local if Vinay, remote if Ririn) */}
-          <div className="relative aspect-[4/3] overflow-hidden rounded-2xl border-2 border-white/90 bg-espresso/90 shadow-md dark:border-[#4d3841]">
+          <div className="relative aspect-[4/3] overflow-hidden rounded-2xl border-2 border-white/90 bg-ink-fixed/90 shadow-md dark:border-[#4d3841]">
             <video
               ref={currentPerson === "vinay" ? localVideoRef : remoteVideoRef}
               playsInline
@@ -787,23 +787,23 @@ export function LiveCallBooth({ soundEnabled }: { soundEnabled: boolean }) {
             />
             {((currentPerson === "vinay" && !inCall) ||
               (currentPerson === "ririn" && !hasRemoteStream)) && (
-              <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-espresso/80 px-4 text-center text-ivory/85">
+              <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-ink-fixed/80 px-4 text-center text-cream-fixed/85">
                 <Video className="h-7 w-7 text-amber-gold" />
                 <p className="text-xs font-semibold">🤍 Vinay</p>
-                <p className="text-[10.5px] text-ivory/65">
+                <p className="text-[10.5px] text-cream-fixed/65">
                   {currentPerson === "vinay"
                     ? "Tap Join Live Booth below"
                     : `Waiting for Vinay to join`}
                 </p>
               </div>
             )}
-            <span className="absolute left-2.5 top-2.5 rounded-full bg-espresso/70 px-2.5 py-0.5 text-[10px] font-semibold text-ivory backdrop-blur-xs">
+            <span className="absolute left-2.5 top-2.5 rounded-full bg-ink-fixed/70 px-2.5 py-0.5 text-[10px] font-semibold text-cream-fixed backdrop-blur-xs">
               🤍 Vinay · India
             </span>
           </div>
 
           {/* RIGHT: Always Ririn visually */}
-          <div className="relative aspect-[4/3] overflow-hidden rounded-2xl border-2 border-white/90 bg-espresso/90 shadow-md dark:border-[#4d3841]">
+          <div className="relative aspect-[4/3] overflow-hidden rounded-2xl border-2 border-white/90 bg-ink-fixed/90 shadow-md dark:border-[#4d3841]">
             <video
               ref={currentPerson === "ririn" ? localVideoRef : remoteVideoRef}
               playsInline
@@ -820,10 +820,10 @@ export function LiveCallBooth({ soundEnabled }: { soundEnabled: boolean }) {
             />
             {((currentPerson === "ririn" && !inCall) ||
               (currentPerson === "vinay" && !hasRemoteStream)) && (
-              <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-espresso/80 px-4 text-center text-ivory/85">
+              <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-ink-fixed/80 px-4 text-center text-cream-fixed/85">
                 <Video className="h-7 w-7 text-[#eab848]" />
                 <p className="text-xs font-semibold">💛 Ririn</p>
-                <p className="text-[10.5px] text-ivory/65">
+                <p className="text-[10.5px] text-cream-fixed/65">
                   {currentPerson === "ririn"
                     ? "Tap Join Live Booth below"
                     : `Waiting for ${partnerName} to join`}
@@ -868,7 +868,7 @@ export function LiveCallBooth({ soundEnabled }: { soundEnabled: boolean }) {
 
         {/* Synchronized Countdown */}
         {countdown !== null && (
-          <div className="absolute inset-0 z-20 flex items-center justify-center bg-espresso/40 backdrop-blur-[2px]">
+          <div className="absolute inset-0 z-20 flex items-center justify-center bg-ink-fixed/40 backdrop-blur-[2px]">
             <span className="font-serif text-8xl font-bold text-white drop-shadow-2xl">
               {countdown}
             </span>

@@ -509,7 +509,7 @@ export function DatesView({
               <Button
                 type="button"
                 onClick={() => setTab("party")}
-                className="w-full shrink-0 rounded-full bg-espresso text-ivory hover:bg-espresso/90 sm:w-auto"
+                className="w-full shrink-0 rounded-full bg-ink-fixed text-cream-fixed hover:bg-ink-fixed/90 sm:w-auto"
               >
                 <Popcorn className="h-4 w-4" />
                 {dict.watchParty.watchTogetherBtn}
@@ -556,7 +556,7 @@ export function DatesView({
               className={cn(
                 "inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-semibold transition-all cursor-pointer",
                 tab === key
-                  ? "border-espresso bg-espresso text-ivory shadow-sm"
+                  ? "border-ink-fixed bg-ink-fixed text-cream-fixed shadow-sm"
                   : "border-border bg-card/85 text-foreground/80 hover:border-amber-gold/60"
               )}
             >
@@ -603,7 +603,7 @@ export function DatesView({
                   <Button
                     type="button"
                     onClick={startRecording}
-                    className="rounded-full bg-espresso text-ivory hover:bg-espresso/90"
+                    className="rounded-full bg-ink-fixed text-cream-fixed hover:bg-ink-fixed/90"
                   >
                     <Mic className="h-4 w-4" />
                     {dict.dates.voiceRecordStart}
@@ -655,7 +655,7 @@ export function DatesView({
                       size="sm"
                       disabled={uploadingVoice || !voiceTitle.trim()}
                       onClick={handleSaveVoiceNote}
-                      className="rounded-full bg-espresso text-ivory hover:bg-espresso/90"
+                      className="rounded-full bg-ink-fixed text-cream-fixed hover:bg-ink-fixed/90"
                     >
                       <Check className="h-3.5 w-3.5" />
                       {uploadingVoice ? dict.common.saving : dict.dates.voiceSaveBtn}
@@ -758,7 +758,7 @@ export function DatesView({
                   type="button"
                   size="sm"
                   onClick={() => setWatchDialogOpen(true)}
-                  className="rounded-full bg-espresso text-ivory hover:bg-espresso/90"
+                  className="rounded-full bg-ink-fixed text-cream-fixed hover:bg-ink-fixed/90"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   {dict.dates.watchAddBtn}
@@ -834,7 +834,7 @@ export function DatesView({
                             type="button"
                             size="sm"
                             onClick={() => setTab("party")}
-                            className="rounded-full bg-espresso text-[11px] text-ivory hover:bg-espresso/90"
+                            className="rounded-full bg-ink-fixed text-[11px] text-cream-fixed hover:bg-ink-fixed/90"
                           >
                             <Popcorn className="h-3 w-3" />
                             {dict.watchParty.watchTogetherBtn}
@@ -903,7 +903,7 @@ export function DatesView({
                   <Button
                     asChild
                     size="sm"
-                    className="rounded-full bg-espresso text-ivory hover:bg-espresso/90"
+                    className="rounded-full bg-ink-fixed text-cream-fixed hover:bg-ink-fixed/90"
                   >
                     <Link href="/treats">
                       <Gift className="h-3.5 w-3.5" />
@@ -953,7 +953,7 @@ export function DatesView({
                   size="sm"
                   disabled={isPending}
                   onClick={handleSaveMood}
-                  className="rounded-full bg-espresso text-ivory hover:bg-espresso/90"
+                  className="rounded-full bg-ink-fixed text-cream-fixed hover:bg-ink-fixed/90"
                 >
                   <Check className="h-3.5 w-3.5" />
                   {dict.dates.moodSave}
@@ -971,7 +971,7 @@ export function DatesView({
                   type="button"
                   size="sm"
                   onClick={() => setCdDialogOpen(true)}
-                  className="rounded-full bg-espresso text-ivory hover:bg-espresso/90"
+                  className="rounded-full bg-ink-fixed text-cream-fixed hover:bg-ink-fixed/90"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   {dict.dates.countdownAddBtn}
@@ -1100,7 +1100,7 @@ export function DatesView({
               <Button
                 type="submit"
                 disabled={isPending || !watchTitle.trim()}
-                className="rounded-full bg-espresso text-ivory hover:bg-espresso/90"
+                className="rounded-full bg-ink-fixed text-cream-fixed hover:bg-ink-fixed/90"
               >
                 {dict.common.save}
               </Button>
@@ -1171,7 +1171,7 @@ export function DatesView({
               <Button
                 type="submit"
                 disabled={isPending || !cdTitle.trim()}
-                className="rounded-full bg-espresso text-ivory hover:bg-espresso/90"
+                className="rounded-full bg-ink-fixed text-cream-fixed hover:bg-ink-fixed/90"
               >
                 {dict.common.save}
               </Button>

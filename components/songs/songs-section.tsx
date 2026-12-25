@@ -236,7 +236,7 @@ export function SongsSection() {
         <div className="flex items-center gap-4 flex-1 min-w-0">
           <div
             className={cn(
-              "flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-espresso text-amber-gold shadow-sm",
+              "flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-ink-fixed text-amber-gold shadow-sm",
               pianoActive && "animate-spin [animation-duration:8s]"
             )}
           >

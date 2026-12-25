@@ -192,11 +192,11 @@ export function PersonPhotoPanel({
               }}
               className="h-full w-full object-cover pointer-events-none"
             />
-            <span className="pointer-events-none absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-espresso/70 px-2 py-0.5 text-[9.5px] font-medium text-ivory backdrop-blur-xs">
+            <span className="pointer-events-none absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-ink-fixed/70 px-2 py-0.5 text-[9.5px] font-medium text-cream-fixed backdrop-blur-xs">
               <Move className="h-2.5 w-2.5" />
               Drag
             </span>
-            <span className="pointer-events-none absolute bottom-2 right-2 rounded-full bg-espresso/70 px-2 py-0.5 text-[9.5px] font-medium capitalize text-ivory backdrop-blur-xs">
+            <span className="pointer-events-none absolute bottom-2 right-2 rounded-full bg-ink-fixed/70 px-2 py-0.5 text-[9.5px] font-medium capitalize text-cream-fixed backdrop-blur-xs">
               {photo.orientation} · {photo.width}×{photo.height}
             </span>
           </div>

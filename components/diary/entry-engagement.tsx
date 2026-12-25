@@ -15,7 +15,11 @@ import {
   toggleEntryReactionAction,
 } from "@/lib/actions/diary";
 import { useLanguage } from "@/lib/i18n/context";
-import { useAvatars, useCurrentPerson } from "@/components/avatar-context";
+import {
+  useAvatars,
+  useCoupleProfile,
+  useCurrentPerson,
+} from "@/components/avatar-context";
 import { formatRelativeAge } from "@/lib/geo";
 import { cn } from "@/lib/utils";
 
@@ -37,6 +41,7 @@ export function EntryEngagement({
 }: EntryEngagementProps) {
   const { lang, dict } = useLanguage();
   const avatars = useAvatars();
+  const profile = useCoupleProfile();
   const currentPerson = useCurrentPerson();
   const [commentText, setCommentText] = useState("");
   const [isSending, setIsSending] = useState(false);
@@ -137,12 +142,16 @@ export function EntryEngagement({
                         <img
                           key={r.id}
                           src={src}
-                          alt={r.author_key === "ririn" ? "Ririn" : "Vinay"}
+                          alt={
+                            r.author_key === "ririn"
+                              ? profile.wifeName
+                              : profile.husbandName
+                          }
                           className={cn(
                             "h-4 w-4 rounded-full object-cover object-top border",
                             r.author_key === "ririn"
                               ? "border-[#eab848]"
-                              : "border-espresso"
+                              : "border-ink-fixed"
                           )}
                         />
                       ) : (
@@ -185,7 +194,11 @@ export function EntryEngagement({
             {reactions
               .map(
                 (r) =>
-                  `${r.author_key === "ririn" ? "Ririn" : "Vinay"} ${r.emoji}`
+                  `${
+                    r.author_key === "ririn"
+                      ? profile.wifeName
+                      : profile.husbandName
+                  } ${r.emoji}`
               )
               .join(" · ")}
           </p>
@@ -208,7 +221,10 @@ export function EntryEngagement({
             {comments.map((cm) => {
               const src =
                 cm.author_key === "ririn" ? avatars.ririn : avatars.vinay;
-              const name = cm.author_key === "ririn" ? "Ririn" : "Vinay";
+              const name =
+                cm.author_key === "ririn"
+                  ? profile.wifeName
+                  : profile.husbandName;
               const canDelete = cm.author_key === currentPerson;
               return (
                 <div
@@ -224,7 +240,7 @@ export function EntryEngagement({
                         "mt-0.5 h-7 w-7 shrink-0 rounded-full object-cover object-top border",
                         cm.author_key === "ririn"
                           ? "border-[#eab848]"
-                          : "border-espresso"
+                          : "border-ink-fixed"
                       )}
                     />
                   ) : (
@@ -293,7 +309,7 @@ export function EntryEngagement({
             type="submit"
             disabled={isSending || !commentText.trim()}
             aria-label={dict.gallery.sendComment}
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-espresso text-ivory transition-colors hover:bg-espresso/90 disabled:opacity-45 cursor-pointer"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-ink-fixed text-cream-fixed transition-colors hover:bg-ink-fixed/90 disabled:opacity-45 cursor-pointer"
           >
             {isSending ? (
               <Loader2 className="h-4 w-4 animate-spin" />

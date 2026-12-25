@@ -242,7 +242,7 @@ export function GalleryView({
               className={cn(
                 "inline-flex min-h-[38px] items-center rounded-full border px-4 text-xs font-medium transition-colors cursor-pointer",
                 filter === "all"
-                  ? "border-amber-gold bg-espresso text-ivory"
+                  ? "border-amber-gold bg-ink-fixed text-cream-fixed"
                   : "border-border bg-paper text-muted-foreground hover:bg-card"
               )}
             >
@@ -254,7 +254,7 @@ export function GalleryView({
               className={cn(
                 "inline-flex min-h-[38px] items-center rounded-full border px-4 text-xs font-medium transition-colors cursor-pointer",
                 filter === "recent7"
-                  ? "border-amber-gold bg-espresso text-ivory"
+                  ? "border-amber-gold bg-ink-fixed text-cream-fixed"
                   : "border-border bg-paper text-muted-foreground hover:bg-card"
               )}
             >
@@ -266,7 +266,7 @@ export function GalleryView({
               className={cn(
                 "inline-flex min-h-[38px] items-center rounded-full border px-4 text-xs font-medium transition-colors cursor-pointer",
                 filter === "milestones"
-                  ? "border-amber-gold bg-espresso text-ivory"
+                  ? "border-amber-gold bg-ink-fixed text-cream-fixed"
                   : "border-border bg-paper text-muted-foreground hover:bg-card"
               )}
             >

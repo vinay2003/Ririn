@@ -350,7 +350,7 @@ export function TogetherBoothPanel({
               className={cn(
                 "min-h-[36px] rounded-xl border px-3 text-[11px] font-medium cursor-pointer transition-colors",
                 newLayout === key
-                  ? "border-amber-gold bg-espresso text-ivory"
+                  ? "border-amber-gold bg-ink-fixed text-cream-fixed"
                   : "border-border bg-paper text-foreground hover:bg-card"
               )}
             >
@@ -404,7 +404,7 @@ export function TogetherBoothPanel({
                 className={cn(
                   "shrink-0 rounded-full border px-3 py-1.5 text-[11px] font-medium cursor-pointer",
                   active
-                    ? "border-amber-gold bg-espresso text-ivory"
+                    ? "border-amber-gold bg-ink-fixed text-cream-fixed"
                     : "border-border bg-paper text-muted-foreground hover:text-foreground"
                 )}
               >
@@ -483,7 +483,7 @@ export function TogetherBoothPanel({
                       className="aspect-[4/4.3] w-full object-cover"
                     />
                     <div className="absolute inset-x-2 bottom-2 flex items-center justify-between gap-1">
-                      <span className="rounded-full bg-espresso/80 px-2 py-0.5 text-[10px] font-semibold text-ivory backdrop-blur-xs">
+                      <span className="rounded-full bg-ink-fixed/80 px-2 py-0.5 text-[10px] font-semibold text-cream-fixed backdrop-blur-xs">
                         {slot.uploaded_by === "ririn" ? "💛 Ririn" : "🤍 Vinay"}
                       </span>
                       <button
@@ -513,7 +513,7 @@ export function TogetherBoothPanel({
                           "h-11 w-11 rounded-full object-cover object-top border-2 opacity-85",
                           owner === "ririn"
                             ? "border-[#eab848]"
-                            : "border-espresso"
+                            : "border-ink-fixed"
                         )}
                       />
                     ) : (
@@ -597,7 +597,7 @@ export function TogetherBoothPanel({
                       className={cn(
                         "min-h-[32px] shrink-0 rounded-full border px-3 text-xs font-medium cursor-pointer",
                         activeSession.stamp_key === st.key
-                          ? "border-amber-gold bg-espresso text-ivory"
+                          ? "border-amber-gold bg-ink-fixed text-cream-fixed"
                           : "border-border bg-paper text-muted-foreground"
                       )}
                     >

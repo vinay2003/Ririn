@@ -656,7 +656,7 @@ export function TreatsView({
             </div>
             <Button
               onClick={() => openLogDialog()}
-              className="w-full shrink-0 rounded-full bg-espresso text-ivory hover:bg-espresso/90 sm:w-auto"
+              className="w-full shrink-0 rounded-full bg-ink-fixed text-cream-fixed hover:bg-ink-fixed/90 sm:w-auto"
             >
               <Plus className="h-4 w-4" />
               {dict.treats.addOrderBtn}
@@ -705,7 +705,7 @@ export function TreatsView({
                 className={cn(
                   "inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-semibold transition-all cursor-pointer",
                   active
-                    ? "border-espresso bg-espresso text-ivory shadow-sm"
+                    ? "border-ink-fixed bg-ink-fixed text-cream-fixed shadow-sm"
                     : "border-border bg-card/85 text-foreground/80 hover:border-amber-gold/60 hover:bg-card"
                 )}
               >
@@ -842,7 +842,7 @@ export function TreatsView({
                               {categoryLabel(app.category)} · {app.bestFor}
                             </p>
                           </div>
-                          <span className="shrink-0 rounded-full bg-espresso px-2.5 py-0.5 text-[10.5px] font-bold text-ivory">
+                          <span className="shrink-0 rounded-full bg-ink-fixed px-2.5 py-0.5 text-[10.5px] font-bold text-cream-fixed">
                             {app.speedLabel}
                           </span>
                         </div>
@@ -866,7 +866,7 @@ export function TreatsView({
                           href={targetUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-espresso px-3 text-xs font-semibold text-ivory transition-colors hover:bg-espresso/90"
+                          className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-ink-fixed px-3 text-xs font-semibold text-cream-fixed transition-colors hover:bg-ink-fixed/90"
                         >
                           {dict.treats.openApp}
                           <ExternalLink className="h-3.5 w-3.5" />
@@ -983,7 +983,7 @@ export function TreatsView({
                 <Button
                   type="button"
                   onClick={() => openLogDialog()}
-                  className="mt-4 rounded-full bg-espresso text-ivory hover:bg-espresso/90"
+                  className="mt-4 rounded-full bg-ink-fixed text-cream-fixed hover:bg-ink-fixed/90"
                 >
                   <Plus className="h-4 w-4" />
                   {dict.treats.addOrderBtn}
@@ -1125,7 +1125,7 @@ export function TreatsView({
                             size="sm"
                             disabled={isPending}
                             onClick={() => handleAdvanceStatus(order, nextStatus)}
-                            className="rounded-full bg-espresso text-[11px] text-ivory hover:bg-espresso/90"
+                            className="rounded-full bg-ink-fixed text-[11px] text-cream-fixed hover:bg-ink-fixed/90"
                           >
                             <Check className="h-3 w-3" />
                             {dict.treats.advanceBtn} {dict.treats.status[nextStatus]}
@@ -1234,7 +1234,7 @@ export function TreatsView({
                 type="button"
                 size="sm"
                 onClick={() => setCouponDialogOpen(true)}
-                className="rounded-full bg-espresso text-ivory hover:bg-espresso/90"
+                className="rounded-full bg-ink-fixed text-cream-fixed hover:bg-ink-fixed/90"
               >
                 <Plus className="h-3.5 w-3.5" />
                 {dict.treats.couponCreateBtn}
@@ -1305,7 +1305,7 @@ export function TreatsView({
                             size="sm"
                             disabled={isPending}
                             onClick={() => handleCouponStatus(coupon.id, "redeemed")}
-                            className="flex-1 rounded-full bg-espresso text-[11px] text-ivory hover:bg-espresso/90"
+                            className="flex-1 rounded-full bg-ink-fixed text-[11px] text-cream-fixed hover:bg-ink-fixed/90"
                           >
                             {dict.treats.couponRedeem}
                           </Button>
@@ -1376,7 +1376,7 @@ export function TreatsView({
                     className={cn(
                       "rounded-full px-3 py-1 text-xs font-semibold transition-colors cursor-pointer",
                       editingPrefPerson === p
-                        ? "bg-espresso text-ivory"
+                        ? "bg-ink-fixed text-cream-fixed"
                         : "text-muted-foreground hover:text-foreground"
                     )}
                   >
@@ -1504,7 +1504,7 @@ export function TreatsView({
                       type="button"
                       disabled={isPending}
                       onClick={() => handleSavePrefs(person)}
-                      className="rounded-full bg-espresso text-ivory hover:bg-espresso/90"
+                      className="rounded-full bg-ink-fixed text-cream-fixed hover:bg-ink-fixed/90"
                     >
                       <Check className="h-4 w-4" />
                       {dict.treats.savePrefs} ({pName})
@@ -1662,7 +1662,7 @@ export function TreatsView({
               <Button
                 type="submit"
                 disabled={isPending || !itemTitle.trim()}
-                className="rounded-full bg-espresso text-ivory hover:bg-espresso/90"
+                className="rounded-full bg-ink-fixed text-cream-fixed hover:bg-ink-fixed/90"
               >
                 {editingOrderId ? dict.common.save : dict.treats.saveOrder}
               </Button>
@@ -1719,7 +1719,7 @@ export function TreatsView({
               <Button
                 type="submit"
                 disabled={isPending}
-                className="rounded-full bg-espresso text-ivory hover:bg-espresso/90"
+                className="rounded-full bg-ink-fixed text-cream-fixed hover:bg-ink-fixed/90"
               >
                 {dict.treats.replySave}
               </Button>
@@ -1787,7 +1787,7 @@ export function TreatsView({
               <Button
                 type="submit"
                 disabled={isPending || !couponTitle.trim()}
-                className="rounded-full bg-espresso text-ivory hover:bg-espresso/90"
+                className="rounded-full bg-ink-fixed text-cream-fixed hover:bg-ink-fixed/90"
               >
                 {dict.common.save}
               </Button>

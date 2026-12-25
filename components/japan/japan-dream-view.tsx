@@ -319,7 +319,7 @@ export function JapanDreamView({
               className={cn(
                 "inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-full px-4 text-xs font-semibold cursor-pointer transition-colors",
                 tab === "japan_place"
-                  ? "bg-espresso text-ivory"
+                  ? "bg-ink-fixed text-cream-fixed"
                   : "text-muted-foreground hover:text-foreground"
               )}
             >
@@ -332,7 +332,7 @@ export function JapanDreamView({
               className={cn(
                 "inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-full px-4 text-xs font-semibold cursor-pointer transition-colors",
                 tab === "food_dish"
-                  ? "bg-espresso text-ivory"
+                  ? "bg-ink-fixed text-cream-fixed"
                   : "text-muted-foreground hover:text-foreground"
               )}
             >
@@ -413,7 +413,7 @@ export function JapanDreamView({
                   className={cn(
                     "min-h-[32px] shrink-0 rounded-full border px-3 text-xs font-medium cursor-pointer",
                     foodFilter === f
-                      ? "border-amber-gold bg-espresso text-ivory"
+                      ? "border-amber-gold bg-ink-fixed text-cream-fixed"
                       : "border-border bg-paper text-muted-foreground hover:text-foreground"
                   )}
                 >
@@ -620,7 +620,7 @@ export function JapanDreamView({
                     className={cn(
                       "rounded-full border px-3 py-1 text-xs font-medium cursor-pointer",
                       newRegion === r
-                        ? "border-amber-gold bg-espresso text-ivory"
+                        ? "border-amber-gold bg-ink-fixed text-cream-fixed"
                         : "border-border bg-paper text-muted-foreground"
                     )}
                   >
