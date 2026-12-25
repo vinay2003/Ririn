@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   ChevronDown,
   ChevronUp,
@@ -39,7 +39,22 @@ export function MiniMusicBar() {
     seek,
     stop,
   } = useMusicPlayer();
-  const [embedExpanded, setEmbedExpanded] = useState(true);
+  // Collapse video/embed by default on mobile so MiniMusicBar stays compact
+  const [embedExpanded, setEmbedExpanded] = useState(false);
+
+  const isVisible = Boolean(activeTrack);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (!isVisible) {
+      root.style.setProperty("--mini-player-offset", "0px");
+      return;
+    }
+    root.style.setProperty("--mini-player-offset", "68px");
+    return () => {
+      root.style.setProperty("--mini-player-offset", "0px");
+    };
+  }, [isVisible]);
 
   if (!activeTrack) return null;
 
@@ -62,9 +77,9 @@ export function MiniMusicBar() {
   const hasEmbed = Boolean(youtubeId || spotifyUrl);
 
   return (
-    <div className="fixed bottom-[68px] left-1/2 z-40 w-[calc(100%-1.5rem)] max-w-md -translate-x-1/2 pb-safe lg:bottom-3">
-      <div className="overflow-hidden rounded-3xl border border-amber-gold/40 bg-[#1c1614]/95 text-[#faf6f0] shadow-[0_18px_48px_-12px_rgba(44,36,32,0.55)] backdrop-blur-md">
-        {/* Embed frame for YouTube / Spotify */}
+    <div className="fixed bottom-[calc(64px+env(safe-area-inset-bottom))] left-1/2 z-40 w-[calc(100%-1rem)] max-w-md -translate-x-1/2 lg:bottom-3">
+      <div className="overflow-hidden rounded-2xl border border-primary/40 bg-ink-fixed/95 text-cream-fixed shadow-[0_14px_38px_-12px_rgba(0,0,0,0.55)] backdrop-blur-md">
+        {/* Embed frame for YouTube / Spotify (collapsed by default on mobile) */}
         {hasEmbed && embedExpanded && isPlaying && (
           <div className="border-b border-white/10 bg-black">
             {youtubeId && (
@@ -73,7 +88,7 @@ export function MiniMusicBar() {
                 title={title}
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                 allowFullScreen
-                className="h-44 w-full border-0"
+                className="h-40 w-full border-0 sm:h-44"
               />
             )}
             {spotifyUrl && (
@@ -87,26 +102,30 @@ export function MiniMusicBar() {
           </div>
         )}
 
-        {/* Controls row */}
-        <div className="flex items-center gap-3 px-4 py-2.5">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-amber-gold/20 text-amber-gold">
-            <Music className={`h-4 w-4 ${isPlaying ? "animate-pulse" : ""}`} />
+        {/* Compact single-row controls */}
+        <div className="flex items-center gap-2.5 px-3 py-1.5">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-primary/20 text-primary">
+            <Music className={`h-3.5 w-3.5 ${isPlaying ? "animate-pulse" : ""}`} />
           </div>
 
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium text-ivory">{title}</p>
-            <p className="truncate text-[11px] text-ivory/65">{artist}</p>
+            <p className="truncate text-xs font-semibold leading-tight text-cream-fixed">
+              {title}
+            </p>
+            <p className="truncate text-[10px] leading-tight text-cream-fixed/65">
+              {artist}
+            </p>
           </div>
 
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-0.5">
             {songs.length > 0 && (
               <button
                 type="button"
                 onClick={playPrev}
                 aria-label="Previous song"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-full text-ivory/80 hover:bg-ivory/10 hover:text-ivory cursor-pointer"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full text-cream-fixed/80 hover:bg-cream-fixed/10 hover:text-cream-fixed cursor-pointer"
               >
-                <SkipBack className="h-4 w-4" />
+                <SkipBack className="h-3.5 w-3.5" />
               </button>
             )}
 
@@ -114,12 +133,12 @@ export function MiniMusicBar() {
               type="button"
               onClick={togglePlayPause}
               aria-label={isPlaying ? dict.songs.pause : dict.songs.play}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-amber-gold text-espresso hover:bg-[#e5ad43] cursor-pointer"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-primary text-primary-foreground hover:bg-primary-hover cursor-pointer"
             >
               {isPlaying ? (
-                <Pause className="h-4 w-4" />
+                <Pause className="h-3.5 w-3.5" />
               ) : (
-                <Play className="h-4 w-4 ml-0.5" />
+                <Play className="h-3.5 w-3.5 ml-0.5" />
               )}
             </button>
 
@@ -128,9 +147,9 @@ export function MiniMusicBar() {
                 type="button"
                 onClick={playNext}
                 aria-label="Next song"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-full text-ivory/80 hover:bg-ivory/10 hover:text-ivory cursor-pointer"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full text-cream-fixed/80 hover:bg-cream-fixed/10 hover:text-cream-fixed cursor-pointer"
               >
-                <SkipForward className="h-4 w-4" />
+                <SkipForward className="h-3.5 w-3.5" />
               </button>
             )}
 
@@ -139,12 +158,12 @@ export function MiniMusicBar() {
                 type="button"
                 onClick={() => setEmbedExpanded((p) => !p)}
                 aria-label="Toggle video"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-full text-ivory/75 hover:bg-ivory/10 hover:text-ivory cursor-pointer"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full text-cream-fixed/75 hover:bg-cream-fixed/10 hover:text-cream-fixed cursor-pointer"
               >
                 {embedExpanded ? (
-                  <ChevronDown className="h-4 w-4" />
+                  <ChevronDown className="h-3.5 w-3.5" />
                 ) : (
-                  <ChevronUp className="h-4 w-4" />
+                  <ChevronUp className="h-3.5 w-3.5" />
                 )}
               </button>
             )}
@@ -153,17 +172,17 @@ export function MiniMusicBar() {
               type="button"
               onClick={stop}
               aria-label={dict.common.close}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-full text-ivory/65 hover:bg-ivory/10 hover:text-ivory cursor-pointer"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-full text-cream-fixed/65 hover:bg-cream-fixed/10 hover:text-cream-fixed cursor-pointer"
             >
-              <X className="h-4 w-4" />
+              <X className="h-3.5 w-3.5" />
             </button>
           </div>
         </div>
 
-        {/* Scrubber for uploaded/direct audio */}
+        {/* Slim scrubber for uploaded/direct audio */}
         {!isPiano && !hasEmbed && duration > 0 && (
-          <div className="flex items-center gap-2 px-4 pb-2.5 pt-0.5">
-            <span className="text-[10px] text-ivory/60 tabular-nums w-8">
+          <div className="flex items-center gap-2 px-3 pb-1.5">
+            <span className="w-7 text-[9.5px] tabular-nums text-cream-fixed/60">
               {formatTime(currentTime)}
             </span>
             <input
@@ -174,9 +193,9 @@ export function MiniMusicBar() {
               value={Math.min(currentTime, duration)}
               onChange={(e) => seek(Number(e.target.value))}
               aria-label="Seek"
-              className="h-1.5 flex-1 accent-[#d49b35] cursor-pointer"
+              className="h-1 flex-1 accent-[var(--primary)] cursor-pointer"
             />
-            <span className="text-[10px] text-ivory/60 tabular-nums w-8 text-right">
+            <span className="w-7 text-right text-[9.5px] tabular-nums text-cream-fixed/60">
               {formatTime(duration)}
             </span>
           </div>
