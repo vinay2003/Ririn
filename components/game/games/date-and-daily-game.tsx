@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ArrowRight, Check, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { useLanguage } from "@/lib/i18n/context";
-import { useCurrentPerson } from "@/components/avatar-context";
+import { useCoupleProfile, useCurrentPerson } from "@/components/avatar-context";
 import {
   DAILY_CHALLENGES_POOL,
   DATE_NIGHT_THEMES,
@@ -29,7 +29,8 @@ export function DateAndDailyGame({
   const { lang } = useLanguage();
   const isId = lang === "id";
   const currentPerson = useCurrentPerson();
-  const partnerName = currentPerson === "vinay" ? "Ririn" : "Vinay";
+  const profile = useCoupleProfile();
+  const partnerName = currentPerson === "vinay" ? profile.wifeName : profile.husbandName;
 
   const [soundEnabled, setSoundEnabled] = useState(readSoundPref);
   const [selectedTheme, setSelectedTheme] = useState(DATE_NIGHT_THEMES[0]);

@@ -4,7 +4,7 @@ import React, { useCallback, useRef, useState } from "react";
 import { Download, Eraser, Send, Shuffle } from "lucide-react";
 import { toast } from "sonner";
 import { useLanguage } from "@/lib/i18n/context";
-import { useCurrentPerson } from "@/components/avatar-context";
+import { useCoupleProfile, useCurrentPerson } from "@/components/avatar-context";
 import { DRAW_WORDS } from "@/lib/game-data/wave2-packs";
 import { logGameSessionSummaryAction } from "@/lib/actions/rooms";
 import {
@@ -23,7 +23,8 @@ export function DrawAndGuessGame() {
   const { lang } = useLanguage();
   const isId = lang === "id";
   const currentPerson = useCurrentPerson();
-  const partnerName = currentPerson === "vinay" ? "Ririn" : "Vinay";
+  const profile = useCoupleProfile();
+  const partnerName = currentPerson === "vinay" ? profile.wifeName : profile.husbandName;
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const drawingRef = useRef(false);

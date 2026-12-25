@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Check, Film, Play, RotateCcw, Smile, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { useLanguage } from "@/lib/i18n/context";
-import { useCurrentPerson } from "@/components/avatar-context";
+import { useCoupleProfile, useCurrentPerson } from "@/components/avatar-context";
 import {
   EMOJI_STORY_PROMPTS,
   MOVIE_CLUES,
@@ -35,7 +35,8 @@ export function CreativePromptsGame({ variant }: { variant: Variant }) {
   const { lang } = useLanguage();
   const isId = lang === "id";
   const currentPerson = useCurrentPerson();
-  const partnerName = currentPerson === "vinay" ? "Ririn" : "Vinay";
+  const profile = useCoupleProfile();
+  const partnerName = currentPerson === "vinay" ? profile.wifeName : profile.husbandName;
 
   const [soundEnabled, setSoundEnabled] = useState(readSoundPref);
   const [idx, setIdx] = useState(0);

@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import { RotateCcw } from "lucide-react";
 import { useLanguage } from "@/lib/i18n/context";
-import { useCurrentPerson } from "@/components/avatar-context";
+import { useCoupleProfile, useCurrentPerson } from "@/components/avatar-context";
 import { pickSecureInt, resolveRps, type RpsMove } from "@/lib/game-rules/board-games";
 import { logGameSessionSummaryAction } from "@/lib/actions/rooms";
 import {
@@ -28,7 +28,8 @@ export function RpsGame() {
   const { lang } = useLanguage();
   const isId = lang === "id";
   const currentPerson = useCurrentPerson();
-  const partnerName = currentPerson === "vinay" ? "Ririn" : "Vinay";
+  const profile = useCoupleProfile();
+  const partnerName = currentPerson === "vinay" ? profile.wifeName : profile.husbandName;
 
   const [soundEnabled, setSoundEnabled] = useState(readSoundPref);
   const [loveEdition, setLoveEdition] = useState(true);

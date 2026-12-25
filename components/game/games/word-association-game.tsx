@@ -4,7 +4,7 @@ import React, { useEffect, useState } from "react";
 import { RotateCcw, Send } from "lucide-react";
 import { toast } from "sonner";
 import { useLanguage } from "@/lib/i18n/context";
-import { useCurrentPerson } from "@/components/avatar-context";
+import { useCoupleProfile, useCurrentPerson } from "@/components/avatar-context";
 import { WORD_CHAIN_STARTERS } from "@/lib/game-data/wave2-packs";
 import { logGameSessionSummaryAction } from "@/lib/actions/rooms";
 import {
@@ -22,7 +22,8 @@ export function WordAssociationGame() {
   const { lang } = useLanguage();
   const isId = lang === "id";
   const currentPerson = useCurrentPerson();
-  const partnerName = currentPerson === "vinay" ? "Ririn" : "Vinay";
+  const profile = useCoupleProfile();
+  const partnerName = currentPerson === "vinay" ? profile.wifeName : profile.husbandName;
 
   const [soundEnabled, setSoundEnabled] = useState(readSoundPref);
   const [chain, setChain] = useState<string[]>([WORD_CHAIN_STARTERS[0]]);
@@ -122,7 +123,7 @@ export function WordAssociationGame() {
           <TurnIndicator
             activeKey={turn}
             isMyTurn={true}
-            name={turn === "ririn" ? "Ririn" : "Vinay"}
+            name={turn === "ririn" ? profile.wifeName : profile.husbandName}
           />
           <Button type="button" variant="outline" size="sm" onClick={reset}>
             <RotateCcw className="h-3.5 w-3.5" />

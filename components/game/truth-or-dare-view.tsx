@@ -119,9 +119,15 @@ export function TruthOrDareView({
   const isId = lang === "id";
   const avatars = useAvatars();
   const currentPerson = useCurrentPerson();
+  const coupleProfile = useCoupleProfile();
+  const nameOf = React.useCallback(
+    (p: "vinay" | "ririn") =>
+      p === "ririn" ? coupleProfile.wifeName : coupleProfile.husbandName,
+    [coupleProfile.husbandName, coupleProfile.wifeName]
+  );
   const partnerKey: "vinay" | "ririn" =
     currentPerson === "vinay" ? "ririn" : "vinay";
-  const partnerName = partnerKey === "ririn" ? "Ririn" : "Vinay";
+  const partnerName = nameOf(partnerKey);
 
   // Core strict alternating game state (synced live between Vinay & Ririn!)
   const [phase, setPhase] = useState<GamePhase>("pick_first");
@@ -228,7 +234,6 @@ export function TruthOrDareView({
     []
   );
 
-  const coupleProfile = useCoupleProfile();
   const playChannelName = `${coupleProfile.channelPrefix}-play-room`;
 
   // Realtime room: presence + exact dish spin sync + locked card sync + alternating turn sync
@@ -289,8 +294,8 @@ export function TruthOrDareView({
           setPhase("spin_kind");
           toast.success(
             isIdRef.current
-              ? `${p.turn === "ririn" ? "Ririn" : "Vinay"} mulai duluan! 💛`
-              : `${p.turn === "ririn" ? "Ririn" : "Vinay"} starts first! 💛`
+              ? `${nameOf(p.turn)} mulai duluan! 💛`
+              : `${nameOf(p.turn)} starts first! 💛`
           );
         }
       })
@@ -333,8 +338,8 @@ export function TruthOrDareView({
         if (soundEnabledRef.current) playSoftChime("done");
         toast.success(
           isIdRef.current
-            ? `Selesai! Sekarang giliran ${p?.nextTurn === "ririn" ? "Ririn" : "Vinay"} 💛`
-            : `Done! Now it's ${p?.nextTurn === "ririn" ? "Ririn" : "Vinay"}'s turn 💛`
+            ? `Selesai! Sekarang giliran ${nameOf(p?.nextTurn ?? "vinay")} 💛`
+            : `Done! Now it's ${nameOf(p?.nextTurn ?? "vinay")}'s turn 💛`
         );
       })
       .on("broadcast", { event: "reset-game" }, () => {
@@ -359,7 +364,7 @@ export function TruthOrDareView({
       void channel.unsubscribe();
       channelRef.current = null;
     };
-  }, [currentPerson, partnerKey, playChannelName]);
+  }, [currentPerson, nameOf, partnerKey, playChannelName]);
 
   const combinedDeck = useMemo<ActiveCard[]>(() => {
     const builtins: ActiveCard[] = BUILTIN_GAME_DECK.map((c) => ({
@@ -459,8 +464,8 @@ export function TruthOrDareView({
       broadcast("first-picked", { turn: first });
       toast.success(
         isId
-          ? `${first === "ririn" ? "Ririn" : "Vinay"} mulai duluan! 💛`
-          : `${first === "ririn" ? "Ririn" : "Vinay"} starts first! 💛`
+          ? `${nameOf(first)} mulai duluan! 💛`
+          : `${nameOf(first)} starts first! 💛`
       );
       return;
     }
@@ -501,8 +506,8 @@ export function TruthOrDareView({
     broadcast("round-done", { nextTurn, entry: res.data });
     toast.success(
       isId
-        ? `Hebat! Giliran pindah ke ${nextTurn === "ririn" ? "Ririn" : "Vinay"} 💛`
-        : `Awesome! Next turn passes to ${nextTurn === "ririn" ? "Ririn" : "Vinay"} 💛`
+        ? `Hebat! Giliran pindah ke ${nameOf(nextTurn)} 💛`
+        : `Awesome! Next turn passes to ${nameOf(nextTurn)} 💛`
     );
   };
 
@@ -574,7 +579,7 @@ export function TruthOrDareView({
   };
 
   const isMyTurn = currentPerson === turnPerson;
-  const turnName = turnPerson === "ririn" ? "Ririn" : "Vinay";
+  const turnName = nameOf(turnPerson);
   const turnAvatar = turnPerson === "ririn" ? avatars.ririn : avatars.vinay;
   const detectedSec = activeCard ? detectSecondsInPrompt(activeCard.text) : null;
 
@@ -658,7 +663,7 @@ export function TruthOrDareView({
             const isOnline = person === currentPerson ? true : partnerOnline;
             const isActiveTurn = phase !== "pick_first" && turnPerson === person;
             const avatar = person === "ririn" ? avatars.ririn : avatars.vinay;
-            const name = person === "ririn" ? "Ririn" : "Vinay";
+            const name = nameOf(person);
 
             return (
               <div
@@ -957,8 +962,8 @@ export function TruthOrDareView({
                     <Check className="h-4 w-4 text-amber-gold" />
                   )}
                   {isId
-                    ? `Selesai! Lanjut ke ${turnPerson === "vinay" ? "Ririn" : "Vinay"}`
-                    : `Done! Pass Turn to ${turnPerson === "vinay" ? "Ririn" : "Vinay"}`}
+                    ? `Selesai! Lanjut ke ${turnPerson === "vinay" ? coupleProfile.wifeName : coupleProfile.husbandName}`
+                    : `Done! Pass Turn to ${turnPerson === "vinay" ? coupleProfile.wifeName : coupleProfile.husbandName}`}
                 </Button>
               </div>
             </div>
@@ -1068,7 +1073,7 @@ export function TruthOrDareView({
                   <div className="min-w-0">
                     <span className="text-[10px] font-semibold uppercase text-amber-gold">
                       {cp.kind} · {cp.level} ·{" "}
-                      {cp.author_key === "ririn" ? "Ririn" : "Vinay"}
+                      {nameOf(cp.author_key)}
                     </span>
                     <p className="text-[11.5px] text-foreground">
                       {lang === "id" ? cp.text_id : cp.text_en || cp.text_id}

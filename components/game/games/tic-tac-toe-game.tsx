@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { RotateCcw } from "lucide-react";
 import { useLanguage } from "@/lib/i18n/context";
-import { useCurrentPerson } from "@/components/avatar-context";
+import { useCoupleProfile, useCurrentPerson } from "@/components/avatar-context";
 import {
   checkTttWinner,
   pickTttBotMove,
@@ -30,7 +30,8 @@ export function TicTacToeGame() {
   const { lang } = useLanguage();
   const isId = lang === "id";
   const currentPerson = useCurrentPerson();
-  const partnerName = currentPerson === "vinay" ? "Ririn" : "Vinay";
+  const profile = useCoupleProfile();
+  const partnerName = currentPerson === "vinay" ? profile.wifeName : profile.husbandName;
 
   const [soundEnabled, setSoundEnabled] = useState(readSoundPref);
   const [mode, setMode] = useState<Mode>("bot");
@@ -183,7 +184,7 @@ export function TicTacToeGame() {
         <TurnIndicator
           activeKey={turn}
           isMyTurn={mode === "online" ? turn === currentPerson : true}
-          name={turn === "ririn" ? "Ririn" : "Vinay"}
+          name={turn === "ririn" ? profile.wifeName : profile.husbandName}
         />
 
         <div className="grid w-full max-w-[330px] grid-cols-3 gap-2.5">

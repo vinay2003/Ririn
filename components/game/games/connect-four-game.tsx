@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { RotateCcw } from "lucide-react";
 import { useLanguage } from "@/lib/i18n/context";
-import { useCurrentPerson } from "@/components/avatar-context";
+import { useCoupleProfile, useCurrentPerson } from "@/components/avatar-context";
 import {
   C4_COLS,
   checkC4Winner,
@@ -33,7 +33,8 @@ export function ConnectFourGame() {
   const { lang } = useLanguage();
   const isId = lang === "id";
   const currentPerson = useCurrentPerson();
-  const partnerName = currentPerson === "vinay" ? "Ririn" : "Vinay";
+  const profile = useCoupleProfile();
+  const partnerName = currentPerson === "vinay" ? profile.wifeName : profile.husbandName;
 
   const [soundEnabled, setSoundEnabled] = useState(readSoundPref);
   const [mode, setMode] = useState<Mode>("bot");
@@ -176,7 +177,7 @@ export function ConnectFourGame() {
         <TurnIndicator
           activeKey={turn}
           isMyTurn={mode === "online" ? turn === currentPerson : true}
-          name={turn === "ririn" ? "Ririn" : "Vinay"}
+          name={turn === "ririn" ? profile.wifeName : profile.husbandName}
         />
 
         {/* 7x6 Gravity Board */}

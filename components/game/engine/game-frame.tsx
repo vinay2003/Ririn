@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { useLanguage } from "@/lib/i18n/context";
-import { useAvatars } from "@/components/avatar-context";
+import { useAvatars, useCoupleProfile } from "@/components/avatar-context";
 import { sendGameOnlineNudgeAction } from "@/lib/actions/rooms";
 import { EmojiStickerPicker } from "@/components/stickers/emoji-sticker-picker";
 import type { SignedCustomSticker } from "@/lib/types";
@@ -65,6 +65,7 @@ export function GameFrame({
   const isId = lang === "id";
   const pathname = usePathname() || "/play";
   const avatars = useAvatars();
+  const profile = useCoupleProfile();
   const globalOnline = useCoupleOnline();
   const resolvedPartnerName = partnerName ?? globalOnline.partnerName;
   const bothOnline = Boolean(globalOnline.partnerOnline || partnerOnline);
@@ -207,7 +208,7 @@ export function GameFrame({
                 {(["vinay", "ririn"] as const).map((person) => {
                   const isMe = person === globalOnline.currentPerson;
                   const online = isMe ? true : bothOnline;
-                  const label = person === "vinay" ? "Vinay" : "Ririn";
+                  const label = person === "vinay" ? profile.husbandName : profile.wifeName;
                   const src = avatars[person];
                   return (
                     <div key={person} className="flex flex-col items-center gap-1.5">

@@ -4,7 +4,7 @@ import React, { useCallback, useRef, useState } from "react";
 import Link from "next/link";
 import { Gift, Plus, Sparkles, Trash2 } from "lucide-react";
 import { useLanguage } from "@/lib/i18n/context";
-import { useCurrentPerson } from "@/components/avatar-context";
+import { useCoupleProfile, useCurrentPerson } from "@/components/avatar-context";
 import { DEFAULT_LOVE_WHEEL_SLICES } from "@/lib/game-data/wave1-packs";
 import { logGameSessionSummaryAction } from "@/lib/actions/rooms";
 import {
@@ -37,7 +37,8 @@ export function LoveWheelGame() {
   const { lang } = useLanguage();
   const isId = lang === "id";
   const currentPerson = useCurrentPerson();
-  const partnerName = currentPerson === "vinay" ? "Ririn" : "Vinay";
+  const profile = useCoupleProfile();
+  const partnerName = currentPerson === "vinay" ? profile.wifeName : profile.husbandName;
 
   const [soundEnabled, setSoundEnabled] = useState(readSoundPref);
   const [slices, setSlices] = useState<SliceItem[]>(() =>

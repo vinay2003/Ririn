@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Image as ImageIcon, RotateCcw, Sparkles } from "lucide-react";
 import { useLanguage } from "@/lib/i18n/context";
-import { useCurrentPerson } from "@/components/avatar-context";
+import { useCoupleProfile, useCurrentPerson } from "@/components/avatar-context";
 import {
   buildMemoryDeck,
   isBoardComplete,
@@ -32,6 +32,7 @@ export function MemoryMatchGame({
   const { lang } = useLanguage();
   const isId = lang === "id";
   const currentPerson = useCurrentPerson();
+  const profile = useCoupleProfile();
 
   const [soundEnabled, setSoundEnabled] = useState(readSoundPref);
   const [difficulty, setDifficulty] = useState<MemoryDifficulty>("easy");
@@ -173,7 +174,7 @@ export function MemoryMatchGame({
           <TurnIndicator
             activeKey={turn}
             isMyTurn={true}
-            name={turn === "ririn" ? "Ririn" : "Vinay"}
+            name={turn === "ririn" ? profile.wifeName : profile.husbandName}
           />
 
           <div className="flex flex-wrap items-center gap-1.5">
