@@ -52,6 +52,7 @@ export interface PhotoRow {
 
 export interface SignedPhoto extends PhotoRow {
   signedUrl: string;
+  thumbUrl?: string;
   reactions?: PhotoReaction[];
   comments?: PhotoComment[];
 }

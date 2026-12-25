@@ -13,6 +13,7 @@ import type {
 } from "@/lib/types";
 import {
   deletePhotoAction,
+  loadMorePhotosAction,
   togglePhotoReactionAction,
   updatePhotoAction,
 } from "@/lib/actions/photos";
@@ -39,10 +40,20 @@ const POLAROID_TILTS = [
   "sm:rotate-[0.9deg]",
 ];
 
-export function GalleryView({ initialPhotos }: { initialPhotos: SignedPhoto[] }) {
+export function GalleryView({
+  initialPhotos,
+  initialTotalCount,
+}: {
+  initialPhotos: SignedPhoto[];
+  initialTotalCount?: number;
+}) {
   const router = useRouter();
   const { lang, dict } = useLanguage();
   const [photos, setPhotos] = useState<SignedPhoto[]>(initialPhotos);
+  const [totalCount, setTotalCount] = useState<number>(
+    initialTotalCount ?? initialPhotos.length
+  );
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [filter, setFilter] = useState<"all" | "recent7" | "milestones">("all");
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const [nowMs] = useState<number>(() => Date.now());
@@ -130,6 +141,7 @@ export function GalleryView({ initialPhotos }: { initialPhotos: SignedPhoto[] })
       return;
     }
     setPhotos((prev) => prev.filter((p) => p.id !== deleteTarget.id));
+    setTotalCount((c) => Math.max(0, c - 1));
     toast.success(dict.common.deletedToast);
     setDeleteTarget(null);
     router.refresh();
@@ -170,6 +182,24 @@ export function GalleryView({ initialPhotos }: { initialPhotos: SignedPhoto[] })
         ),
       });
     }
+  };
+
+  const handleLoadMore = async () => {
+    if (isLoadingMore || photos.length >= totalCount) return;
+    setIsLoadingMore(true);
+    const res = await loadMorePhotosAction(photos.length, 24);
+    setIsLoadingMore(false);
+    if (res.error) {
+      toast.error(res.error);
+      return;
+    }
+    if (res.data && res.data.length > 0) {
+      setPhotos((prev) => {
+        const seen = new Set(prev.map((p) => p.id));
+        return [...prev, ...res.data!.filter((p) => !seen.has(p.id))];
+      });
+    }
+    if (typeof res.total === "number") setTotalCount(res.total);
   };
 
   const getMilestoneLabel = (key: string | null) => {
@@ -290,9 +320,10 @@ export function GalleryView({ initialPhotos }: { initialPhotos: SignedPhoto[] })
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
-                      src={photo.signedUrl}
+                      src={photo.thumbUrl || photo.signedUrl}
                       alt={photo.caption || dict.gallery.noCaption}
                       loading="lazy"
+                      decoding="async"
                       className="h-auto w-full object-cover transition-transform duration-500 hover:scale-[1.03]"
                     />
                   </button>
@@ -374,6 +405,22 @@ export function GalleryView({ initialPhotos }: { initialPhotos: SignedPhoto[] })
                 </figure>
               );
             })}
+          </div>
+        )}
+
+        {photos.length < totalCount && (
+          <div className="mt-8 flex justify-center">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => void handleLoadMore()}
+              disabled={isLoadingMore}
+            >
+              {isLoadingMore && <Loader2 className="h-4 w-4 animate-spin" />}
+              {lang === "id"
+                ? `Muat lebih banyak (${photos.length}/${totalCount})`
+                : `Load more photos (${photos.length}/${totalCount})`}
+            </Button>
           </div>
         )}
       </div>

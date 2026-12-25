@@ -23,6 +23,7 @@ import {
 import {
   createDiaryEntryAction,
   deleteDiaryEntryAction,
+  loadMoreDiaryEntriesAction,
   updateDiaryEntryAction,
 } from "@/lib/actions/diary";
 import {
@@ -58,13 +59,19 @@ interface StagedFile {
 
 export function DiaryView({
   initialEntries,
+  initialTotalCount,
 }: {
   initialEntries: DiaryEntryWithPhotos[];
+  initialTotalCount?: number;
 }) {
   const router = useRouter();
   const { lang, dict } = useLanguage();
   const coupleProfile = useCoupleProfile();
   const [entries, setEntries] = useState<DiaryEntryWithPhotos[]>(initialEntries);
+  const [totalCount, setTotalCount] = useState<number>(
+    initialTotalCount ?? initialEntries.length
+  );
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [search, setSearch] = useState("");
   const [moodFilter, setMoodFilter] = useState<string>("all");
 
@@ -345,6 +352,24 @@ export function DiaryView({
     router.refresh();
   };
 
+  const handleLoadMore = async () => {
+    if (isLoadingMore || entries.length >= totalCount) return;
+    setIsLoadingMore(true);
+    const res = await loadMoreDiaryEntriesAction(entries.length, 30);
+    setIsLoadingMore(false);
+    if (res.error) {
+      toast.error(res.error);
+      return;
+    }
+    if (res.data && res.data.length > 0) {
+      setEntries((prev) => {
+        const seen = new Set(prev.map((e) => e.id));
+        return [...prev, ...res.data!.filter((e) => !seen.has(e.id))];
+      });
+    }
+    if (typeof res.total === "number") setTotalCount(res.total);
+  };
+
   const getMoodMeta = (key: string) =>
     MOOD_OPTIONS.find((m) => m.key === key) ?? MOOD_OPTIONS[1];
 
@@ -484,6 +509,23 @@ export function DiaryView({
               );
             })
           )}
+          {entries.length < totalCount && (
+            <div className="pt-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="w-full"
+                onClick={() => void handleLoadMore()}
+                disabled={isLoadingMore}
+              >
+                {isLoadingMore && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                {lang === "id"
+                  ? `Muat lebih banyak (${entries.length}/${totalCount})`
+                  : `Load more (${entries.length}/${totalCount})`}
+              </Button>
+            </div>
+          )}
         </div>
       </section>
 
@@ -583,8 +625,10 @@ export function DiaryView({
                       <div className="aspect-square overflow-hidden rounded-lg bg-card">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
-                          src={photo.signedUrl}
+                          src={photo.thumbUrl || photo.signedUrl}
                           alt={photo.caption || selectedEntry.title}
+                          loading="lazy"
+                          decoding="async"
                           className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                         />
                       </div>

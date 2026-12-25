@@ -5,11 +5,13 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { resolvePersonFromEmail } from "@/lib/author";
 import { isValidReactionEmoji } from "@/lib/emojis";
+import { attachPhotoEngagement, signPhotoRows } from "@/lib/actions/photos";
 import {
   type DiaryEntry,
   type DiaryEntryWithPhotos,
   type EntryComment,
   type EntryReaction,
+  type SignedPhoto,
 } from "@/lib/types";
 
 const diarySchema = z.object({
@@ -301,4 +303,57 @@ export async function deleteEntryCommentAction(
   revalidatePath("/");
   revalidatePath("/diary");
   return { ok: true };
+}
+
+export async function loadMoreDiaryEntriesAction(
+  offset: number,
+  limit = 30
+): Promise<{ data?: DiaryEntryWithPhotos[]; total?: number; error?: string }> {
+  const safeOffset = Math.max(0, Math.floor(Number.isFinite(offset) ? offset : 0));
+  const safeLimit = Math.min(50, Math.max(1, Math.floor(Number.isFinite(limit) ? limit : 30)));
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: "Unauthorized" };
+
+  const { data: entries, count, error } = await supabase
+    .from("diary_entries")
+    .select("*", { count: "exact" })
+    .order("entry_date", { ascending: false })
+    .order("created_at", { ascending: false })
+    .range(safeOffset, safeOffset + safeLimit - 1);
+
+  if (error) return { error: error.message };
+  if (!entries || entries.length === 0) {
+    return { data: [], total: count ?? safeOffset };
+  }
+
+  const entryIds = entries.map((e) => e.id);
+  const { data: photos } = await supabase
+    .from("photos")
+    .select("*")
+    .in("entry_id", entryIds)
+    .order("created_at", { ascending: false });
+
+  const signedPhotos: SignedPhoto[] =
+    photos && photos.length > 0
+      ? await attachPhotoEngagement(await signPhotoRows(photos))
+      : [];
+
+  const byEntry = new Map<string, SignedPhoto[]>();
+  for (const p of signedPhotos) {
+    if (!p.entry_id) continue;
+    const list = byEntry.get(p.entry_id) ?? [];
+    list.push(p);
+    byEntry.set(p.entry_id, list);
+  }
+
+  const rawEntries: DiaryEntryWithPhotos[] = entries.map((entry) => ({
+    ...entry,
+    photos: byEntry.get(entry.id) ?? [],
+  }));
+  const enriched = await attachEntryEngagement(rawEntries);
+  return { data: enriched, total: count ?? safeOffset + enriched.length };
 }

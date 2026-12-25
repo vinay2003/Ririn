@@ -108,12 +108,34 @@ export async function signPhotoRows(rows: PhotoRow[]): Promise<SignedPhoto[]> {
   if (rows.length === 0) return [];
   const supabase = await createClient();
   const paths = rows.map((r) => r.storage_path);
-  const { data, error } = await supabase.storage
-    .from("memories")
-    .createSignedUrls(paths, SIGNED_URL_EXPIRES_SECONDS);
+  const useTransform = process.env.NEXT_PUBLIC_SUPABASE_IMAGE_TRANSFORM === "1";
+
+  const [{ data, error }, thumbByPath] = await Promise.all([
+    supabase.storage
+      .from("memories")
+      .createSignedUrls(paths, SIGNED_URL_EXPIRES_SECONDS),
+    useTransform
+      ? Promise.all(
+          paths.map(async (p) => {
+            const { data: t } = await supabase.storage
+              .from("memories")
+              .createSignedUrl(p, SIGNED_URL_EXPIRES_SECONDS, {
+                transform: { width: 480, quality: 72, resize: "contain" },
+              });
+            return [p, t?.signedUrl ?? ""] as const;
+          })
+        ).then((entries) => {
+          const map = new Map<string, string>();
+          for (const [k, v] of entries) {
+            if (v) map.set(k, v);
+          }
+          return map;
+        })
+      : Promise.resolve(new Map<string, string>()),
+  ]);
 
   if (error || !data) {
-    return rows.map((row) => ({ ...row, signedUrl: "" }));
+    return rows.map((row) => ({ ...row, signedUrl: "", thumbUrl: "" }));
   }
 
   const urlByPath = new Map<string, string>();
@@ -123,10 +145,42 @@ export async function signPhotoRows(rows: PhotoRow[]): Promise<SignedPhoto[]> {
     }
   });
 
-  return rows.map((row) => ({
-    ...row,
-    signedUrl: urlByPath.get(row.storage_path) ?? "",
-  }));
+  return rows.map((row) => {
+    const signedUrl = urlByPath.get(row.storage_path) ?? "";
+    return {
+      ...row,
+      signedUrl,
+      thumbUrl: thumbByPath.get(row.storage_path) ?? signedUrl,
+    };
+  });
+}
+
+export async function loadMorePhotosAction(
+  offset: number,
+  limit = 24
+): Promise<{ data?: SignedPhoto[]; total?: number; error?: string }> {
+  const safeOffset = Math.max(0, Math.floor(Number.isFinite(offset) ? offset : 0));
+  const safeLimit = Math.min(48, Math.max(1, Math.floor(Number.isFinite(limit) ? limit : 24)));
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: "Unauthorized" };
+
+  const { data: rows, count, error } = await supabase
+    .from("photos")
+    .select("*", { count: "exact" })
+    .order("taken_on", { ascending: false, nullsFirst: false })
+    .order("created_at", { ascending: false })
+    .range(safeOffset, safeOffset + safeLimit - 1);
+
+  if (error) return { error: error.message };
+  if (!rows || rows.length === 0) {
+    return { data: [], total: count ?? safeOffset };
+  }
+  const signed = await attachPhotoEngagement(await signPhotoRows(rows));
+  return { data: signed, total: count ?? safeOffset + signed.length };
 }
 
 export async function savePhotoRecordsAction(
