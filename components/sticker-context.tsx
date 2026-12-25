@@ -70,25 +70,46 @@ export function StickerEmojiProvider({
 
   useEffect(() => {
     let active = true;
-    listCustomStickersAction()
-      .then((res) => {
-        if (!active) return;
-        if (res.missingTable) {
-          setSetupRequired(true);
-          setStickers([]);
-        } else if (!res.error) {
-          setSetupRequired(false);
-          setStickers(res.stickers);
-        }
-      })
-      .catch(() => {
-        // Keep current state cleanly on transient failures
-      })
-      .finally(() => {
-        if (active) setIsLoading(false);
-      });
+    let idleId: number | null = null;
+    let timerId: number | null = null;
+
+    const load = () => {
+      listCustomStickersAction()
+        .then((res) => {
+          if (!active) return;
+          if (res.missingTable) {
+            setSetupRequired(true);
+            setStickers([]);
+          } else if (!res.error) {
+            setSetupRequired(false);
+            setStickers(res.stickers);
+          }
+        })
+        .catch(() => {
+          // Keep current state cleanly on transient failures
+        })
+        .finally(() => {
+          if (active) setIsLoading(false);
+        });
+    };
+
+    // Defer non-critical sticker fetch until browser is idle so LCP & hydration stay instant
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (typeof win.requestIdleCallback === "function") {
+      idleId = win.requestIdleCallback(load, { timeout: 2500 });
+    } else {
+      timerId = window.setTimeout(load, 1500);
+    }
+
     return () => {
       active = false;
+      if (idleId !== null && typeof win.cancelIdleCallback === "function") {
+        win.cancelIdleCallback(idleId);
+      }
+      if (timerId !== null) window.clearTimeout(timerId);
     };
   }, []);
 

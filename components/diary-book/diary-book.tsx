@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { PageFlip } from "page-flip";
@@ -68,10 +69,20 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { PhotoUploader } from "@/components/photo-uploader";
-import { PhotoLightbox } from "@/components/gallery/photo-lightbox";
 import { SongsSection } from "@/components/songs/songs-section";
-import { DelightShelfDialog } from "@/components/delight-shelf";
+
+const PhotoUploader = dynamic(
+  () => import("@/components/photo-uploader").then((m) => m.PhotoUploader),
+  { ssr: false }
+);
+const PhotoLightbox = dynamic(
+  () => import("@/components/gallery/photo-lightbox").then((m) => m.PhotoLightbox),
+  { ssr: false }
+);
+const DelightShelfDialog = dynamic(
+  () => import("@/components/delight-shelf").then((m) => m.DelightShelfDialog),
+  { ssr: false }
+);
 
 interface DiaryBookProps {
   milestonePhotos: SignedPhoto[];
@@ -1449,7 +1460,9 @@ export function DiaryBook({
           );
         }}
       />
-      <DelightShelfDialog open={delightOpen} onOpenChange={setDelightOpen} />
+      {delightOpen && (
+        <DelightShelfDialog open={delightOpen} onOpenChange={setDelightOpen} />
+      )}
     </div>
   );
 }

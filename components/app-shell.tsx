@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState, useTransition } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -30,16 +31,30 @@ import {
 } from "lucide-react";
 import { useLanguage } from "@/lib/i18n/context";
 import { useTheme, THEME_PALETTES } from "@/components/theme-context";
-import { ThemeCreatorModal } from "@/components/theme-creator-modal";
 import { useMusicPlayer } from "@/components/music-player-context";
 import { useAvatars, useCoupleProfile } from "@/components/avatar-context";
 import { StickerEmojiProvider, useStickers } from "@/components/sticker-context";
-import { SettingsModal } from "@/components/settings-modal";
-import { GlobalSearchDialog } from "@/components/global-search-dialog";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { OfflineBanner } from "@/components/offline-banner";
-import { MeaningfulCalendar } from "@/components/meaningful-calendar";
-import { AnniversaryMiniBadge } from "@/components/delight-shelf";
+import { AnniversaryMiniBadge } from "@/components/anniversary-mini-badge";
+
+// Lazy-load heavy modals & calendar so shared bundle on every route stays lean
+const SettingsModal = dynamic(
+  () => import("@/components/settings-modal").then((m) => m.SettingsModal),
+  { ssr: false }
+);
+const GlobalSearchDialog = dynamic(
+  () => import("@/components/global-search-dialog").then((m) => m.GlobalSearchDialog),
+  { ssr: false }
+);
+const ThemeCreatorModal = dynamic(
+  () => import("@/components/theme-creator-modal").then((m) => m.ThemeCreatorModal),
+  { ssr: false }
+);
+const MeaningfulCalendar = dynamic(
+  () => import("@/components/meaningful-calendar").then((m) => m.MeaningfulCalendar),
+  { ssr: false }
+);
 import {
   MagicHeaderPulseButton,
   MagicPulseProvider,
@@ -680,16 +695,22 @@ export function AppShell({
         </nav>
       </div>
 
-      <GlobalSearchDialog open={searchOpen} onOpenChange={setSearchOpen} />
-      <SettingsModal
-        open={settingsOpen}
-        onOpenChange={setSettingsOpen}
-        currentPerson={currentPerson}
-      />
-      <ThemeCreatorModal
-        open={themeCreatorOpen}
-        onOpenChange={setThemeCreatorOpen}
-      />
+      {searchOpen && (
+        <GlobalSearchDialog open={searchOpen} onOpenChange={setSearchOpen} />
+      )}
+      {settingsOpen && (
+        <SettingsModal
+          open={settingsOpen}
+          onOpenChange={setSettingsOpen}
+          currentPerson={currentPerson}
+        />
+      )}
+      {themeCreatorOpen && (
+        <ThemeCreatorModal
+          open={themeCreatorOpen}
+          onOpenChange={setThemeCreatorOpen}
+        />
+      )}
     </div>
     </MagicPulseProvider>
     </StickerEmojiProvider>

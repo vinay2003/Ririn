@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import {
@@ -53,8 +54,16 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
-import { TimeCapsulesPanel } from "@/components/dates/time-capsules-panel";
-import { WatchPartyPanel } from "@/components/dates/watch-party-panel";
+import { Skeleton } from "@/components/ui/skeleton";
+
+const TimeCapsulesPanel = dynamic(
+  () => import("@/components/dates/time-capsules-panel").then((m) => m.TimeCapsulesPanel),
+  { ssr: false, loading: () => <Skeleton className="h-72 w-full rounded-3xl" /> }
+);
+const WatchPartyPanel = dynamic(
+  () => import("@/components/dates/watch-party-panel").then((m) => m.WatchPartyPanel),
+  { ssr: false, loading: () => <Skeleton className="h-80 w-full rounded-3xl" /> }
+);
 import { cn, formatFriendlyDate } from "@/lib/utils";
 
 type DatesTab = "voice" | "watch" | "party" | "moments" | "capsules";
